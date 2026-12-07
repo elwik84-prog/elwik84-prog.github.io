@@ -8,7 +8,7 @@ const c = t[lang];
 ---
 <Base lang={lang} page="about">
   <section class="wrap grid items-start gap-10 py-8 md:grid-cols-[2fr_3fr]">
-    <Image src={portrait} alt={c.photoAlt} widths={[480, 800, 1200]} sizes="(min-width: 768px) 40vw, 100vw" loading="eager" class="aspect-[4/5] w-full rounded-3xl object-cover shadow-xl" />
+    <Image src={portrait} alt={c.photoAlt} widths={[480, 800, 1200]} sizes="(min-width: 768px) 40vw, 100vw" loading="eager" class="aspect-[4/5] w-full rounded-md object-cover" />
     <div>
       <h1 class="text-4xl font-semibold sm:text-5xl">{c.aboutTitle}</h1>
       {c.bio.map((p) => <p class="mt-5 text-lg text-ink/75">{p}</p>)}

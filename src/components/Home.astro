@@ -18,7 +18,7 @@ const hasPrices = c.prices.length > 0 || c.availability;
       <p class="mt-5 max-w-md text-lg text-ink/70">{c.intro}</p>
     </div>
     <Image src={portrait} alt={c.photoAlt} widths={[480, 800, 1200, 1600]} sizes="(min-width: 768px) 50vw, 100vw" loading="eager" fetchpriority="high"
-      class="h-[42svh] w-full rounded-t-[8rem] rounded-b-3xl object-cover object-[45%_22%] shadow-xl md:aspect-[4/5] md:h-auto md:rounded-t-[16rem]" />
+      class="h-[42svh] w-full rounded-md object-cover object-[45%_22%] md:aspect-[4/5] md:h-auto" />
   </section>
 
   <section id="lessons" class="wrap mt-14 grid gap-5 md:grid-cols-3">
@@ -45,7 +45,7 @@ const hasPrices = c.prices.length > 0 || c.availability;
   <section id="how" class="wrap mt-16">
     <h2 class="text-3xl font-semibold">{c.howTitle}</h2>
     <ol class="mt-5 grid gap-5 md:grid-cols-3">
-      {c.how.map(([h, p], i) => <li class="card"><span class="flex h-9 w-9 items-center justify-center rounded-full bg-blush font-display font-semibold">{i + 1}</span><h3 class="mt-4 text-xl font-semibold">{h}</h3><p class="mt-2 text-ink/70">{p}</p></li>)}
+      {c.how.map(([h, p], i) => <li class="card"><span class="flex h-9 w-9 items-center justify-center rounded-md bg-neutral-100 font-display font-semibold">{i + 1}</span><h3 class="mt-4 text-xl font-semibold">{h}</h3><p class="mt-2 text-ink/70">{p}</p></li>)}
     </ol>
   </section>
 
@@ -65,7 +65,7 @@ const hasPrices = c.prices.length > 0 || c.availability;
     <section id="listen" class="wrap mt-16">
       <h2 class="mb-5 text-3xl font-semibold">{c.watch}</h2>
       {media.videos.length ? (
-        <div class="grid gap-5 md:grid-cols-2">{media.videos.map((id) => <iframe class="aspect-video w-full rounded-3xl" src={`https://www.youtube-nocookie.com/embed/${id}`} title={c.watch} loading="lazy" allowfullscreen></iframe>)}</div>
+        <div class="grid gap-5 md:grid-cols-2">{media.videos.map((id) => <iframe class="aspect-video w-full rounded-md" src={`https://www.youtube-nocookie.com/embed/${id}`} title={c.watch} loading="lazy" allowfullscreen></iframe>)}</div>
       ) : <div class="todo">{c.videoTodo}</div>}
     </section>
   )}
@@ -87,7 +87,7 @@ const hasPrices = c.prices.length > 0 || c.availability;
   </section>
 
   <section id="enquire" class="wrap mt-16 max-w-3xl">
-    <div class="rounded-[2rem] bg-blush px-4 py-10 sm:px-10">
+    <div class="rounded-md bg-neutral-50 ring-1 ring-neutral-200 px-4 py-10 sm:px-10">
       <h2 class="text-center text-3xl font-semibold">{c.closing}</h2>
       <p class="mb-6 mt-3 text-center text-ink/70">{c.contactIntro}</p>
       <EnquiryForm lang={lang} />

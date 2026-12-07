@@ -47,10 +47,10 @@ const title = `Elwira Kitala – ${c.title}`;
           <nav class="hidden items-center gap-6 text-sm md:flex">
             {nav.map(([href, label, p]) => <a href={href} aria-current={p && p === page ? 'page' : undefined} class="hover:text-wood aria-[current=page]:font-semibold aria-[current=page]:text-wood">{label}</a>)}
           </nav>
-          <a href={link(other, page)} hreflang={other} class="rounded-full border border-ink/20 px-3 py-1.5 text-xs font-semibold">{c.switchTo}</a>
+          <a href={link(other, page)} hreflang={other} class="rounded-md border border-ink/20 px-3 py-1.5 text-xs font-semibold">{c.switchTo}</a>
           <a href={link(lang) + '#enquire'} class="btn hidden !py-2 md:inline-flex">{c.nav.enquire}</a>
           <details id="menu" class="md:hidden">
-            <summary class="cursor-pointer list-none rounded-full border border-ink/20 px-3 py-1.5 text-xs font-semibold">{c.nav.menu}</summary>
+            <summary class="cursor-pointer list-none rounded-md border border-ink/20 px-3 py-1.5 text-xs font-semibold">{c.nav.menu}</summary>
             <nav class="absolute inset-x-0 top-full flex flex-col border-b border-ink/10 bg-cream px-5 py-2 shadow-lg">
               {nav.map(([href, label]) => <a href={href} class="py-3">{label}</a>)}
             </nav>
