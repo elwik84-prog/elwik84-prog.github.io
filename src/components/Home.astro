@@ -6,7 +6,6 @@ import EnquiryForm from './EnquiryForm.astro';
 import { t, link, media } from '../content.js';
 const { lang = 'en' } = Astro.props;
 const c = t[lang];
-const live = import.meta.env.PUBLIC_LIVE === '1';
 const hasPrices = c.prices.length > 0 || c.availability;
 ---
 <Base lang={lang}>
@@ -49,33 +48,27 @@ const hasPrices = c.prices.length > 0 || c.availability;
     </ol>
   </section>
 
-  {(hasPrices || !live) && (
+  {hasPrices && (
     <section id="prices" class="wrap mt-16">
       <h2 class="mb-5 text-3xl font-semibold">{c.pricesTitle}</h2>
-      {hasPrices ? (
         <div class="card">
           <ul class="divide-y divide-ink/10">{c.prices.map(([what, price]) => <li class="flex justify-between gap-4 py-3"><span>{what}</span><span class="font-semibold">{price}</span></li>)}</ul>
           {c.availability && <p class="mt-4 text-ink/70">{c.availability}</p>}
         </div>
-      ) : <div class="todo">{c.priceTodo}</div>}
     </section>
   )}
 
-  {(media.videos.length > 0 || !live) && (
+  {media.videos.length > 0 && (
     <section id="listen" class="wrap mt-16">
       <h2 class="mb-5 text-3xl font-semibold">{c.watch}</h2>
-      {media.videos.length ? (
         <div class="grid gap-5 md:grid-cols-2">{media.videos.map((id) => <iframe class="aspect-video w-full rounded-md" src={`https://www.youtube-nocookie.com/embed/${id}`} title={c.watch} loading="lazy" allowfullscreen></iframe>)}</div>
-      ) : <div class="todo">{c.videoTodo}</div>}
     </section>
   )}
 
-  {(media.reviews.length > 0 || !live) && (
+  {media.reviews.length > 0 && (
     <section id="reviews" class="wrap mt-16">
       <h2 class="mb-5 text-3xl font-semibold">{c.reviews}</h2>
-      {media.reviews.length ? (
         <div class="grid gap-5 md:grid-cols-3">{media.reviews.map((r) => <figure class="card"><blockquote>{r.text}</blockquote><figcaption class="mt-3 text-sm font-semibold">{r.name}</figcaption></figure>)}</div>
-      ) : <div class="todo">{c.reviewTodo}</div>}
     </section>
   )}
 

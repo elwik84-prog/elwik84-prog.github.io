@@ -5,7 +5,7 @@ export const t = {
     enquireAbout: 'Enquire about this', readMore: 'Read more about me',
     howTitle: 'How it works',
     how: [['Send an enquiry', 'Say whether you need lessons or an accompanist, and a little about your level or your piece.'], ['Agree the details', 'We settle a time, a place and the price.'], ['Start playing', 'Lessons and accompaniment are in person.']],
-    pricesTitle: 'Prices and availability', priceTodo: 'To add: prices, lesson length and available days (src/content.js)',
+    pricesTitle: 'Prices and availability',
     prices: [], availability: '',
     faqTitle: 'Questions',
     faq: [
@@ -26,8 +26,8 @@ export const t = {
       ['Accompaniment', 'For singers, musicians and graded examinations, Grades 1–8.'],
       ['Travel', 'Based in Chelmsford. Up to 30 miles, at 50p per mile. Lesson prices on request.'],
     ],
-    watch: 'Listen', videoTodo: 'To add: two or three recordings or videos',
-    reviews: 'Reviews', reviewTodo: 'To add: reviews, with permission from the people who wrote them',
+    watch: 'Listen',
+    reviews: 'Reviews',
     closing: 'Interested in lessons or need an accompanist?',
     aboutTitle: 'About me',
     bio: [
@@ -54,7 +54,7 @@ export const t = {
     enquireAbout: 'Zapytaj o to', readMore: 'Więcej o mnie',
     howTitle: 'Jak to działa',
     how: [['Wyślij zapytanie', 'Napisz, czy chodzi o lekcje czy akompaniament, oraz kilka słów o poziomie lub utworze.'], ['Ustalamy szczegóły', 'Termin, miejsce i cenę.'], ['Gramy', 'Lekcje i akompaniament na żywo.']],
-    pricesTitle: 'Ceny i terminy', priceTodo: 'Do dodania: ceny, długość lekcji i dostępne dni (src/content.js)',
+    pricesTitle: 'Ceny i terminy',
     prices: [], availability: '',
     faqTitle: 'Pytania',
     faq: [
@@ -75,8 +75,8 @@ export const t = {
       ['Akompaniament', 'Dla wokalistów, instrumentalistów i na egzaminy, stopnie 1–8.'],
       ['Dojazd', 'Chelmsford. Dojazd do 30 mil, 50 pensów za milę. Cena lekcji do uzgodnienia.'],
     ],
-    watch: 'Posłuchaj', videoTodo: 'Do dodania: dwa lub trzy nagrania',
-    reviews: 'Opinie', reviewTodo: 'Do dodania: opinie, za zgodą autorów',
+    watch: 'Posłuchaj',
+    reviews: 'Opinie',
     closing: 'Szukasz lekcji lub akompaniamentu?',
     aboutTitle: 'O mnie',
     bio: [
