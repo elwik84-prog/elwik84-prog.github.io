@@ -43,8 +43,8 @@ const hasPrices = c.prices.length > 0 || c.availability;
     </ul>
   </section>
 
-  <div data-parallax class="parallax mt-16 h-56 w-full md:h-80" aria-hidden="true">
-    <Image src={organ} alt="" widths={[640, 1000, 1500]} sizes="100vw" />
+  <div data-parallax="0.35" class="parallax mt-16 h-[70svh] w-full [--depth:.35] md:h-[85svh]" aria-hidden="true">
+    <Image src={organ} alt="" widths={[640, 1000, 1500]} sizes="(min-width: 768px) 100vw, 250vw" />
   </div>
 
   <section id="how" class="wrap mt-16">

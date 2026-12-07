@@ -75,7 +75,8 @@ const title = `Elwira Kitala – ${c.title}`;
             const box = el.getBoundingClientRect();
             // -1 to 1 as the frame travels from the bottom of the screen to the top
             const at = Math.max(-1, Math.min(1, (box.top + box.height / 2 - innerHeight / 2) / ((innerHeight + box.height) / 2)));
-            el.style.setProperty('--shift', `${(-at * box.height * 0.11).toFixed(1)}px`);
+            const depth = Number(el.dataset.parallax) || 0.12; // how far the picture lags, as a share of the frame
+            el.style.setProperty('--shift', `${(-at * box.height * depth).toFixed(1)}px`);
           });
         };
         const queue = () => { if (!queued) { queued = true; requestAnimationFrame(move); } };
