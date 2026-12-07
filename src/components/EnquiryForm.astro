@@ -1,0 +1,67 @@
+---
+import { t } from '../content.js';
+const { lang = 'en' } = Astro.props;
+const f = t[lang].form;
+// Free Web3Forms access key, passed to the publish build only. Without it the form stays disabled.
+const key = import.meta.env.PUBLIC_FORM_KEY;
+---
+{!key && <p role="status" class="todo mb-4 !p-4">{f.off}</p>}
+<form id="enquiry" class="card text-left" method="post" action={key ? 'https://api.web3forms.com/submit' : undefined}
+  data-sending={f.sending} data-failed={f.failed} data-required={f.required} data-bad-email={f.badEmail}>
+  <fieldset disabled={!key} class="space-y-5">
+    {key && <input type="hidden" name="access_key" value={key} />}
+    <input type="checkbox" name="botcheck" class="hidden" tabindex="-1" autocomplete="off" />
+    <fieldset>
+      <legend class="text-sm font-semibold">{f.topic}</legend>
+      <div class="mt-2 flex flex-wrap gap-2">
+        {f.topics.map((o, i) => <label class="choice"><input type="radio" name="topic" value={o} checked={i === 0} class="sr-only" />{o}</label>)}
+      </div>
+    </fieldset>
+    <label class="block text-sm font-semibold">{f.name}<input class="field" name="name" autocomplete="name" required /><span class="error mt-1 block font-normal text-wood" aria-live="polite"></span></label>
+    <label class="block text-sm font-semibold">{f.email}<input class="field" type="email" name="email" autocomplete="email" required /><span class="error mt-1 block font-normal text-wood" aria-live="polite"></span></label>
+    <label class="block text-sm font-semibold">{f.message}<textarea class="field" name="message" rows="5" required></textarea><span class="error mt-1 block font-normal text-wood" aria-live="polite"></span></label>
+    <button class="btn w-full" type="submit">{f.send}</button>
+  </fieldset>
+  <p id="form-failed" role="alert" class="mt-4 hidden font-semibold text-wood"></p>
+  <p class="mt-4 text-xs text-ink/60">{f.privacy}</p>
+</form>
+<p id="form-sent" role="status" tabindex="-1" class="card hidden text-center text-lg font-semibold">{f.sent}</p>
+<script>
+  const form = document.getElementById('enquiry') as HTMLFormElement | null;
+  if (form && form.getAttribute('action')) {
+    form.noValidate = true;
+    const fields = [...form.querySelectorAll<HTMLInputElement>('[required]')];
+    const check = (el: HTMLInputElement) => {
+      const bad = !el.value.trim() ? form.dataset.required : !el.validity.valid ? form.dataset.badEmail : '';
+      el.nextElementSibling!.textContent = bad || '';
+      el.setAttribute('aria-invalid', String(Boolean(bad)));
+      return !bad;
+    };
+    fields.forEach((el) => el.addEventListener('input', () => el.getAttribute('aria-invalid') === 'true' && check(el)));
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const invalid = fields.filter((el) => !check(el));
+      if (invalid.length) return invalid[0].focus();
+      const button = form.querySelector('button')!;
+      const label = button.textContent;
+      const failed = document.getElementById('form-failed')!;
+      failed.classList.add('hidden');
+      const data = new FormData(form);
+      button.disabled = true;
+      button.textContent = form.dataset.sending!;
+      try {
+        const res = await fetch(form.action, { method: 'POST', headers: { Accept: 'application/json' }, body: data, signal: AbortSignal.timeout(15000) });
+        if (!res.ok || !(await res.json()).success) throw new Error('not sent');
+        form.classList.add('hidden');
+        const sent = document.getElementById('form-sent')!;
+        sent.classList.remove('hidden');
+        sent.focus();
+      } catch {
+        failed.textContent = form.dataset.failed!;
+        failed.classList.remove('hidden');
+        button.disabled = false;
+        button.textContent = label;
+      }
+    });
+  }
+</script>

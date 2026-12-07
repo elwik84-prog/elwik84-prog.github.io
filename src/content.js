@@ -1,7 +1,21 @@
 // All wording lives here. Facts come from the advert text and the music parts of the CV only.
 export const t = {
   en: {
-    nav: { home: 'Home', about: 'About', contact: 'Contact' },
+    nav: { home: 'Home', about: 'About', contact: 'Contact', lessons: 'Lessons', faq: 'Questions', enquire: 'Enquire', menu: 'Menu', skip: 'Skip to content' },
+    enquireAbout: 'Enquire about this', readMore: 'Read more about me',
+    howTitle: 'How it works',
+    how: [['Send an enquiry', 'Say whether you need lessons or an accompanist, and a little about your level or your piece.'], ['Agree the details', 'We settle a time, a place and the price.'], ['Start playing', 'Lessons and accompaniment are in person.']],
+    pricesTitle: 'Prices and availability', priceTodo: 'To add: prices, lesson length and available days (src/content.js)',
+    prices: [], availability: '',
+    faqTitle: 'Questions',
+    faq: [
+      ['Where are you, and do you travel?', 'I am based in Chelmsford and travel up to 30 miles, at 50p per mile.'],
+      ['How much does a lesson cost?', 'Prices are agreed privately. Send an enquiry and I will tell you.'],
+      ['Which levels do you teach?', 'All levels.'],
+      ['Can you help with exams?', 'Yes. I prepare pupils for ABRSM exams and accompany graded examinations, Grades 1–8.'],
+      ['Are lessons online?', 'Lessons are in person.'],
+      ['Which languages do you speak?', 'English and Polish.'],
+    ],
     switchTo: 'Polski', draft: 'Draft preview – not published',
     title: 'Piano lessons & accompaniment',
     area: 'Chelmsford and surrounding areas',
@@ -32,10 +46,24 @@ export const t = {
       ['', 'Piano teaching course (PTC)'],
     ],
     contactTitle: 'Contact', contactIntro: 'Tell me a little about what you are looking for.',
-    form: { name: 'Your name', email: 'Your email', topic: 'I am interested in', topics: ['Piano lessons', 'Accompaniment', 'Something else'], message: 'Message', send: 'Send message', privacy: 'Your details are used only to reply to your enquiry.', off: 'The form is not connected yet, so messages cannot be sent.' },
+    form: { name: 'Your name', email: 'Your email', topic: 'I am interested in', topics: ['Piano lessons', 'Accompaniment', 'Something else'], message: 'Message', send: 'Send message', sending: 'Sending…', sent: 'Thank you. Your message has been sent.', failed: 'Sorry, the message could not be sent. Please try again.', required: 'Please fill in this field.', badEmail: 'Please enter a valid email address.', privacy: 'Your details are used only to reply to your enquiry.', off: 'The form is not connected yet, so messages cannot be sent.' },
   },
   pl: {
-    nav: { home: 'Start', about: 'O mnie', contact: 'Kontakt' },
+    nav: { home: 'Start', about: 'O mnie', contact: 'Kontakt', lessons: 'Lekcje', faq: 'Pytania', enquire: 'Zapytaj', menu: 'Menu', skip: 'Przejdź do treści' },
+    enquireAbout: 'Zapytaj o to', readMore: 'Więcej o mnie',
+    howTitle: 'Jak to działa',
+    how: [['Wyślij zapytanie', 'Napisz, czy chodzi o lekcje czy akompaniament, oraz kilka słów o poziomie lub utworze.'], ['Ustalamy szczegóły', 'Termin, miejsce i cenę.'], ['Gramy', 'Lekcje i akompaniament na żywo.']],
+    pricesTitle: 'Ceny i terminy', priceTodo: 'Do dodania: ceny, długość lekcji i dostępne dni (src/content.js)',
+    prices: [], availability: '',
+    faqTitle: 'Pytania',
+    faq: [
+      ['Gdzie odbywają się lekcje i czy jest dojazd?', 'Chelmsford i dojazd do 30 mil, 50 pensów za milę.'],
+      ['Ile kosztuje lekcja?', 'Cena do uzgodnienia. Wyślij zapytanie.'],
+      ['Dla jakich poziomów są lekcje?', 'Dla każdego poziomu.'],
+      ['Czy pomagasz przed egzaminami?', 'Tak. Przygotowanie do egzaminów ABRSM i akompaniament na egzaminach, stopnie 1–8.'],
+      ['Czy są lekcje online?', 'Lekcje odbywają się na żywo.'],
+      ['W jakich językach?', 'Po polsku i po angielsku.'],
+    ],
     switchTo: 'English', draft: 'Wersja robocza – nieopublikowana',
     title: 'Lekcje fortepianu i akompaniament',
     area: 'Chelmsford i okolice',
@@ -66,9 +94,11 @@ export const t = {
       ['', 'Kurs nauczania gry na fortepianie (PTC)'],
     ],
     contactTitle: 'Kontakt', contactIntro: 'Napisz kilka słów o tym, czego szukasz.',
-    form: { name: 'Imię i nazwisko', email: 'Twój e-mail', topic: 'Interesują mnie', topics: ['Lekcje fortepianu', 'Akompaniament', 'Inne'], message: 'Wiadomość', send: 'Wyślij', privacy: 'Dane służą tylko do odpowiedzi na zapytanie.', off: 'Formularz nie jest jeszcze podłączony, więc nie można wysłać wiadomości.' },
+    form: { name: 'Imię i nazwisko', email: 'Twój e-mail', topic: 'Interesują mnie', topics: ['Lekcje fortepianu', 'Akompaniament', 'Inne'], message: 'Wiadomość', send: 'Wyślij', sending: 'Wysyłanie…', sent: 'Dziękuję. Wiadomość została wysłana.', failed: 'Nie udało się wysłać wiadomości. Spróbuj ponownie.', required: 'Uzupełnij to pole.', badEmail: 'Podaj poprawny adres e-mail.', privacy: 'Dane służą tylko do odpowiedzi na zapytanie.', off: 'Formularz nie jest jeszcze podłączony, więc nie można wysłać wiadomości.' },
   },
 };
+// Add when Elwira provides them. Videos: YouTube video IDs. Reviews: [{ text, name }], with permission.
+export const media = { videos: [], reviews: [] };
 export const link = (lang, page = '') => {
   const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   return base + (lang === 'pl' ? 'pl/' : '') + (page ? page + '/' : '');

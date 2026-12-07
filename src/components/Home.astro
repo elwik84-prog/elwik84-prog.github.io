@@ -2,36 +2,95 @@
 import { Image } from 'astro:assets';
 import portrait from '../assets/elwira-portrait.jpg';
 import Base from '../layouts/Base.astro';
-import { t, link } from '../content.js';
+import EnquiryForm from './EnquiryForm.astro';
+import { t, link, media } from '../content.js';
 const { lang = 'en' } = Astro.props;
 const c = t[lang];
 const live = import.meta.env.PUBLIC_LIVE === '1';
-const img = { src: portrait, alt: c.photoAlt, widths: [480, 800, 1200, 1600], loading: 'eager' };
+const hasPrices = c.prices.length > 0 || c.availability;
 ---
 <Base lang={lang}>
-    <section class="wrap grid items-center gap-10 py-6 md:grid-cols-2 md:py-12">
-      <div>
-        <p class="text-sm font-semibold uppercase tracking-widest text-rose">{c.area}</p>
-        <h1 class="mt-3 text-4xl font-semibold leading-tight sm:text-6xl">{c.title}</h1>
-        <p class="mt-5 max-w-md text-lg text-ink/70">{c.intro}</p>
-        <div class="mt-8 flex flex-wrap gap-3"><a class="btn" href={link(lang, 'contact')}>{c.cta}</a><a class="btn-ghost" href={link(lang, 'about')}>{c.more}</a></div>
-      </div>
-      <Image {...img} sizes="(min-width: 768px) 50vw, 100vw" class="order-first md:order-none aspect-[4/5] w-full rounded-t-[10rem] rounded-b-3xl md:rounded-t-[16rem] object-cover shadow-xl" />
-    </section>
+  <section id="top" class="wrap grid items-center gap-5 pt-4 md:grid-cols-2 md:gap-10 md:py-12">
+    <div class="order-last md:order-none">
+      <p class="text-xs font-semibold uppercase tracking-widest text-rose sm:text-sm">{c.area}</p>
+      <h1 class="mt-2 text-4xl font-semibold leading-tight sm:text-6xl">{c.title}</h1>
+      <div class="mt-5 flex flex-wrap gap-3 md:order-last"><a class="btn" href="#enquire">{c.cta}</a><a class="btn-ghost" href="#lessons">{c.nav.lessons}</a></div>
+      <p class="mt-5 max-w-md text-lg text-ink/70">{c.intro}</p>
+    </div>
+    <Image src={portrait} alt={c.photoAlt} widths={[480, 800, 1200, 1600]} sizes="(min-width: 768px) 50vw, 100vw" loading="eager" fetchpriority="high"
+      class="h-[42svh] w-full rounded-t-[8rem] rounded-b-3xl object-cover object-[45%_22%] shadow-xl md:aspect-[4/5] md:h-auto md:rounded-t-[16rem]" />
+  </section>
 
-  <section class="wrap mt-14 grid gap-5 md:grid-cols-3">
-    {c.services.map(([h, p]) => <article class="card"><h2 class="text-2xl font-semibold">{h}</h2><p class="mt-3 text-ink/70">{p}</p></article>)}
+  <section id="lessons" class="wrap mt-14 grid gap-5 md:grid-cols-3">
+    {c.services.map(([h, p], i) => (
+      <article class="card flex flex-col">
+        <h2 class="text-2xl font-semibold">{h}</h2>
+        <p class="mt-3 flex-1 text-ink/70">{p}</p>
+        {i < 2 && <a href="#enquire" data-topic={i} class="mt-5 text-sm font-semibold text-wood underline underline-offset-4">{c.enquireAbout} →</a>}
+      </article>
+    ))}
   </section>
-  {!live && (
-  <section class="wrap mt-16 grid gap-5 md:grid-cols-2">
-    <div><h2 class="mb-4 text-3xl font-semibold">{c.watch}</h2><div class="todo">{c.videoTodo}</div></div>
-    <div><h2 class="mb-4 text-3xl font-semibold">{c.reviews}</h2><div class="todo">{c.reviewTodo}</div></div>
+
+  <section id="about" class="wrap mt-16 grid gap-8 md:grid-cols-2">
+    <div>
+      <h2 class="text-3xl font-semibold">{c.aboutTitle}</h2>
+      {c.bio.map((p) => <p class="mt-4 text-lg text-ink/75">{p}</p>)}
+      <a href={link(lang, 'about')} class="mt-5 inline-block text-sm font-semibold text-wood underline underline-offset-4">{c.readMore} →</a>
+    </div>
+    <ul class="card divide-y divide-ink/10 self-start">
+      {c.timeline.slice(0, 5).map(([y, what]) => <li class="grid gap-1 py-3 sm:grid-cols-[7rem_1fr]"><span class="font-semibold text-wood">{y}</span><span>{what}</span></li>)}
+    </ul>
   </section>
+
+  <section id="how" class="wrap mt-16">
+    <h2 class="text-3xl font-semibold">{c.howTitle}</h2>
+    <ol class="mt-5 grid gap-5 md:grid-cols-3">
+      {c.how.map(([h, p], i) => <li class="card"><span class="flex h-9 w-9 items-center justify-center rounded-full bg-blush font-display font-semibold">{i + 1}</span><h3 class="mt-4 text-xl font-semibold">{h}</h3><p class="mt-2 text-ink/70">{p}</p></li>)}
+    </ol>
+  </section>
+
+  {(hasPrices || !live) && (
+    <section id="prices" class="wrap mt-16">
+      <h2 class="mb-5 text-3xl font-semibold">{c.pricesTitle}</h2>
+      {hasPrices ? (
+        <div class="card">
+          <ul class="divide-y divide-ink/10">{c.prices.map(([what, price]) => <li class="flex justify-between gap-4 py-3"><span>{what}</span><span class="font-semibold">{price}</span></li>)}</ul>
+          {c.availability && <p class="mt-4 text-ink/70">{c.availability}</p>}
+        </div>
+      ) : <div class="todo">{c.priceTodo}</div>}
+    </section>
   )}
-  <section class="wrap mt-16">
-    <div class="rounded-[2rem] bg-blush px-6 py-12 text-center">
-      <h2 class="text-3xl font-semibold">{c.closing}</h2>
-      <a class="btn mt-6" href={link(lang, 'contact')}>{c.cta}</a>
+
+  {(media.videos.length > 0 || !live) && (
+    <section id="listen" class="wrap mt-16">
+      <h2 class="mb-5 text-3xl font-semibold">{c.watch}</h2>
+      {media.videos.length ? (
+        <div class="grid gap-5 md:grid-cols-2">{media.videos.map((id) => <iframe class="aspect-video w-full rounded-3xl" src={`https://www.youtube-nocookie.com/embed/${id}`} title={c.watch} loading="lazy" allowfullscreen></iframe>)}</div>
+      ) : <div class="todo">{c.videoTodo}</div>}
+    </section>
+  )}
+
+  {(media.reviews.length > 0 || !live) && (
+    <section id="reviews" class="wrap mt-16">
+      <h2 class="mb-5 text-3xl font-semibold">{c.reviews}</h2>
+      {media.reviews.length ? (
+        <div class="grid gap-5 md:grid-cols-3">{media.reviews.map((r) => <figure class="card"><blockquote>{r.text}</blockquote><figcaption class="mt-3 text-sm font-semibold">{r.name}</figcaption></figure>)}</div>
+      ) : <div class="todo">{c.reviewTodo}</div>}
+    </section>
+  )}
+
+  <section id="faq" class="wrap mt-16 max-w-3xl">
+    <h2 class="mb-5 text-3xl font-semibold">{c.faqTitle}</h2>
+    <div class="card divide-y divide-ink/10 !py-2">
+      {c.faq.map(([q, a]) => <details class="group py-4"><summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">{q}<span aria-hidden="true" class="text-xl text-wood group-open:rotate-45">+</span></summary><p class="mt-2 text-ink/70">{a}</p></details>)}
+    </div>
+  </section>
+
+  <section id="enquire" class="wrap mt-16 max-w-3xl">
+    <div class="rounded-[2rem] bg-blush px-4 py-10 sm:px-10">
+      <h2 class="text-center text-3xl font-semibold">{c.closing}</h2>
+      <p class="mb-6 mt-3 text-center text-ink/70">{c.contactIntro}</p>
+      <EnquiryForm lang={lang} />
     </div>
   </section>
 </Base>

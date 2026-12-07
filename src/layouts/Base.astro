@@ -8,7 +8,14 @@ const c = t[lang];
 // Only the publish build sets PUBLIC_LIVE; the preview keeps the draft banner and stays unindexed.
 const live = import.meta.env.PUBLIC_LIVE === '1';
 const other = lang === 'en' ? 'pl' : 'en';
-const pages = [['', c.nav.home], ['about', c.nav.about], ['contact', c.nav.contact]];
+const names = { '': c.nav.home, about: c.nav.about, contact: c.nav.contact };
+const nav = [
+  [link(lang) + '#lessons', c.nav.lessons],
+  [link(lang, 'about'), c.nav.about, 'about'],
+  [link(lang) + '#faq', c.nav.faq],
+  [link(lang, 'contact'), c.nav.contact, 'contact'],
+];
+const abs = (path) => new URL(path, Astro.site).href;
 const title = `Elwira Kitala – ${c.title}`;
 ---
 <!doctype html>
@@ -18,20 +25,64 @@ const title = `Elwira Kitala – ${c.title}`;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     {!live && <meta name="robots" content="noindex" />}
     <meta name="description" content={`${c.title}. ${c.area}.`} />
-    <title>{page ? `${pages.find((p) => p[0] === page)[1]} · ${title}` : title}</title>
+    <title>{page ? `${names[page]} · ${title}` : title}</title>
+    <link rel="icon" href={import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'favicon.svg'} type="image/svg+xml" />
+    <link rel="canonical" href={abs(link(lang, page))} />
+    <link rel="alternate" hreflang="en-GB" href={abs(link('en', page))} />
+    <link rel="alternate" hreflang="pl" href={abs(link('pl', page))} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={`${c.title}. ${c.area}.`} />
+    <meta property="og:url" content={abs(link(lang, page))} />
+    <meta property="og:image" content={abs(import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'share.jpg')} />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body class="flex min-h-screen flex-col">
+    <a href="#main" class="btn sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50">{c.nav.skip}</a>
     {!live && <p class="bg-ink py-1 text-center text-xs text-cream">{c.draft}</p>}
-    <header class="wrap flex flex-wrap items-center justify-between gap-3 py-5">
-      <a href={link(lang)} class="font-display text-xl font-semibold">Elwira Kitala</a>
-      <nav class="flex items-center gap-4 text-sm sm:gap-7">
-        {pages.map(([p, label]) => <a href={link(lang, p)} aria-current={p === page ? 'page' : undefined} class="hover:text-wood aria-[current=page]:font-semibold aria-[current=page]:text-wood">{label}</a>)}
-        <a href={link(other, page)} hreflang={other} class="rounded-full border border-ink/20 px-3 py-1 text-xs font-semibold">{c.switchTo}</a>
-      </nav>
+    <header class="sticky top-0 z-40 border-b border-ink/10 bg-cream/95 backdrop-blur">
+      <div class="wrap flex items-center justify-between gap-3 py-3">
+        <a href={link(lang)} class="font-display text-xl font-semibold">Elwira Kitala</a>
+        <div class="flex items-center gap-2 md:gap-6">
+          <nav class="hidden items-center gap-6 text-sm md:flex">
+            {nav.map(([href, label, p]) => <a href={href} aria-current={p && p === page ? 'page' : undefined} class="hover:text-wood aria-[current=page]:font-semibold aria-[current=page]:text-wood">{label}</a>)}
+          </nav>
+          <a href={link(other, page)} hreflang={other} class="rounded-full border border-ink/20 px-3 py-1.5 text-xs font-semibold">{c.switchTo}</a>
+          <a href={link(lang) + '#enquire'} class="btn hidden !py-2 md:inline-flex">{c.nav.enquire}</a>
+          <details id="menu" class="md:hidden">
+            <summary class="cursor-pointer list-none rounded-full border border-ink/20 px-3 py-1.5 text-xs font-semibold">{c.nav.menu}</summary>
+            <nav class="absolute inset-x-0 top-full flex flex-col border-b border-ink/10 bg-cream px-5 py-2 shadow-lg">
+              {nav.map(([href, label]) => <a href={href} class="py-3">{label}</a>)}
+            </nav>
+          </details>
+        </div>
+      </div>
     </header>
-    <main class="flex-1"><slot /></main>
-    <footer class="mt-20 border-t border-ink/10 py-8">
+    <main id="main" class="flex-1"><slot /></main>
+    <footer class="mt-20 border-t border-ink/10 py-8 pb-28 md:pb-8">
       <div class="wrap flex flex-wrap justify-between gap-2 text-sm text-ink/60"><span>© Elwira Kitala</span><span>{c.area}</span></div>
     </footer>
+    {page !== 'contact' && (
+      <a id="sticky" href={link(lang) + '#enquire'} class="btn fixed inset-x-4 bottom-4 z-40 shadow-xl md:!hidden">{c.nav.enquire}</a>
+    )}
+    <script>
+      const menu = document.getElementById('menu');
+      menu?.addEventListener('click', (e) => { if ((e.target as Element).closest('nav a')) menu.removeAttribute('open'); });
+      const sticky = document.getElementById('sticky');
+      // The floating button steps aside while the opening section or the form (each has its own button) is on screen.
+      const covers = ['top', 'enquire'].map((id) => document.getElementById(id)).filter((el) => el !== null);
+      if (sticky && covers.length) {
+        const seen = new Set<Element>();
+        const watch = new IntersectionObserver((entries) => {
+          entries.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
+          sticky.classList.toggle('hidden', seen.size > 0);
+        });
+        covers.forEach((el) => watch.observe(el));
+      }
+      document.querySelectorAll<HTMLElement>('[data-topic]').forEach((a) => a.addEventListener('click', () => {
+        const radio = document.querySelectorAll<HTMLInputElement>('input[name="topic"]')[Number(a.dataset.topic)];
+        if (radio) radio.checked = true;
+      }));
+    </script>
   </body>
 </html>

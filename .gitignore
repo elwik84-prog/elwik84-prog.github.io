@@ -3,3 +3,4 @@ dist/
 .astro/
 .env
 dist-live/
+dist-test/

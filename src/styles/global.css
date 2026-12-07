@@ -10,6 +10,10 @@
 }
 @layer base {
   body { @apply bg-cream text-ink font-sans antialiased; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; } }
+  section[id] { scroll-margin-top: 5rem; }
+  :focus-visible { outline: 2px solid var(--color-wood); outline-offset: 2px; }
   h1, h2, h3 { @apply font-display tracking-tight; }
 }
 @layer components {
@@ -18,5 +22,6 @@
   .btn-ghost { @apply inline-flex items-center justify-center rounded-full border border-current px-6 py-3 text-sm font-semibold transition hover:bg-white/20; }
   .card { @apply rounded-3xl bg-white p-7 shadow-sm ring-1 ring-ink/5; }
   .todo { @apply rounded-3xl border-2 border-dashed border-wood/30 p-7 text-center text-sm text-ink/60; }
+  .choice { @apply flex cursor-pointer items-center rounded-full border border-ink/20 bg-white px-4 py-2 text-sm font-medium has-checked:border-wood has-checked:bg-wood has-checked:text-cream has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-wood; }
   .field { @apply mt-1 w-full rounded-xl border border-ink/20 bg-white px-4 py-3 focus:border-wood focus:outline-none; }
 }
