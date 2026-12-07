@@ -32,12 +32,13 @@ export const t = {
     aboutTitle: 'About me',
     bio: [
       'I am a classically trained pianist based in Chelmsford, with a Master’s degree in music from Częstochowa, Poland.',
-      'I have taught piano to children at LMAT School in Loughton, preparing pupils for ABRSM exams, led early years music workshops and assisted at the piano for a children’s choir.',
+      'I have been teaching piano since 2018. My experience also includes teaching children at LMAT School in Loughton, preparing pupils for ABRSM exams, leading early years music workshops and assisting at the piano for a children’s choir.',
       'I speak English and Polish.',
     ],
     photoAlt: 'Elwira Kitala sitting at a grand piano',
     timelineTitle: 'Training and experience',
     timeline: [
+      ['2018–present', 'Piano teacher'],
       ['2017–2018', 'Piano teacher, LMAT School, Loughton'],
       ['2016–2017', 'Volunteer piano assistant, children’s choir, Salvation Army, Chelmsford'],
       ['2013–2014', 'Volunteer music teacher, Woodcroft Nursery School, Chelmsford'],
@@ -80,12 +81,13 @@ export const t = {
     aboutTitle: 'O mnie',
     bio: [
       'Klasyczne wykształcenie pianistyczne i tytuł magistra sztuki w zakresie muzyki z Częstochowy. Mieszkam w Chelmsford.',
-      'Doświadczenie obejmuje lekcje fortepianu dla dzieci w LMAT School w Loughton i przygotowanie do egzaminów ABRSM, warsztaty muzyczne dla najmłodszych oraz pomoc przy fortepianie w chórze dziecięcym.',
+      'Uczę gry na fortepianie od 2018 roku. Doświadczenie obejmuje także lekcje fortepianu dla dzieci w LMAT School w Loughton i przygotowanie do egzaminów ABRSM, warsztaty muzyczne dla najmłodszych oraz pomoc przy fortepianie w chórze dziecięcym.',
       'Mówię po polsku i po angielsku.',
     ],
     photoAlt: 'Elwira Kitala przy fortepianie',
     timelineTitle: 'Wykształcenie i doświadczenie',
     timeline: [
+      ['2018 – teraz', 'Lekcje fortepianu'],
       ['2017–2018', 'Lekcje fortepianu, LMAT School, Loughton'],
       ['2016–2017', 'Wolontariat przy fortepianie, chór dziecięcy, Salvation Army, Chelmsford'],
       ['2013–2014', 'Wolontariat, zajęcia muzyczne, Woodcroft Nursery School, Chelmsford'],

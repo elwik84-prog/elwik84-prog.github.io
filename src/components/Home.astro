@@ -38,7 +38,7 @@ const hasPrices = c.prices.length > 0 || c.availability;
       <a href={link(lang, 'about')} class="mt-5 inline-block text-sm font-semibold text-wood underline underline-offset-4">{c.readMore} →</a>
     </div>
     <ul class="card divide-y divide-ink/10 self-start">
-      {c.timeline.slice(0, 5).map(([y, what]) => <li class="grid gap-1 py-3 sm:grid-cols-[7rem_1fr]"><span class="font-semibold text-wood">{y}</span><span>{what}</span></li>)}
+      {c.timeline.slice(0, 6).map(([y, what]) => <li class="grid gap-1 py-3 sm:grid-cols-[7rem_1fr]"><span class="font-semibold text-wood">{y}</span><span>{what}</span></li>)}
     </ul>
   </section>
 
