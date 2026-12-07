@@ -21,7 +21,7 @@ export const t = {
       'I have taught piano to children at LMAT School in Loughton, preparing pupils for ABRSM exams, led early years music workshops and assisted at the piano for a children’s choir.',
       'I speak English and Polish.',
     ],
-    portraitTodo: 'To add: a photo of Elwira at the piano',
+    photoAlt: 'Elwira Kitala sitting at a grand piano',
     timelineTitle: 'Training and experience',
     timeline: [
       ['2017–2018', 'Piano teacher, LMAT School, Loughton'],
@@ -55,7 +55,7 @@ export const t = {
       'Doświadczenie obejmuje lekcje fortepianu dla dzieci w LMAT School w Loughton i przygotowanie do egzaminów ABRSM, warsztaty muzyczne dla najmłodszych oraz pomoc przy fortepianie w chórze dziecięcym.',
       'Mówię po polsku i po angielsku.',
     ],
-    portraitTodo: 'Do dodania: zdjęcie Elwiry przy fortepianie',
+    photoAlt: 'Elwira Kitala przy fortepianie',
     timelineTitle: 'Wykształcenie i doświadczenie',
     timeline: [
       ['2017–2018', 'Lekcje fortepianu, LMAT School, Loughton'],
