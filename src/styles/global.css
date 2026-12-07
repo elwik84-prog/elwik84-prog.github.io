@@ -1,0 +1,22 @@
+@import "tailwindcss";
+@theme {
+  --font-display: "Fraunces Variable", Georgia, serif;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --color-cream: #fbf6ef;
+  --color-ink: #2a1b17;
+  --color-wood: #6e2b1f;
+  --color-rose: #d9798a;
+  --color-blush: #f6e1dd;
+}
+@layer base {
+  body { @apply bg-cream text-ink font-sans antialiased; }
+  h1, h2, h3 { @apply font-display tracking-tight; }
+}
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
+  .btn { @apply inline-flex items-center justify-center rounded-full bg-wood px-6 py-3 text-sm font-semibold text-cream transition hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wood disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-ghost { @apply inline-flex items-center justify-center rounded-full border border-current px-6 py-3 text-sm font-semibold transition hover:bg-white/20; }
+  .card { @apply rounded-3xl bg-white p-7 shadow-sm ring-1 ring-ink/5; }
+  .todo { @apply rounded-3xl border-2 border-dashed border-wood/30 p-7 text-center text-sm text-ink/60; }
+  .field { @apply mt-1 w-full rounded-xl border border-ink/20 bg-white px-4 py-3 focus:border-wood focus:outline-none; }
+}

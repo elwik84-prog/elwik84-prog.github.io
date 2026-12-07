@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import { t } from '../content.js';
+const { lang = 'en' } = Astro.props;
+const c = t[lang];
+const f = c.form;
+// Free Web3Forms access key, created with Elwira's inbox. Without it the form stays disabled.
+const key = import.meta.env.PUBLIC_FORM_KEY;
+---
+<Base lang={lang} page="contact">
+  <section class="wrap max-w-2xl py-8">
+    <h1 class="text-4xl font-semibold sm:text-5xl">{c.contactTitle}</h1>
+    <p class="mt-4 text-lg text-ink/70">{c.contactIntro}</p>
+    {!key && <p role="status" class="todo mt-6 !p-4">{f.off}</p>}
+    <form class="card mt-6" method="post" action={key ? 'https://api.web3forms.com/submit' : undefined}>
+      <fieldset disabled={!key} class="space-y-5">
+        {key && <input type="hidden" name="access_key" value={key} />}
+        <input type="checkbox" name="botcheck" class="hidden" tabindex="-1" autocomplete="off" />
+        <label class="block text-sm font-semibold">{f.name}<input class="field" name="name" autocomplete="name" required /></label>
+        <label class="block text-sm font-semibold">{f.email}<input class="field" type="email" name="email" autocomplete="email" required /></label>
+        <label class="block text-sm font-semibold">{f.topic}<select class="field" name="topic">{f.topics.map((o) => <option>{o}</option>)}</select></label>
+        <label class="block text-sm font-semibold">{f.message}<textarea class="field" name="message" rows="5" required></textarea></label>
+        <button class="btn w-full" type="submit">{f.send}</button>
+      </fieldset>
+      <p class="mt-4 text-xs text-ink/60">{f.privacy}</p>
+    </form>
+  </section>
+</Base>

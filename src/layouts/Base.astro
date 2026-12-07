@@ -1,0 +1,35 @@
+---
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/inter';
+import '../styles/global.css';
+import { t, link } from '../content.js';
+const { lang = 'en', page = '' } = Astro.props;
+const c = t[lang];
+const other = lang === 'en' ? 'pl' : 'en';
+const pages = [['', c.nav.home], ['about', c.nav.about], ['contact', c.nav.contact]];
+const title = `Elwira Kitala – ${c.title}`;
+---
+<!doctype html>
+<html lang={lang === 'en' ? 'en-GB' : 'pl'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="description" content={`${c.title}. ${c.area}.`} />
+    <title>{page ? `${pages.find((p) => p[0] === page)[1]} · ${title}` : title}</title>
+  </head>
+  <body class="flex min-h-screen flex-col">
+    <p class="bg-ink py-1 text-center text-xs text-cream">{c.draft}</p>
+    <header class="wrap flex flex-wrap items-center justify-between gap-3 py-5">
+      <a href={link(lang)} class="font-display text-xl font-semibold">Elwira Kitala</a>
+      <nav class="flex items-center gap-4 text-sm sm:gap-7">
+        {pages.map(([p, label]) => <a href={link(lang, p)} aria-current={p === page ? 'page' : undefined} class="hover:text-wood aria-[current=page]:font-semibold aria-[current=page]:text-wood">{label}</a>)}
+        <a href={link(other, page)} hreflang={other} class="rounded-full border border-ink/20 px-3 py-1 text-xs font-semibold">{c.switchTo}</a>
+      </nav>
+    </header>
+    <main class="flex-1"><slot /></main>
+    <footer class="mt-20 border-t border-ink/10 py-8">
+      <div class="wrap flex flex-wrap justify-between gap-2 text-sm text-ink/60"><span>© Elwira Kitala</span><span>{c.area}</span></div>
+    </footer>
+  </body>
+</html>

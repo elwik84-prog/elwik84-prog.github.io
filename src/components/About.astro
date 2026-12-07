@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import { t, link } from '../content.js';
+const { lang = 'en' } = Astro.props;
+const c = t[lang];
+---
+<Base lang={lang} page="about">
+  <section class="wrap grid items-start gap-10 py-8 md:grid-cols-[2fr_3fr]">
+    <div class="todo flex aspect-[4/5] items-center justify-center">{c.portraitTodo}</div>
+    <div>
+      <h1 class="text-4xl font-semibold sm:text-5xl">{c.aboutTitle}</h1>
+      {c.bio.map((p) => <p class="mt-5 text-lg text-ink/75">{p}</p>)}
+      <a class="btn mt-8" href={link(lang, 'contact')}>{c.cta}</a>
+    </div>
+  </section>
+  <section class="wrap mt-8">
+    <h2 class="text-3xl font-semibold">{c.timelineTitle}</h2>
+    <ul class="card mt-5 divide-y divide-ink/10">
+      {c.timeline.map(([y, what]) => <li class="grid gap-1 py-4 sm:grid-cols-[9rem_1fr]"><span class="font-semibold text-wood">{y}</span><span>{what}</span></li>)}
+    </ul>
+  </section>
+</Base>
