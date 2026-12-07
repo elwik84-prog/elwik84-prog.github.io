@@ -66,6 +66,23 @@ const title = `Elwira Kitala – ${c.title}`;
       <a id="sticky" href={link(lang) + '#enquire'} class="btn fixed inset-x-4 bottom-4 z-40 shadow-xl md:!hidden">{c.nav.enquire}</a>
     )}
     <script>
+      const layers = [...document.querySelectorAll<HTMLElement>('[data-parallax]')];
+      if (layers.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        let queued = false;
+        const move = () => {
+          queued = false;
+          layers.forEach((el) => {
+            const box = el.getBoundingClientRect();
+            // -1 to 1 as the frame travels from the bottom of the screen to the top
+            const at = Math.max(-1, Math.min(1, (box.top + box.height / 2 - innerHeight / 2) / ((innerHeight + box.height) / 2)));
+            el.style.setProperty('--shift', `${(-at * box.height * 0.11).toFixed(1)}px`);
+          });
+        };
+        const queue = () => { if (!queued) { queued = true; requestAnimationFrame(move); } };
+        addEventListener('scroll', queue, { passive: true });
+        addEventListener('resize', queue);
+        move();
+      }
       const menu = document.getElementById('menu');
       menu?.addEventListener('click', (e) => { if ((e.target as Element).closest('nav a')) menu.removeAttribute('open'); });
       const sticky = document.getElementById('sticky');

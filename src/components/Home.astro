@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import portrait from '../assets/elwira-portrait.jpg';
+import organ from '../assets/organ.jpg';
 import Base from '../layouts/Base.astro';
 import EnquiryForm from './EnquiryForm.astro';
 import { t, link, media } from '../content.js';
@@ -16,8 +17,9 @@ const hasPrices = c.prices.length > 0 || c.availability;
       <div class="mt-5 flex flex-wrap gap-3 md:order-last"><a class="btn" href="#enquire">{c.cta}</a><a class="btn-ghost" href="#lessons">{c.nav.lessons}</a></div>
       <p class="mt-5 max-w-md text-lg text-ink/70">{c.intro}</p>
     </div>
-    <Image src={portrait} alt={c.photoAlt} widths={[480, 800, 1200, 1600]} sizes="(min-width: 768px) 50vw, 100vw" loading="eager" fetchpriority="high"
-      class="h-[42svh] w-full rounded-md object-cover object-[45%_22%] md:aspect-[4/5] md:h-auto" />
+    <div data-parallax class="parallax h-[42svh] w-full rounded-md md:aspect-[4/5] md:h-auto">
+      <Image src={portrait} alt={c.photoAlt} widths={[480, 800, 1200, 1600]} sizes="(min-width: 768px) 55vw, 112vw" loading="eager" fetchpriority="high" class="object-[45%_30%]" />
+    </div>
   </section>
 
   <section id="lessons" class="wrap mt-14 grid gap-5 md:grid-cols-3">
@@ -40,6 +42,10 @@ const hasPrices = c.prices.length > 0 || c.availability;
       {c.timeline.slice(0, 6).map(([y, what]) => <li class="grid gap-1 py-3 sm:grid-cols-[7rem_1fr]"><span class="font-semibold text-wood">{y}</span><span>{what}</span></li>)}
     </ul>
   </section>
+
+  <div data-parallax class="parallax mt-16 h-56 w-full md:h-80" aria-hidden="true">
+    <Image src={organ} alt="" widths={[640, 1000, 1500]} sizes="100vw" />
+  </div>
 
   <section id="how" class="wrap mt-16">
     <h2 class="text-3xl font-semibold">{c.howTitle}</h2>

@@ -23,5 +23,8 @@
   .card { @apply rounded-md border border-neutral-200 bg-white p-7; }
   .todo { @apply rounded-md border-2 border-dashed border-wood/30 p-7 text-center text-sm text-ink/60; }
   .choice { @apply flex cursor-pointer items-center rounded-md border border-ink/20 bg-white px-4 py-2 text-sm font-medium has-checked:border-wood has-checked:bg-wood has-checked:text-cream has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-wood; }
+  /* The picture is taller than its frame and slides within it as the page scrolls (--shift is set in Base.astro). */
+  .parallax { @apply relative overflow-hidden; }
+  .parallax > img { position: absolute; left: 0; top: -12%; width: 100%; height: 124%; object-fit: cover; transform: translate3d(0, var(--shift, 0), 0); will-change: transform; }
   .field { @apply mt-1 w-full rounded-md border border-ink/20 bg-white px-4 py-3 focus:border-wood focus:outline-none; }
 }
