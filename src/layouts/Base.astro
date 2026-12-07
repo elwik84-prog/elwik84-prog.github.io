@@ -5,6 +5,8 @@ import '../styles/global.css';
 import { t, link } from '../content.js';
 const { lang = 'en', page = '' } = Astro.props;
 const c = t[lang];
+// Only the publish build sets PUBLIC_LIVE; the preview keeps the draft banner and stays unindexed.
+const live = import.meta.env.PUBLIC_LIVE === '1';
 const other = lang === 'en' ? 'pl' : 'en';
 const pages = [['', c.nav.home], ['about', c.nav.about], ['contact', c.nav.contact]];
 const title = `Elwira Kitala – ${c.title}`;
@@ -14,12 +16,12 @@ const title = `Elwira Kitala – ${c.title}`;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
+    {!live && <meta name="robots" content="noindex" />}
     <meta name="description" content={`${c.title}. ${c.area}.`} />
     <title>{page ? `${pages.find((p) => p[0] === page)[1]} · ${title}` : title}</title>
   </head>
   <body class="flex min-h-screen flex-col">
-    <p class="bg-ink py-1 text-center text-xs text-cream">{c.draft}</p>
+    {!live && <p class="bg-ink py-1 text-center text-xs text-cream">{c.draft}</p>}
     <header class="wrap flex flex-wrap items-center justify-between gap-3 py-5">
       <a href={link(lang)} class="font-display text-xl font-semibold">Elwira Kitala</a>
       <nav class="flex items-center gap-4 text-sm sm:gap-7">

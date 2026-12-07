@@ -5,6 +5,7 @@ import Base from '../layouts/Base.astro';
 import { t, link } from '../content.js';
 const { lang = 'en' } = Astro.props;
 const c = t[lang];
+const live = import.meta.env.PUBLIC_LIVE === '1';
 const img = { src: portrait, alt: c.photoAlt, widths: [480, 800, 1200, 1600], loading: 'eager' };
 ---
 <Base lang={lang}>
@@ -21,10 +22,12 @@ const img = { src: portrait, alt: c.photoAlt, widths: [480, 800, 1200, 1600], lo
   <section class="wrap mt-14 grid gap-5 md:grid-cols-3">
     {c.services.map(([h, p]) => <article class="card"><h2 class="text-2xl font-semibold">{h}</h2><p class="mt-3 text-ink/70">{p}</p></article>)}
   </section>
+  {!live && (
   <section class="wrap mt-16 grid gap-5 md:grid-cols-2">
     <div><h2 class="mb-4 text-3xl font-semibold">{c.watch}</h2><div class="todo">{c.videoTodo}</div></div>
     <div><h2 class="mb-4 text-3xl font-semibold">{c.reviews}</h2><div class="todo">{c.reviewTodo}</div></div>
   </section>
+  )}
   <section class="wrap mt-16">
     <div class="rounded-[2rem] bg-blush px-6 py-12 text-center">
       <h2 class="text-3xl font-semibold">{c.closing}</h2>
