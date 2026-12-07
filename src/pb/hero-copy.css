@@ -1,0 +1,170 @@
+
+html {
+    --hero-l2: linear-gradient(90deg, rgb(var(--blue-100)) 0%, rgb(var(--blue-200)) 55%, rgb(var(--blue-300)) 100%);
+    --hero-shadow: 0 1px 2px rgb(var(--blue-900) / 0.25), 0 2px 18px rgb(var(--blue-900) / 0.38);
+    --hero-glow-shadow: drop-shadow(0 1px 2px rgb(var(--blue-900) / 0.3)) drop-shadow(0 2px 14px rgb(var(--blue-900) / 0.45));
+    --hero-lead: rgb(255 255 255 / 0.94);
+    --hero-eyebrow: #fff;
+    --hero-dot: rgb(var(--blue-100));
+
+    --sec-bg: #0a1536;
+    --sec-ink: #fff;
+    --sec-soft: rgb(255 255 255 / 0.82);
+    --sec-tint: rgb(255 255 255 / 0.1);
+    --sec-line: rgb(255 255 255 / 0.38);
+    --sec-text-shadow: none;
+    --sec-lift: 0 10px 30px rgb(11 26 60 / 0.12);
+    --sec-hover-bg: #16244f;
+    --sec-hover-line: rgb(var(--blue-300) / 0.45);
+    --sec-hover-ink: #fff;
+    --sec-hover-lift: 0 12px 34px rgb(17 26 58 / 0.12);
+    /* The picked option in a toggle on the pill (/how-it-works' audience, /compare's ways). */
+    --sec-on-bg: #fff;
+    --sec-on-ink: #111a3a;
+    --sec-on-icon: rgb(var(--blue-600));
+    --sec-accent: var(--sky-accent);
+}
+html[data-hero-sky="night"] {
+    --hero-l2: linear-gradient(90deg, rgb(var(--blue-300)) 0%, rgb(var(--blue-400)) 100%);
+    --hero-shadow: none;
+    --hero-glow-shadow: none;
+    --hero-lead: #dfe6f7;
+    --hero-eyebrow: rgb(var(--blue-200));
+    --hero-dot: rgb(var(--blue-400));
+
+    --sec-bg: #0a1536;
+    --sec-line: rgb(255 255 255 / 0.18);
+    --sec-text-shadow: none;
+    --sec-lift: 0 18px 40px rgb(0 0 0 / 0.25);
+    --sec-hover-bg: #16244f;
+    --sec-hover-line: rgb(var(--blue-300) / 0.45);
+    --sec-hover-ink: #fff;
+    --sec-hover-lift: 0 16px 36px rgb(0 4 20 / 0.45);
+}
+html[data-hero-sky="night"][data-day-phase="evening"] {
+    --sec-bg: #1e104a;
+    --sec-hover-bg: #2a1a63;
+}
+/* From dawn to the afternoon the nav pill is white with ink words (PillNav WHITE_PILL_PHASES), so the controls are too. */
+html:is([data-day-phase="dawn"], [data-day-phase="morning"], [data-day-phase="noon"], [data-day-phase="afternoon"], [data-day-phase="dusk"]) {
+    --sec-bg: #fff;
+    --sec-ink: #111a3a;
+    --sec-soft: #3b4560;
+    --sec-tint: rgb(17 26 58 / 0.07);
+    --sec-line: rgb(17 26 58 / 0.1);
+    --sec-lift: 0 10px 30px rgb(17 26 58 / 0.08);
+    --sec-hover-bg: #eef3fe;
+    --sec-hover-line: rgb(var(--blue-600) / 0.22);
+    --sec-hover-ink: rgb(var(--blue-600));
+    --sec-hover-lift: 0 12px 34px rgb(17 26 58 / 0.12);
+    --sec-on-bg: rgb(var(--blue-600));
+    --sec-on-ink: #fff;
+    --sec-on-icon: #fff;
+    --sec-accent: rgb(var(--blue-600));
+}
+
+html {
+    --pill-bg: #fff;
+    --pill-ink: #111a3a;
+    --pill-line: rgb(17 26 58 / 0.14);
+    --pill-lift: 0 10px 30px rgb(17 26 58 / 0.08);
+    --pill-hover-bg: #eef3fe;
+    --pill-hover-ink: rgb(var(--blue-600));
+    --pill-hover-line: rgb(var(--blue-600) / 0.22);
+}
+html.dark :where(.base-site-shell:not(.mkt-light)) {
+    --pill-bg: #0a1536;
+    --pill-ink: #fff;
+    --pill-line: rgb(255 255 255 / 0.18);
+    --pill-lift: 0 18px 40px rgb(0 0 0 / 0.25);
+    --pill-hover-bg: #16244f;
+    --pill-hover-ink: #fff;
+    --pill-hover-line: rgb(var(--blue-300) / 0.45);
+}
+html.dark[data-day-phase="evening"] :where(.base-site-shell:not(.mkt-light)) {
+    --pill-bg: #1e104a;
+    --pill-hover-bg: #2a1a63;
+}
+
+/* The shared Button's secondary on a public page (Button variant="secondary"): the pill, solid, no blur. */
+html .base-site-shell .base-button-secondary:not(.border-rose-200) {
+    border-color: var(--pill-line); background: var(--pill-bg); color: var(--pill-ink); box-shadow: var(--pill-lift); backdrop-filter: none;
+}
+html .base-site-shell .base-button-secondary:not(.border-rose-200):hover {
+    border-color: var(--pill-hover-line); background: var(--pill-hover-bg); color: var(--pill-hover-ink);
+}
+
+/* The bands' own tokens point at these, so every --sky-* reader follows. */
+html[data-day-phase][data-hero-sky] :is(.aurora-panel, .sky-hero.hero-full, .mn-aurora, .hba) {
+    --sky-ink: #fff;
+    --sky-soft: var(--hero-lead);
+    --sky-glow: var(--hero-l2);
+    --sky-halo: var(--hero-shadow);
+    --sky-dot: var(--hero-dot);
+}
+
+/* No haze, no wash: the darkening behind the words, on every band. */
+html[data-day-phase][data-hero-sky] .sky-hero.hero-full::after,
+html[data-day-phase][data-hero-sky] .aurora-panel::before,
+html[data-day-phase][data-hero-sky] .aurora-panel :is(.sky-hero-inner, .hw-hero-inner, .base-confirm-copy)::before,
+html[data-day-phase][data-hero-sky] .hba[data-board]::before { content: none; background: none; }
+
+/* Headlines: the first line white, the second the phase's light tint. */
+html[data-day-phase][data-hero-sky] .sky-hero.hero-full .sky-hero-title { text-shadow: none; }
+html[data-day-phase][data-hero-sky] .sky-hero.hero-full .sky-hero-title > .sky-hero-line { color: #fff; text-shadow: var(--hero-shadow); filter: none; }
+html[data-day-phase][data-hero-sky] .sky-hero.hero-full .sky-hero-title > .sky-hero-glow,
+html[data-day-phase][data-hero-sky] :is(.bk-title, .cd-title) > span:not(.cd-nowrap),
+html[data-day-phase][data-hero-sky] .aurora-panel :is(.sky-hero-title, .night-stage-title, .hw-title, .base-confirm h1) > span:not(.sky-hero-line),
+html[data-day-phase][data-hero-sky] .mn-close-h > span:last-child,
+html[data-day-phase][data-hero-sky] .hba .hba-h1-glow {
+    background-image: var(--hero-l2); text-shadow: none; filter: var(--hero-glow-shadow);
+}
+html[data-day-phase][data-hero-sky] :is(.bk-title, .cd-title, .mn-close-h, .hba-h1) { color: #fff; text-shadow: var(--hero-shadow); }
+
+/* Leads and eyebrows. */
+html[data-day-phase][data-hero-sky] .sky-hero.hero-full .sky-hero-lead,
+html[data-day-phase][data-hero-sky] :is(.bk-lead, .cd-lead, .bk-below, .hba-sub),
+html[data-day-phase][data-hero-sky] .mn-aurora-in p { color: var(--hero-lead); font-weight: 500; text-shadow: var(--hero-shadow); }
+html[data-day-phase][data-hero-sky] :is(.sky-hero-eyebrow, .bk-eyebrow, .cd-eyebrow, .night-stage-eyebrow, .hw-eyebrow) { color: var(--hero-eyebrow); text-shadow: var(--hero-shadow); }
+html[data-day-phase][data-hero-sky] .aurora-panel :is(.sky-hero-eyebrow, .night-stage-eyebrow, .cd-eyebrow, .hw-eyebrow) { color: var(--hero-eyebrow); text-shadow: var(--hero-shadow); }
+
+/* The secondary button, wherever a band has one: the nav's pill. */
+html[data-day-phase][data-hero-sky] :is(.sky-hero-secondary, .mn-close-demo) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    border: 1px solid var(--sec-line); border-radius: var(--radius-pill); background: var(--sec-bg); color: var(--sec-ink);
+    text-shadow: var(--sec-text-shadow); box-shadow: var(--sec-lift);
+    transition: background-color .2s, border-color .2s, color .2s, box-shadow .2s;
+}
+html[data-day-phase][data-hero-sky] :is(.sky-hero-secondary, .mn-close-demo):is(:hover, :focus-visible) {
+    background: var(--sec-hover-bg); border-color: var(--sec-hover-line); color: var(--sec-hover-ink); text-shadow: none; box-shadow: var(--sec-hover-lift);
+}
+/* The closing band's was a bare link by night and a dark chip by day: now the primary's size. */
+html[data-day-phase][data-hero-sky] .mn-close-demo { min-height: 48px; padding: 0 max(24px, calc(var(--u, 1px) * 32)); }
+
+/* Every other control over a band wears the same pill: the store's and FAQ's search bars and quick picks
+   (public-hero-tools.css), the band's chip, the home hero's demo and Store link, and the scroll cue. */
+html[data-day-phase][data-hero-sky] :is(.pht-glass, .sky-hero-chip, .hba-secondary, .hba-ms-store, .hero-scroll-cue-ring) {
+    background: var(--sec-bg); border-color: var(--sec-line); color: var(--sec-ink); text-shadow: none; box-shadow: var(--sec-lift);
+}
+html[data-day-phase][data-hero-sky] :is(.pht-glass:is(:hover, :focus-within), .sky-hero-chip:is(:hover, :focus-visible), .hba-secondary:is(:hover, :focus-visible), .hba-ms-store:hover, .hero-scroll-cue:hover .hero-scroll-cue-ring) {
+    background: var(--sec-hover-bg); border-color: var(--sec-hover-line); box-shadow: var(--sec-hover-lift);
+}
+html[data-day-phase][data-hero-sky] :is(.pht-chip, .sky-hero-chip, .hba-secondary, .hba-ms-store):is(:hover, :focus-visible) { color: var(--sec-hover-ink); }
+/* The pill rule above (0,5,1) outranked this ring (0,4,1), so a focused search bar showed no ring at all, and a 28% blue was
+   lost on the sky anyway (atlas focus-visible, 26 Oct). Now as specific and later, and white then blue so it reads on any phase. */
+html[data-day-phase][data-hero-sky] :is(.pht-search, .faq-ask-bar).pht-glass:focus-within { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(var(--blue-600)), var(--sec-hover-lift); }
+html[data-day-phase][data-hero-sky] .hero-scroll-cue-ring svg { color: var(--sec-accent); }
+html[data-day-phase][data-hero-sky] .pht-glass input::placeholder { color: var(--sec-soft); }
+/* The toggles: /how-it-works' audience switch and /compare's ways, the picked option inverted. */
+html[data-day-phase][data-hero-sky] :is(.hw-audience, .cx-ways) { background: var(--sec-bg); border-color: var(--sec-line); box-shadow: var(--sec-lift); }
+html[data-day-phase][data-hero-sky] :is(.hw-audience button, .cx-way) { color: var(--sec-soft); text-shadow: none; }
+html[data-day-phase][data-hero-sky] :is(.hw-audience button, .cx-way):hover { color: var(--sec-ink); }
+html[data-day-phase][data-hero-sky] .cx-way:hover { background: var(--sec-tint); }
+html[data-day-phase][data-hero-sky] .hw-audience::before { background: var(--sec-on-bg); }
+html[data-day-phase][data-hero-sky] :is(.hw-audience button[aria-pressed="true"], .cx-way[aria-current="page"]) { color: var(--sec-on-ink); }
+html[data-day-phase][data-hero-sky] .cx-way[aria-current="page"] { background: var(--sec-on-bg); }
+html[data-day-phase][data-hero-sky] .cx-way[aria-current="page"] svg { color: var(--sec-on-icon); }
+
+@media (prefers-reduced-motion: reduce) {
+    html[data-day-phase][data-hero-sky] :is(.sky-hero-secondary, .mn-close-demo) { transition: none; }
+}

@@ -1,0 +1,178 @@
+
+/* ---- The day plate: dawn, morning, noon, afternoon, dusk ---- */
+
+html[data-hero-sky="day"] .hba .hba-sky.sky-box {
+    background: linear-gradient(180deg, #4a8ae0 0%, #6aa3e9 25%, #9fc8f1 50%, #cbe3f7 70%, #e4f1fb 86.3%, #cbe3f7 90%, #9fc8f1 95%, #7fb0e6 100%);
+    --sun-up: 1; --sun-warm: 0; --sky-dusk: 0;
+    --sun-x: calc(var(--sky-from) + var(--phase-sun-f, 0.5) * var(--sky-span));
+    --sun-top: calc(var(--phase-sun-y, 0.08) * 100%);
+}
+html[data-hero-sky="day"] .hba .hba-sky.sky-box::before {
+    /* The drifting loop, as sky-bodies.css: two tiles wide, sliding one box left on repeat. */
+    content: ""; position: absolute; inset: 0 auto 0 0; width: 200%; pointer-events: none;
+    background: url("/images/front/hero/day-sky-loop.webp") 0 0 / 50% 100% repeat-x;
+    animation: sky-cloud-drift 420s linear calc(-1 * var(--sky-age, 0s)) infinite;
+    will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) { html[data-hero-sky="day"] .hba .hba-sky.sky-box::before { animation: none; } }
+html[data-hero-sky="day"] .hba .hba-sky.sky-box > :is(.sky-dusk, .sky-warm, .sky-sun, .sky-land) { display: block; }
+html[data-hero-sky="day"] .hba .hba-sky.sky-box > .sky-moon,
+html[data-hero-sky="day"] .hba .hba-sky.sky-box > canvas:not(.sky-weather),
+html[data-hero-sky="day"] .hba .hba-fx { display: none; }
+/* The tint is the phase's own gradient, mirrored in the lake below the shoreline (86.3%). */
+html[data-hero-sky="day"] .hba .hba-sky.sky-box > .sky-dusk { background: var(--phase-tint, none); opacity: var(--phase-tint-o, 0); }
+html[data-hero-sky="day"] .hba .hba-sky.sky-box > .sky-land { filter: var(--phase-land, none); }
+html[data-hero-sky="day"] .hba .hba-sky.sky-box > .sky-sun { width: var(--sun-size, 7%); }
+
+/* Dawn, 5-7: a lavender sky going peach at the horizon, the sun just over the peaks on the left. */
+html[data-day-phase="dawn"] .hba .hba-sky.sky-box {
+    --phase-sun-f: 0.06; --phase-sun-y: 0.6; --sun-warm: 1;
+    --phase-tint: linear-gradient(180deg, #555b9c 0%, #8278b0 22%, #c596b4 45%, #f0b29e 68%, #ffd0a2 86.3%, #f0b29e 90%, #c596b4 95%, #9a86b6 100%);
+    --phase-tint-o: 0.84;
+    --phase-land: brightness(0.7) saturate(0.85);
+}
+/* Morning, 7-11: bright and fresh, a pale gold low down, the sun climbing on the left. */
+html[data-day-phase="morning"] .hba .hba-sky.sky-box {
+    --phase-sun-f: 0.1; --phase-sun-y: 0.16; --sun-warm: 0.22;
+    --phase-tint: linear-gradient(180deg, transparent 0%, rgb(255 244 210 / 0.12) 45%, rgb(255 228 160 / 0.42) 86.3%, rgb(255 244 210 / 0.2) 92%, transparent 100%);
+    --phase-tint-o: 1;
+    --phase-land: brightness(1.04) saturate(1.08);
+}
+/* Noon, 11-14: the plain sunny sky, the sun high over the middle, below the nav. */
+html[data-day-phase="noon"] .hba .hba-sky.sky-box {
+    --phase-sun-f: 0.5; --phase-sun-y: 0.13;
+}
+/* Afternoon, 14-17: the light turning golden, the sun lower on the right. */
+html[data-day-phase="afternoon"] .hba .hba-sky.sky-box {
+    --phase-sun-f: 0.87; --phase-sun-y: 0.24; --sun-warm: 0.35;
+    --phase-tint: linear-gradient(180deg, rgb(40 90 200 / 0.12) 0%, rgb(255 214 150 / 0.16) 50%, rgb(255 190 110 / 0.45) 86.3%, rgb(255 214 150 / 0.22) 92%, rgb(40 90 200 / 0.1) 100%);
+    --phase-tint-o: 1;
+    --phase-land: sepia(0.14) saturate(1.1);
+}
+/* Dusk, 17-19: indigo overhead, rose and orange on the horizon, the sun going down on the right. */
+html[data-day-phase="dusk"] .hba .hba-sky.sky-box {
+    --phase-sun-f: 0.94; --phase-sun-y: 0.62; --sun-warm: 1;
+    --phase-tint: linear-gradient(180deg, #2c3878 0%, #574d92 20%, #ad608e 45%, #ee876a 70%, #ffaf6e 86.3%, #ee876a 90%, #ad608e 95%, #645797 100%);
+    --phase-tint-o: 0.86;
+    --phase-land: brightness(0.56) saturate(0.85);
+}
+
+html[data-hero-sky="day"] .hba .hba-sky.sky-box > .sky-land::before,
+html[data-hero-sky="day"] .hba .hba-sky.sky-box > .sky-land::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    -webkit-mask: url("/images/front/hero/day-land.webp") 0 0 / 100% 100% no-repeat;
+    mask: url("/images/front/hero/day-land.webp") 0 0 / 100% 100% no-repeat;
+}
+html[data-hero-sky="day"] .hba .hba-sky.sky-box > .sky-land::before,
+html[data-hero-sky="day"] .hba .hba-sky.sky-box > .sky-land::after {
+    bottom: 13.7%; -webkit-mask-size: 100% calc(100% / 0.863); mask-size: 100% calc(100% / 0.863);
+}
+/* A wash of the light's colour near the sun and across the peaks, and a cool
+   shade on the far side. (multiply and screen barely showed inside the land's
+   filter, so both are plain translucent layers.) */
+html[data-hero-sky="day"] .hba .hba-sky.sky-box > .sky-land::before {
+    background:
+        linear-gradient(180deg, transparent 56%, var(--land-glow, transparent) 66%, transparent 80%),
+        radial-gradient(ellipse 40% 85% at var(--sun-x) var(--sun-top), var(--land-warm, transparent) 0%, transparent 100%),
+        radial-gradient(ellipse 85% 160% at var(--sun-x) var(--sun-top), transparent 38%, var(--land-shade, transparent) 100%);
+}
+/* The slopes facing the sun catch its light. */
+html[data-hero-sky="day"] .hba .hba-sky.sky-box > .sky-land::after {
+    background: radial-gradient(ellipse 30% 70% at var(--sun-x) var(--sun-top), var(--land-light, transparent) 0%, transparent 100%);
+}
+html[data-day-phase="dawn"] .hba .hba-sky.sky-box {
+    --land-warm: rgb(255 160 110 / 0.34); --land-light: rgb(255 200 150 / 0.22);
+    --land-shade: rgb(60 52 130 / 0.38); --land-glow: rgb(255 140 150 / 0.26);
+}
+html[data-day-phase="morning"] .hba .hba-sky.sky-box {
+    --land-warm: rgb(255 226 170 / 0.2); --land-light: rgb(255 244 215 / 0.18); --land-shade: rgb(50 80 150 / 0.2);
+}
+html[data-day-phase="noon"] .hba .hba-sky.sky-box {
+    --land-light: rgb(255 255 245 / 0.12); --land-shade: rgb(40 70 140 / 0.12);
+}
+html[data-day-phase="afternoon"] .hba .hba-sky.sky-box {
+    --land-warm: rgb(255 200 130 / 0.26); --land-light: rgb(255 220 160 / 0.18);
+    --land-shade: rgb(50 64 140 / 0.24); --land-glow: rgb(255 190 130 / 0.14);
+}
+html[data-day-phase="dusk"] .hba .hba-sky.sky-box {
+    --land-warm: rgb(255 130 90 / 0.38); --land-light: rgb(255 170 120 / 0.22);
+    --land-shade: rgb(50 40 120 / 0.42); --land-glow: rgb(255 110 120 / 0.28);
+}
+
+/* ---- The night plate: evening, night ---- */
+
+html[data-hero-sky="night"] .hba .hba-sky.sky-box { background: url("/images/front/hero/aurora-wide.webp") 0 0 / 100% 100% no-repeat; }
+html[data-hero-sky="night"] .hba .hba-sky.sky-box::before { content: none; }
+html[data-hero-sky="night"] .hba .hba-sky.sky-box > :is(.sky-warm, .sky-sun, .sky-land) { display: none; }
+html[data-hero-sky="night"] .hba .hba-sky.sky-box > .sky-dusk { display: none; }
+html[data-hero-sky="night"] .hba .hba-sky.sky-box > canvas.hba-aurora-gl { display: block; }
+html[data-hero-sky="night"] .hba .hba-fx { display: block; }
+/* The night moon (sky-bodies.css .sky-moon), even when the theme is light. */
+html[data-hero-sky="night"] .hba .hba-sky.sky-box > .sky-moon {
+    display: block;
+    left: calc(var(--sky-from) + var(--moon-x, 0.07) * var(--sky-span));
+    top: calc(var(--moon-top, 11%) - var(--aurora-y, 0%));
+    width: var(--moon-size, 3.8%); mix-blend-mode: screen; opacity: 1;
+    background: url("/images/front/hero/moon.webp") center / contain no-repeat;
+    filter: brightness(1.75) contrast(1.05) drop-shadow(0 0 7px rgb(220 232 255 / 0.6));
+}
+
+/* Evening, 19-22: the last of the light, a violet and rose afterglow along the
+   horizon, the moon still low, fewer stars out. */
+html[data-day-phase="evening"] .hba .hba-sky.sky-box > .sky-dusk {
+    /* Over the moving aurora, which repaints the whole plate; the moon stays on top. */
+    display: block; inset: 0; opacity: 1; mix-blend-mode: screen; z-index: 1;
+    background: linear-gradient(180deg, rgb(105 70 190 / 0.5) 0%, rgb(140 80 205 / 0.55) 35%, rgb(195 98 200 / 0.6) 58%, rgb(250 130 165 / 0.62) 72%, rgb(255 155 140 / 0.62) 80%);
+    /* The sky only (sky-mask.webp: white sky, black land and lake), so the snow and the lake stay their own colours. */
+    -webkit-mask: url("/images/front/hero/sky-mask.webp") 0 0 / 100% 100% no-repeat; mask: url("/images/front/hero/sky-mask.webp") 0 0 / 100% 100% no-repeat luminance;
+}
+/* Lower than the night's, but above the headline. */
+html[data-day-phase="evening"] .hba[data-board="desktop"] .hba-sky.sky-box { --moon-top: 18%; --moon-x: 0.05; }
+html[data-day-phase="evening"] .hba[data-board="phone"] .hba-sky.sky-box { --moon-top: 17%; }
+html[data-day-phase="evening"] .hba .hba-sky.sky-box > .sky-moon { z-index: 2; filter: brightness(1.5) sepia(0.2) drop-shadow(0 0 7px rgb(255 226 200 / 0.5)); }
+/* A violet cast over everything, the snow and the lake too (the reel's 7pm tile), lighter than the sky's. */
+html[data-day-phase="evening"] .hba .hba-sky.sky-box > .sky-warm {
+    display: block; inset: 0; z-index: 1; opacity: 0.4; mix-blend-mode: color;
+    background: rgb(128 76 196);
+}
+/* The aurora quieter, so the purple leads. */
+html[data-day-phase="evening"] .hba .hba-sky.sky-box > canvas.hba-aurora-gl[data-ready] { opacity: 0.4; }
+html[data-day-phase="evening"] .hba[data-play] .hba-fx { opacity: 0.5; animation: none; }
+/* Night, 22-5: the aurora, the moon high on the left and every star (the night as it was). */
+
+/* ---- The band behind the board, in each phase's edge colours (also /book-a-call's .bk-desk, whose details step runs below the board) ---- */
+
+html[data-hero-sky="night"] :is(.front-band.hero-aurora-band, :is(.sky-hero, .bk-desk).aurora-panel:has(> .hero-sky-backdrop)) { background: linear-gradient(180deg, #00102c 0%, #00102c 45%, #001a3a 80%, #002144 100%); }
+html[data-day-phase="evening"] :is(.front-band.hero-aurora-band, :is(.sky-hero, .bk-desk).aurora-panel:has(> .hero-sky-backdrop)) { background: linear-gradient(180deg, #3f2a86 0%, #3f2a86 45%, #2c2560 80%, #2c2560 100%); }
+html[data-day-phase="dawn"] :is(.front-band.hero-aurora-band, :is(.sky-hero, .bk-desk).aurora-panel:has(> .hero-sky-backdrop)) { background: linear-gradient(180deg, #5560a4 0%, #5560a4 45%, #4d5a86 80%, #4d5a86 100%); }
+html:is([data-day-phase="morning"], [data-day-phase="noon"]) :is(.front-band.hero-aurora-band, :is(.sky-hero, .bk-desk).aurora-panel:has(> .hero-sky-backdrop)) { background: linear-gradient(180deg, #4a8ae0 0%, #4a8ae0 45%, #5783b3 80%, #5783b3 100%); }
+html[data-day-phase="afternoon"] :is(.front-band.hero-aurora-band, :is(.sky-hero, .bk-desk).aurora-panel:has(> .hero-sky-backdrop)) { background: linear-gradient(180deg, #4f86d4 0%, #4f86d4 45%, #5c7fa6 80%, #5c7fa6 100%); }
+html[data-day-phase="dusk"] :is(.front-band.hero-aurora-band, :is(.sky-hero, .bk-desk).aurora-panel:has(> .hero-sky-backdrop)) { background: linear-gradient(180deg, #2f3c7c 0%, #2f3c7c 45%, #39405f 80%, #39405f 100%); }
+
+/* ---- The copy: white in every phase; by day on a soft navy haze (hero-bento.css) ---- */
+
+html[data-hero-sky="day"] .hba {
+    --sky-ink: #fff;
+    --sky-soft: #eef3ff;
+    --sky-faint: #dbe6ff;
+    --sky-accent: #fff;
+    --sky-glow: linear-gradient(90deg, #ffffff 0%, #e3f1ff 45%, #c8f4ff 100%);
+    --sky-halo: 0 1px 3px rgb(0 18 58 / 0.45), 0 1px 14px rgb(0 18 58 / 0.5);
+    --sky-chip: rgb(12 28 72 / 0.32);
+    --sky-chip-line: rgb(255 255 255 / 0.4);
+}
+html[data-hero-sky="day"] .hba[data-board="desktop"]::before { content: ""; position: absolute; z-index: 1; left: 300px; right: 300px; top: 170px; height: 480px; pointer-events: none;
+    background: radial-gradient(50% 50% at 50% 50%, rgb(0 18 58 / 0.34), rgb(0 18 58 / 0.14) 62%, transparent 100%); }
+html[data-hero-sky="day"] .hba[data-board="phone"]::before { background: radial-gradient(60% 55% at 50% 50%, rgb(0 18 58 / 0.32), rgb(0 18 58 / 0.14) 60%, transparent 100%); }
+html[data-hero-sky="day"] .hba .hba-sub { font-weight: 500; color: var(--sky-soft); }
+html[data-hero-sky="day"] .hba :is(.hba-h1, .hba-sub, .hba-note) { text-shadow: var(--sky-halo); }
+html[data-hero-sky="day"] .hba .hba-h1-glow { background-image: var(--sky-glow); text-shadow: none; filter: drop-shadow(0 1px 10px rgb(0 18 58 / 0.45)); }
+html[data-hero-sky="day"] .hba[data-play] .hba-h1 > .hba-h1-glow { background-image: linear-gradient(100deg, transparent 42%, rgb(255 255 255 / 0.7) 50%, transparent 58%), var(--sky-glow); }
+
+/* By night the copy is the night's, even when the theme is light: no haze, the blue line back. */
+html[data-hero-sky="night"] .hba[data-board="desktop"]::before { content: none; }
+html[data-hero-sky="night"] .hba[data-board="phone"]::before { background: radial-gradient(60% 55% at 50% 50%, rgb(0 10 34 / 0.62), rgb(0 10 34 / 0.3) 60%, transparent 100%); }
+html[data-hero-sky="night"] .hba { --sky-halo: 0 1px 14px rgb(0 10 34 / 0.45); }
+html[data-hero-sky="night"] .hba .hba-sub { font-weight: inherit; color: #c9d6f2; }
+html[data-hero-sky="night"] .hba .hba-h1-glow { background-image: linear-gradient(90deg, rgb(var(--blue-400)) 0%, rgb(var(--blue-300)) 45%, rgb(var(--blue-200)) 100%); filter: none; }
+html[data-hero-sky="night"] .hba[data-play] .hba-h1 > .hba-h1-glow { background-image: linear-gradient(100deg, transparent 42%, rgb(236 248 255 / 0.85) 50%, transparent 58%), linear-gradient(90deg, rgb(var(--blue-400)) 0%, rgb(var(--blue-300)) 45%, rgb(var(--blue-200)) 100%); }

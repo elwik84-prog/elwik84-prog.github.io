@@ -1,0 +1,104 @@
+
+:root {
+    --blue-50: 239 246 255; --blue-100: 219 234 254; --blue-200: 191 219 254; --blue-300: 147 197 253;
+    --blue-400: 96 165 250; --blue-500: 59 130 246; --blue-600: 37 99 235; --blue-700: 29 78 216;
+    --blue-800: 30 64 175; --blue-900: 30 58 138; --blue-950: 23 37 84;
+}
+
+html[data-accent-phase="dusk"] {
+    --blue-50: 253 244 255; --blue-100: 250 232 255; --blue-200: 245 208 254; --blue-300: 240 171 252;
+    --blue-400: 232 121 249; --blue-500: 217 70 239; --blue-600: 162 28 175; --blue-700: 134 25 143;
+    --blue-800: 112 26 117; --blue-900: 88 21 97; --blue-950: 74 4 78;
+    --phd-soft: 70 20 80; --phd-border: 160 70 175; --phd-hover: 86 24 98;
+}
+html[data-accent-phase="dawn"] {
+    --blue-50: 243 242 254; --blue-100: 231 228 251; --blue-200: 208 203 248; --blue-300: 179 170 242;
+    --blue-400: 143 132 232; --blue-500: 112 100 224; --blue-600: 91 79 214; --blue-700: 74 63 184;
+    --blue-800: 60 51 148; --blue-900: 50 43 118; --blue-950: 31 26 74;
+    --phd-soft: 35 30 96; --phd-border: 95 85 190; --phd-hover: 44 38 116;
+}
+html[data-accent-phase="morning"] {
+    --blue-50: 240 246 254; --blue-100: 226 237 252; --blue-200: 197 219 249; --blue-300: 147 189 243;
+    --blue-400: 88 163 247; --blue-500: 38 134 244; --blue-600: 10 114 234; --blue-700: 21 91 179;
+    --blue-800: 21 76 144; --blue-900: 22 63 115; --blue-950: 15 39 71;
+    --phd-soft: 18 50 100; --phd-border: 50 110 190; --phd-hover: 22 60 118;
+}
+/* Blue: noon, 11-14 -- the :root ramp. */
+/* Cerulean: afternoon, 14-17 (17 Oct 2026, in place of steel blue: a
+   sky blue leaning cyan, short of green). 600 (#0369a1) carries white text
+   at AA. */
+html[data-accent-phase="afternoon"] {
+    --blue-50: 240 249 255; --blue-100: 224 242 254; --blue-200: 186 230 253; --blue-300: 125 211 252;
+    --blue-400: 56 189 248; --blue-500: 14 165 233; --blue-600: 3 105 161; --blue-700: 7 89 133;
+    --blue-800: 12 74 110; --blue-900: 8 47 73; --blue-950: 5 30 48;
+    --phd-soft: 10 46 72; --phd-border: 40 110 160; --phd-hover: 14 56 88;
+}
+html[data-accent-phase="evening"] {
+    --blue-50: 245 243 255; --blue-100: 237 233 254; --blue-200: 221 214 254; --blue-300: 196 181 253;
+    --blue-400: 167 139 250; --blue-500: 139 92 246; --blue-600: 124 58 237; --blue-700: 109 40 217;
+    --blue-800: 91 33 182; --blue-900: 76 29 149; --blue-950: 46 16 101;
+    --phd-soft: 46 24 100; --phd-border: 120 80 200; --phd-hover: 56 30 120;
+}
+/* Dark blue: night (22-5). Buttons in deep blue; text on the night stays
+   the aurora's light blue so it reads. */
+html[data-accent-phase="night"] {
+    --blue-500: 29 78 216; --blue-600: 30 64 175; --blue-700: 30 58 138;
+    --blue-800: 23 37 84; --blue-900: 15 26 61; --blue-950: 10 18 44;
+    --phd-soft: 23 51 110; --phd-border: 61 99 173; --phd-hover: 27 58 122;
+}
+
+/* The accent tokens, for every phase but noon (which keeps app.css's). */
+
+/* Light theme, and the light island inside the dark one. */
+html:not(.dark):is([data-accent-phase="dawn"], [data-accent-phase="morning"], [data-accent-phase="afternoon"], [data-accent-phase="dusk"], [data-accent-phase="evening"], [data-accent-phase="night"]),
+html.dark:is([data-accent-phase="dawn"], [data-accent-phase="morning"], [data-accent-phase="afternoon"], [data-accent-phase="dusk"], [data-accent-phase="evening"], [data-accent-phase="night"]) .mkt-light {
+    --brand: var(--blue-600) !important;
+    --brand-muted: var(--blue-500) !important;
+    --brand-soft: var(--blue-100) !important;
+    --brand-strong: var(--blue-700) !important;
+    --brand-border: var(--blue-200) !important;
+    --accent: rgb(var(--blue-100)) !important;
+    --accent-foreground: rgb(var(--blue-700)) !important;
+    --accent-hover: rgb(var(--blue-50)) !important;
+    --base-primary-text: rgb(var(--blue-600)) !important;
+    --base-teal: rgb(var(--blue-500)) !important;
+    --base-accent: rgb(var(--blue-600)) !important;
+    --base-accent-soft: rgb(var(--blue-100)) !important;
+    --base-accent-border: rgb(var(--blue-200)) !important;
+    --mkt-accent: rgb(var(--blue-600)) !important;
+    --mkt-accent-soft: rgb(var(--blue-100)) !important;
+    --mkt-accent-strong: rgb(var(--blue-700)) !important;
+    --mkt-band-a: rgb(var(--blue-700)) !important;
+    --mkt-band-b: rgb(var(--blue-400)) !important;
+    --mkt-band-gradient: linear-gradient(100deg, rgb(var(--blue-700)), rgb(var(--blue-500)), rgb(var(--blue-400))) !important;
+    --base-primary-gradient: linear-gradient(135deg, rgb(var(--blue-700)) 0%, rgb(var(--blue-600)) 55%, rgb(var(--blue-400)) 100%) !important;
+    --base-primary-gradient-hover: linear-gradient(135deg, rgb(var(--blue-800)) 0%, rgb(var(--blue-700)) 50%, rgb(var(--blue-500)) 100%) !important;
+    --action-primary: rgb(var(--blue-600)) !important;
+    --action-primary-hover: rgb(var(--blue-700)) !important;
+}
+
+/* Dark theme (the charcoal app and the navy night alike). */
+html.dark:is([data-accent-phase="dawn"], [data-accent-phase="morning"], [data-accent-phase="afternoon"], [data-accent-phase="dusk"], [data-accent-phase="evening"], [data-accent-phase="night"]) {
+    --brand: var(--blue-300) !important;
+    --brand-muted: var(--blue-300) !important;
+    --brand-soft: var(--phd-soft) !important;
+    --brand-strong: var(--blue-300) !important;
+    --brand-border: var(--phd-border) !important;
+    --accent: rgb(var(--phd-soft)) !important;
+    --accent-foreground: rgb(var(--blue-300)) !important;
+    --accent-hover: rgb(var(--phd-hover)) !important;
+    --base-blue: rgb(var(--blue-300)) !important;
+    --base-primary-text: rgb(var(--blue-300)) !important;
+    --base-teal: rgb(var(--blue-300)) !important;
+    --base-accent: rgb(var(--blue-300)) !important;
+    --base-accent-soft: rgb(var(--phd-soft)) !important;
+    --base-accent-border: rgb(var(--phd-border)) !important;
+    --mkt-accent: rgb(var(--blue-300)) !important;
+    --mkt-accent-soft: rgb(var(--phd-soft)) !important;
+    --mkt-accent-strong: rgb(var(--blue-300)) !important;
+    --base-primary-gradient: linear-gradient(rgb(var(--blue-600)), rgb(var(--blue-600))) !important;
+    --base-primary-gradient-hover: linear-gradient(rgb(var(--blue-700)), rgb(var(--blue-700))) !important;
+    --action-primary: rgb(var(--blue-600)) !important;
+    --action-primary-hover: rgb(var(--blue-700)) !important;
+    --focus-ring: rgb(var(--blue-300)) !important;
+}

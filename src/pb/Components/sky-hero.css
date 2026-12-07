@@ -1,0 +1,31 @@
+.sky-hero { padding: 8rem clamp(1rem, 4vw, 3rem) 7.5rem; color: var(--sky-ink); overflow: hidden; --aurora-y: -22%; --aurora-lift: 0.22; font-family: "Instrument Sans", system-ui, sans-serif; }
+.sky-hero.aurora-panel::before { background: linear-gradient(180deg, rgb(0 10 34 / 0.45) 0%, rgb(0 10 34 / 0.12) 55%, rgb(0 10 34 / 0.6) 100%); }
+.sky-hero-inner { max-width: 92rem; margin: 0 auto; display: flex; flex-direction: column; align-items: center; text-align: center; }
+/* What the page adds under the lead, held to its `width`. */
+.sky-hero-extra { width: 100%; max-width: var(--sky-hero-width, 52.5rem); }
+.sky-hero-eyebrow { margin: 0; font: 600 var(--fs-13)/1 "Instrument Sans", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #cfe0ff; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.sky-hero-eyebrow::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: var(--radius-pill); background: var(--sky-dot); box-shadow: 0 0 10px var(--sky-dot); }
+.sky-hero-title { margin: 1rem 0 0; font: 650 clamp(2.6rem, 5.4vw, 4.75rem)/1 "Hanken Grotesk", "Segoe UI", sans-serif; letter-spacing: -0.05em; color: var(--sky-ink); text-wrap: balance; }/* text-shadow: none, or a halo would show through the clipped, transparent letters. */
+.sky-hero-title > .sky-hero-glow { display: block; background: var(--sky-glow); text-shadow: none; -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sky-hero-lead { max-width: 40rem; margin: 1.125rem auto 0; font-size: var(--fs-18); line-height: 1.55; color: var(--sky-soft); }
+.sky-hero-lead p + p { margin-top: 0.75rem; }
+.sky-hero-lead a { color: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.sky-hero-pill { display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 1.25rem; padding: 0.5rem 1rem; border: 1px solid rgb(255 255 255 / 0.22); border-radius: var(--radius-pill); background: #0a1536; color: #fff; font-size: var(--fs-14); font-weight: 600; }
+.sky-hero-pill svg { width: 1.125rem; height: 1.125rem; color: var(--sky-accent); }
+
+/* By day: the eyebrow in the soft ink, a white halo behind the words where
+   they cross the sun or the mountains, and the pill in solid white. */
+html.sky-day .sky-hero-eyebrow { color: var(--sky-soft); }
+html.sky-day :is(.sky-hero-eyebrow, .sky-hero-title, .sky-hero-lead, .sky-hero-pill) { text-shadow: var(--sky-halo); }
+html.sky-day .sky-hero-lead a { color: var(--sky-ink); text-decoration-color: color-mix(in srgb, var(--sky-ink) 45%, transparent); }
+html.sky-day .sky-hero-pill { border-color: var(--sky-chip-line); background: #fff; color: #111a3a; text-shadow: none; box-shadow: 0 6px 18px -10px rgb(16 40 90 / 0.35); }
+/* A warning line a page puts in the lead (the terms review draft's text-amber-300) keeps its amber, deep enough to read by day. */
+html.sky-day .sky-hero-lead .text-amber-300 { color: #92400e; }
+
+/* What sits below the band, padded as main used to pad it. */
+.sky-hero-body { padding: 2rem clamp(1rem, 4vw, 4rem) 0; }
+@media (max-width: 56rem) { .sky-hero { padding-top: 6rem; padding-bottom: 6rem; } .sky-hero-body { padding-top: 1.5rem; } }
+/* The shared frames carry their own run-in from the old white hero; under the
+   band the body's padding is the run-in, so theirs goes. Shell-scoped so it
+   outranks those frames' page-scoped margins whatever order the sheets load. */
+.base-site-shell .sky-hero-body :is(.contact-frame, .showcase-frame) { margin-top: 0; }

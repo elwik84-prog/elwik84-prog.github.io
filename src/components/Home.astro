@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import portrait from '../assets/elwira-portrait.jpg';
-import organ from '../assets/organ.jpg';
+import SkyHero from './SkyHero.jsx';
 import Base from '../layouts/Base.astro';
 import EnquiryForm from './EnquiryForm.astro';
 import { t, link, media } from '../content.js';
@@ -10,17 +10,7 @@ const c = t[lang];
 const hasPrices = c.prices.length > 0 || c.availability;
 ---
 <Base lang={lang}>
-  <section id="top" class="wrap grid items-center gap-5 pt-4 md:grid-cols-2 md:gap-10 md:py-12">
-    <div class="order-last md:order-none">
-      <p class="text-xs font-semibold uppercase tracking-widest text-rose sm:text-sm">{c.area}</p>
-      <h1 class="mt-2 text-4xl font-semibold leading-tight sm:text-6xl">{c.title}</h1>
-      <div class="mt-5 flex flex-wrap gap-3 md:order-last"><a class="btn" href="#enquire">{c.cta}</a><a class="btn-ghost" href="#lessons">{c.nav.lessons}</a></div>
-      <p class="mt-5 max-w-md text-lg text-ink/70">{c.intro}</p>
-    </div>
-    <div data-parallax class="parallax h-[42svh] w-full rounded-md md:aspect-[4/5] md:h-auto">
-      <Image src={portrait} alt={c.photoAlt} widths={[480, 800, 1200, 1600]} sizes="(min-width: 768px) 55vw, 112vw" loading="eager" fetchpriority="high" class="object-[45%_30%]" />
-    </div>
-  </section>
+  <SkyHero client:load eyebrow={c.area} title={c.title} lead={c.intro} cta={c.cta} more={c.nav.about} />
 
   <section id="lessons" class="wrap mt-14 grid gap-5 md:grid-cols-3">
     {c.services.map(([h, p], i) => (
@@ -32,20 +22,19 @@ const hasPrices = c.prices.length > 0 || c.availability;
     ))}
   </section>
 
-  <section id="about" class="wrap mt-16 grid gap-8 md:grid-cols-2">
+  <section id="about" class="wrap mt-16 grid items-start gap-8 md:grid-cols-2">
+    <div data-parallax class="parallax aspect-[4/5] w-full rounded-md">
+      <Image src={portrait} alt={c.photoAlt} widths={[480, 800, 1200, 1600]} sizes="(min-width: 768px) 55vw, 112vw" class="object-[45%_30%]" />
+    </div>
     <div>
       <h2 class="text-3xl font-semibold">{c.aboutTitle}</h2>
       {c.bio.map((p) => <p class="mt-4 text-lg text-ink/75">{p}</p>)}
       <a href={link(lang, 'about')} class="mt-5 inline-block text-sm font-semibold text-wood underline underline-offset-4">{c.readMore} →</a>
+      <ul class="card mt-8 divide-y divide-ink/10">
+        {c.timeline.slice(0, 6).map(([y, what]) => <li class="grid gap-1 py-3 sm:grid-cols-[7rem_1fr]"><span class="font-semibold text-wood">{y}</span><span>{what}</span></li>)}
+      </ul>
     </div>
-    <ul class="card divide-y divide-ink/10 self-start">
-      {c.timeline.slice(0, 6).map(([y, what]) => <li class="grid gap-1 py-3 sm:grid-cols-[7rem_1fr]"><span class="font-semibold text-wood">{y}</span><span>{what}</span></li>)}
-    </ul>
   </section>
-
-  <div data-parallax="0.35" class="parallax mt-16 h-[70svh] w-full [--depth:.35] md:h-[85svh]" aria-hidden="true">
-    <Image src={organ} alt="" widths={[640, 1000, 1500]} sizes="(min-width: 768px) 100vw, 250vw" />
-  </div>
 
   <section id="how" class="wrap mt-16">
     <h2 class="text-3xl font-semibold">{c.howTitle}</h2>

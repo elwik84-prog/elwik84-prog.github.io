@@ -1,0 +1,185 @@
+
+:root {
+    /* Where the sun and the moon are: fixed. The heroes put the sun on the
+       moon's spot (below); the book-a-call wall alone still moves them,
+       inline, to the slot's hour. */
+    --sun-f: 0.88; --sun-y: 0.16; --sun-up: 1; --sun-warm: 0; --sky-dusk: 0;
+    --moon-f: 0.5; --moon-y: 0.14;
+
+    /* Ink on the day sky: dark navy, with a soft white halo behind it. */
+    --sky-ink: #0b1a3c;
+    --sky-soft: #1c3157;
+    --sky-faint: #24395e;
+    --sky-accent: rgb(var(--blue-700));
+    --sky-dot: rgb(var(--blue-600));
+    --sky-glow: linear-gradient(90deg, rgb(var(--blue-700)) 0%, rgb(var(--blue-600)) 100%);
+    --sky-halo: 0 1px 16px rgb(255 255 255 / 0.55);
+    --sky-chip: rgb(255 255 255 / 0.55);
+    --sky-chip-line: rgb(255 255 255 / 0.8);
+    --sky-line: rgb(11 26 60 / 0.14);
+}
+html[data-hero-sky="night"] {
+    /* Ink on the night sky. */
+    --sky-ink: #fff;
+    --sky-soft: #dbe6ff;
+    --sky-faint: #c9d8f5;
+    --sky-accent: rgb(var(--blue-300));
+    --sky-dot: rgb(var(--blue-400));
+    --sky-glow: linear-gradient(90deg, rgb(var(--blue-300)) 0%, rgb(var(--blue-400)) 100%);
+    /* Dark and soft: keeps white words legible where they cross the moon or the aurora's brightest light. */
+    --sky-halo: 0 1px 14px rgb(0 10 34 / 0.45);
+    --sky-chip: rgb(255 255 255 / 0.07);
+    --sky-chip-line: rgb(255 255 255 / 0.16);
+    --sky-line: rgb(255 255 255 / 0.16);
+}
+
+/* Which slice of the 3:1 plate a box shows across the screen, so "left" and
+   "right" in the sky are the visitor's left and right: --sky-from is the
+   visible left edge, --sky-span the visible width, both against the box. */
+.sky-box { --sky-from: 25%; --sky-span: 50%; }
+.aurora-sky.sky-box[data-fit="cover"] { --sky-from: 25%; --sky-span: 100vw; }
+.aurora-sky.sky-box:not([data-fit]) { --sky-from: calc(76% - 50vw); --sky-span: 100vw; }
+
+html[data-hero-sky="day"] .sky-box {
+    background: url("/images/front/hero/day-sky.webp") 0 0 / 100% 100% no-repeat,
+        linear-gradient(180deg, #4a8ae0 0%, #6aa3e9 25%, #9fc8f1 50%, #cbe3f7 70%, #e4f1fb 86.3%,
+        #cbe3f7 90%, #9fc8f1 95%, #7fb0e6 100%);
+}
+html[data-hero-sky="day"] .sky-box:is(.hba-sky, .mn-aurora-sky)::before {
+    content: ""; position: absolute; inset: 0 auto 0 0; width: 200%; pointer-events: none;
+    background: url("/images/front/hero/day-sky-loop.webp") 0 0 / 50% 100% repeat-x;
+    animation: sky-cloud-drift 420s linear calc(-1 * var(--sky-age, 0s)) infinite;
+    will-change: transform;
+}
+html[data-hero-sky="day"] .sky-box:is(.hba-sky, .mn-aurora-sky) {
+    background: linear-gradient(180deg, #4a8ae0 0%, #6aa3e9 25%, #9fc8f1 50%, #cbe3f7 70%, #e4f1fb 86.3%, #cbe3f7 90%, #9fc8f1 95%, #7fb0e6 100%);
+}
+@keyframes sky-cloud-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { html[data-hero-sky="day"] .sky-box:is(.hba-sky, .mn-aurora-sky)::before { animation: none; } }
+/* By day a band shows the sky, not the lake the night bands look down on. */
+html[data-hero-sky="day"] .aurora-sky.sky-box[data-fit="cover"] { top: 0; translate: -25% 0; }
+html[data-hero-sky="day"] .sky-box canvas:not(.sky-weather) { display: none; }
+
+.sky-box > :is(.sky-dusk, .sky-warm, .sky-sun, .sky-moon, .sky-land) { position: absolute; pointer-events: none; }
+
+/* The weather (SkyWeatherCanvas, sky-weather.ts), over the whole box. Cloud
+   veils the sun and the moon through --sky-veil (lib/skyWeather.ts), so an
+   overcast sky has neither, even before WebGL draws. */
+.sky-box > .sky-weather {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none;
+    opacity: 0; transition: opacity 1.2s ease;
+}
+.sky-box > .sky-weather[data-ready] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .sky-box > .sky-weather { transition: none; } }
+
+.sky-box > .sky-dusk {
+    inset: 0; opacity: var(--sky-dusk);
+    background: linear-gradient(180deg, #7685b9 0%, #8e9bc9 25%, #aab4d8 50%, #c6cce4 70%, #d8dcec 86.3%,
+        #c6cce4 90%, #aab4d8 95%, #97a3cf 100%);
+}
+
+/* Near sunrise and sunset: a warm glow round the sun and along the horizon. */
+.sky-box > .sky-warm {
+    inset: 0; opacity: calc(var(--sun-warm) * (1 - var(--sky-veil, 0) * 0.7));
+    background:
+        radial-gradient(ellipse 24% 70% at var(--sun-x) var(--sun-top),
+            rgb(255 200 150 / 0.8), rgb(255 176 128 / 0.3) 45%, transparent 75%),
+        linear-gradient(180deg, transparent 30%, rgb(255 196 156 / 0.5) 72%, rgb(255 210 176 / 0.65) 86.3%, rgb(255 196 156 / 0.35) 92%, transparent 100%);
+}
+/* The sun sits at --sun-x / --sun-top; the heroes override them below. */
+.sky-box {
+    --sun-x: calc(var(--sky-from) + var(--sun-f) * var(--sky-span));
+    --sun-top: calc(var(--sun-y) * 100%);
+}
+.sky-box:is(.hba-sky, .aurora-sky, .mn-aurora-sky):not([data-sky-pinned] *) {
+    --sun-x: calc(var(--sky-from) + var(--moon-x, 0.07) * var(--sky-span));
+    /* No --aurora-y: the moon undoes the night's lift of the plate, and by
+       day the plate is never lifted, so both land --moon-top down the band. */
+    --sun-top: var(--moon-top, 11%);
+    --sun-size: calc(var(--moon-size, 3.8%) * 4.6);
+}
+.sky-box > .sky-sun {
+    left: var(--sun-x); top: var(--sun-top);
+    width: var(--sun-size, 7%); aspect-ratio: 1; translate: -50% -50%; opacity: calc(var(--sun-up) * (1 - var(--sky-veil, 0)));
+    /* The glare is in the picture, so nothing goes under it: the old white
+       underlay thickened the core into a disc. */
+    background: url("/images/front/hero/sun.webp?v=3") center / contain no-repeat;
+}
+/* The day's mountains and lake, clear where the sky is (scripts/front-art/day-plate.py). */
+.sky-box > .sky-land {
+    inset: 0; background: url("/images/front/hero/day-land.webp") 0 0 / 100% 100% no-repeat;
+    /* Moonlit, not sunlit, once the sun has gone. */
+    filter: brightness(calc(1 - var(--sky-dusk) * 0.22)) saturate(calc(1 - var(--sky-dusk) * 0.3));
+}
+
+.sky-box > .sky-moon {
+    left: calc(var(--sky-from) + var(--moon-x, 0.07) * var(--sky-span));
+    top: calc(var(--moon-top, 11%) - var(--aurora-y, 0%));
+    width: var(--moon-size, 3.8%); aspect-ratio: 1; translate: -50% -50%; mix-blend-mode: screen;
+    background: url("/images/front/hero/moon.webp") center / contain no-repeat;
+    filter: brightness(1.75) contrast(1.05) drop-shadow(0 0 7px rgb(220 232 255 / 0.6));
+    opacity: calc(1 - var(--sky-veil, 0) * 0.85);
+}
+@media (max-width: 40rem) {
+    /* A phone shows a narrow slice of a tall plate: a smaller moon keeps it a moon, not a wall. */
+    .aurora-sky.sky-box { --moon-size: 3%; }
+}
+
+/* The moon in light mode's night sky: a pale disc, no glow, coming up as the
+   dusk deepens and gone by day. Before the day's land, so the peaks hide it. */
+html[data-hero-sky="day"] .sky-box > .sky-moon {
+    left: calc(var(--sky-from) + var(--moon-f) * var(--sky-span)); top: calc(var(--moon-y) * 100%); width: 9%;
+    opacity: calc(var(--sky-dusk) * 0.95 * (1 - var(--sky-veil, 0))); mix-blend-mode: normal;
+    background:
+        radial-gradient(circle closest-side at 46% 45%, rgb(150 156 172 / 0.4), transparent 6%),
+        radial-gradient(circle closest-side at 52% 47%, rgb(150 156 172 / 0.32), transparent 5%),
+        radial-gradient(circle closest-side at 54% 54%, rgb(160 165 180 / 0.3), transparent 6%),
+        radial-gradient(circle closest-side at 47% 54%, rgb(160 165 180 / 0.22), transparent 4%),
+        radial-gradient(circle closest-side, #fbfaf4 0 20%, rgb(251 250 244 / 0.85) 21.5%, rgb(255 255 255 / 0.28) 24%, rgb(255 255 255 / 0.1) 40%, transparent 70%);
+}
+
+/* The dark mode's night has no sun, no dusk tint and no day land. */
+html[data-hero-sky="night"] .sky-box > :is(.sky-dusk, .sky-warm, .sky-sun, .sky-land) { display: none; }
+
+/* The panels round a sky carry its edge colours, and a wash where the copy
+   sits; by day both are the day's (the night's are in aurora-sky.css). */
+html[data-hero-sky="day"] .aurora-panel {
+    color-scheme: light;
+    background: #4a8ae0 linear-gradient(180deg, #4a8ae0 0%, #6aa3e9 35%, #cbe3f7 75%, #9fc8f1 100%);
+}
+html[data-hero-sky="day"] .aurora-panel {
+    --sky-ink: #fff;
+    --sky-soft: #eef3ff;
+    --sky-faint: #dbe6ff;
+    --sky-accent: #fff;
+    --sky-dot: #fff;
+    --sky-glow: linear-gradient(90deg, rgb(var(--blue-200)) 0%, rgb(var(--blue-300)) 100%);
+    /* A tight dark edge as well as the soft one (6 Oct 2026): white words
+       over the day's bright cloud were unreadable with the soft halo alone. */
+    --sky-halo: 0 1px 2px rgb(0 18 58 / 0.6), 0 1px 12px rgb(0 18 58 / 0.55), 0 0 26px rgb(0 18 58 / 0.28);
+    --sky-chip: rgb(255 255 255 / 0.16);
+    --sky-chip-line: rgb(255 255 255 / 0.38);
+    --sky-line: rgb(255 255 255 / 0.3);
+}
+/* The headings' second lines are clipped to a pale gradient by day, which a
+   text-shadow would paint over, so their halo is a drop-shadow, as the home
+   hero's is (hero-bento.css .hba-h1-glow): "Practise straight away.",
+   "your enquiry.", "interest." and the pilot questions' accent words. */
+html[data-hero-sky="day"] .aurora-panel :is(.sky-hero-title, .night-stage-title, .cd-title, .hw-title, .base-confirm h1) > span {
+    filter: drop-shadow(0 1px 2px rgb(0 18 58 / 0.55)) drop-shadow(0 1px 10px rgb(0 18 58 / 0.45));
+}
+/* Where the copy is only words (a page's sky band, a confirmation), it sits
+   on a soft navy haze by day, as the home hero's copy does. Forms on the sky
+   (.night-stage) keep the halo alone: a haze there would ring the panel. */
+html[data-hero-sky="day"] .aurora-panel :is(.sky-hero-inner, .hw-hero-inner, .base-confirm-copy) { position: relative; isolation: isolate; }
+html[data-hero-sky="day"] .aurora-panel :is(.sky-hero-inner, .hw-hero-inner, .base-confirm-copy)::before {
+    content: ""; position: absolute; z-index: -1; inset: -14% -10%; pointer-events: none;
+    background: radial-gradient(50% 50% at 50% 50%, rgb(0 18 58 / 0.3), rgb(0 18 58 / 0.12) 62%, transparent 100%);
+}
+html[data-hero-sky="day"] .aurora-panel::before {
+    background: linear-gradient(180deg, rgb(0 18 58 / 0.24) 0%, rgb(0 18 58 / 0.14) 42%, rgb(0 18 58 / 0.04) 62%, rgb(0 18 58 / 0.14) 100%);
+}
+
+@media (forced-colors: active) {
+    .sky-box > :is(.sky-dusk, .sky-warm, .sky-sun, .sky-moon) { display: none; }
+}

@@ -1,0 +1,76 @@
+/*
+ * The storyboard front page (Pages/Welcome.tsx -> Pages/Front). One token set
+ * for both themes: components read these names only, so dark mode is a token
+ * swap, never a per-component override. Bands alternate energy (gradient,
+ * electric, navy) with light rests between them -- the 25 Sep rebuild went
+ * flat by making every band white.
+ */
+.front {
+    --front-ink: 20 33 57;          /* #142139 */
+    --front-muted: 86 101 123;
+    --front-accent: 36 89 237;      /* #2459ed */
+    --front-navy: 11 23 51;         /* #0b1733 */
+    --front-line: 217 225 238;
+    --front-surface: 255 255 255;
+    --front-canvas: 248 249 252;
+    --front-good: 21 128 61;        /* #15803d: 5:1 on white, so small green labels pass AA */
+    --front-warn: 138 82 0;         /* #8a5200: 5.4:1 on its own 12% tint, so "Arranged elsewhere" passes AA */
+    /* The hero's gradient, softer than the first build: it ends in a mid blue, not navy. */
+    --front-h1: #f7faff;
+    --front-h2: #dfeaff;
+    --front-h3: #b9d2ff;
+    --front-tint: 243 247 255;
+    --front-glass: #fff;
+    --front-glass-line: rgb(255 255 255 / 0.85);
+    /* One quiet shadow for secondary surfaces, one lift for a section's main visual. */
+    --front-shadow-1: 0 1px 2px rgb(20 33 57 / 0.05), 0 8px 24px -16px rgb(20 33 57 / 0.22);
+    --front-shadow-2: 0 2px 4px rgb(20 33 57 / 0.06), 0 24px 56px -28px rgb(var(--blue-700) / 0.38);
+    --front-radius: var(--radius-surface);
+    --front-max: 1600px;
+    --front-gutter: clamp(20px, 4vw, 72px);
+    background: rgb(var(--front-canvas));
+    color: rgb(var(--front-ink));
+}
+
+html.dark .front,
+[data-theme="dark"] .front {
+    --front-ink: 230 235 244;
+    --front-muted: 160 172 192;
+    --front-accent: 138 180 248;
+    --front-line: 44 56 80;
+    --front-good: 74 222 128;
+    --front-warn: 242 196 107;
+    --front-surface: 20 28 44;
+    --front-canvas: 10 16 30;
+    --front-h1: #0c1630;
+    --front-h2: #11244d;
+    --front-h3: #183a7a;
+    --front-tint: 14 22 40;
+    --front-glass: #141e34;
+    --front-glass-line: rgb(148 180 255 / 0.18);
+    --front-shadow-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 14px 34px -14px rgb(0 0 0 / 0.7);
+    --front-shadow-2: 0 2px 4px rgb(0 0 0 / 0.45), 0 30px 70px -24px rgb(0 0 0 / 0.75);
+}
+
+.front :where(h1, h2, h3) {
+    font-family: "Hanken Grotesk", Inter, ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+}
+
+.front-eyebrow {
+    font: 500 var(--fs-12)/1 "IBM Plex Mono", ui-monospace, monospace;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+}
+
+.front-inner {
+    margin-inline: auto;
+    width: 100%;
+    max-width: var(--front-max);
+    padding-inline: var(--front-gutter);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .front * { scroll-behavior: auto !important; }
+}

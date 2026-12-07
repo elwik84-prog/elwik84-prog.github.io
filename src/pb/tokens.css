@@ -1,0 +1,83 @@
+:root {
+    /* Corners, by role. Pills are for the public main call to action, chips and avatars. */
+    --radius-chip: 4px;      /* badge, tag, small chip */
+    --radius-control: 8px;   /* button, input, dropdown, segmented control */
+    --radius-surface: 12px;  /* card, panel, table frame */
+    --radius-overlay: 16px;  /* dialog, menu, popover, sheet, rail */
+    --radius-hero: 24px;     /* public marketing panel only */
+    --radius-pill: 9999px;
+
+    /* Control heights: customer and staff by default. */
+    --control-sm: 32px;
+    --control-md: 40px;
+    --control-lg: 44px;
+
+    --fs-label: 11px;        /* uppercase labels only */
+    --fs-12: 12px;
+    --fs-13: 13px;
+    --fs-14: 14px;
+    --fs-16: 16px;
+    --fs-18: 18px;
+    --fs-20: 20px;
+    --fs-24: 24px;
+    --fs-30: 30px;
+    --fs-36: 36px;
+    --fs-48: 48px;
+    /* Body text by area: owner and customer app 14 (16 for long reading), public 16. */
+    --text-body: var(--fs-14);
+    --text-reading: var(--fs-16);
+
+    /* The 4px spacing scale. */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+    --space-16: 64px;
+
+    /*
+     * The edge of something a person operates (an input, a dropdown, a checkbox)
+     * needs 3:1 against its background (WCAG 1.4.11). --border (#dbe3ef) is
+     * 1.29:1, right for a card's decorative edge and wrong for a field's only
+     * edge. #7d8ba0 is 3.46:1 on white and 3.19:1 on --muted.
+     */
+    --border-control: #7d8ba0;
+
+    --surface-hero: radial-gradient(ellipse 60% 90% at 100% 0%, rgb(var(--blue-500) / 0.5), transparent 62%), radial-gradient(circle at 85% 130%, rgb(var(--blue-600) / 0.35), transparent 50%), linear-gradient(135deg, rgb(var(--blue-950)) 0%, rgb(var(--blue-900)) 55%, rgb(var(--blue-800)) 100%);
+    --shadow-hero: 0 24px 44px -28px rgb(var(--blue-950) / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+[data-page-shell="site"],
+[data-page-shell="contract"],
+[data-page-shell="check"]:not([data-demo-workspace], [data-personal-app]),
+.front {
+    --text-body: var(--fs-16);
+    --control-sm: 44px;
+    --control-md: 44px;
+    --control-lg: 48px;
+}
+
+/* The owner console: 24 in a table row, 32 by default, 40 for a page's main action, across the whole frame
+   (DashboardWorkspaceFrame stamps data-owner-shell), not only inside .o-ui. StaffShell borrows the attribute
+   but keeps the staff heights. Dialogs portal to <body>, outside the frame, and keep the default heights. */
+[data-owner-shell]:not([data-page-shell="staff"]) {
+    --control-sm: 24px;
+    --control-md: 32px;
+    --control-lg: 40px;
+}
+
+/* 3.3:1 or better on every dark ground the app uses (#0b1424 to #1a2740). */
+html.dark {
+    --border-control: #6b7a93;
+}
+
+/* Phones: every primary control is a 44px touch target. */
+@media (max-width: 640px) {
+    :root {
+        --control-md: 44px;
+    }
+}

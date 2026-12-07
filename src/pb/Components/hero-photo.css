@@ -1,0 +1,15 @@
+/* A picture behind a hero band, shaded so white text stays readable over any photo. */
+.hero-photo { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: #0b0f17; }
+.hero-photo img { width: 100%; height: 100%; object-fit: cover; }
+.hero-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(5 8 14 / 0.62), rgb(5 8 14 / 0.45) 45%, rgb(5 8 14 / 0.72)); }
+html .has-photo { --sky-ink: #fff; --sky-soft: rgb(255 255 255 / 0.9); }
+html .has-photo :is(.sky-hero-eyebrow, .sky-hero-title, .sky-hero-lead, .sbf-eyebrow, .sbf-title, .sbf-lead, .mn-close-h, .mn-aurora-in p) { color: #fff; text-shadow: 0 1px 12px rgb(0 0 0 / 0.5); }
+html .has-photo .sky-hero-title > span, html .has-photo .mn-close-h > span { filter: none !important; }
+/* !important: each phase of the day paints the glow line with its own gradient at a higher weight. */
+html .has-photo .sky-hero-title > .sky-hero-glow, html .has-photo .mn-close-h > span + span { background: none !important; color: rgb(var(--blue-300)) !important; -webkit-text-fill-color: currentColor !important; text-shadow: 0 1px 12px rgb(0 0 0 / 0.5) !important; }
+html .has-photo .sky-hero-primary { background: rgb(var(--blue-600)); border-color: rgb(var(--blue-600)); color: #fff; }
+/* Over pictures the nav and the closing footer are neutral dark, so they suit any photo and brand colour. */
+html:has(.has-photo) .pn[data-tone="dark"] .pn-pill { background: #12151c !important; border-color: rgb(255 255 255 / 0.14) !important; }
+html .mn-photo-foot .site-footer { background: #0b0d12 !important; border-color: rgb(255 255 255 / 0.1) !important; }
+html .mn-photo-foot .site-footer :is(a, p, h2, address, span, button) { color: rgb(255 255 255 / 0.82) !important; }
+html .mn-photo-foot .site-footer-bar { background: transparent !important; }

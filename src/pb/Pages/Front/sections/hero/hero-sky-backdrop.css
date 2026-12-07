@@ -1,0 +1,17 @@
+/* HeroSkyBackdrop: the home hero's board as a band's sky. A screen-tall box
+   at the top of the band, as tall as the home hero's band (100svh), so the
+   board scales to the same size and sits in the same place; a shorter band
+   clips it, showing the top of the same sky. The band's own panel colours
+   (aurora-panel, hero-phases.css) run on below it. */
+.hero-sky-backdrop { position: absolute; z-index: -2; left: 0; right: 0; top: 0; height: 100vh; height: 100svh; pointer-events: none;
+    /* The board's plate is never lifted: undo the band's lift (sky-hero.css), which the moon would otherwise drop by. */
+    --aurora-y: 0%; }
+
+.aurora-panel[data-sky-tall] { clip-path: inset(0); }
+.aurora-panel[data-sky-tall] > .hero-sky-backdrop { position: fixed; }
+
+/* Only the sky: none of the home copy's hazes, which the band's own copy brings for itself (sky-bodies.css). */
+:root .hba[data-sky-only][data-board]::before { content: none; }
+
+/* No wash over the sky either, so it reads as the home hero's does. */
+.sky-hero.aurora-panel:has(> .hero-sky-backdrop)::before { content: none; }

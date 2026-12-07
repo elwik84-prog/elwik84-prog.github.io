@@ -1,0 +1,127 @@
+/* Frame 1's motion. Everything waits for data-play, which is never set with
+   reduced motion, so the resting frame is the finished one and still the B3
+   concept pixel for pixel: every layer added here starts hidden or off
+   screen. Order: the copy leads, then the tiles rise, then the details
+   land; after that the sky and the tiles idle. Only transform, translate,
+   opacity, filter and background-position move. */
+
+@property --hba-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+
+@keyframes hba-in { from { opacity: 0; transform: translateY(14px); filter: blur(8px); } }
+@keyframes hba-fade { from { opacity: 0; } }
+@keyframes hba-spin { to { --hba-angle: 360deg; } }
+@keyframes hba-turn { to { transform: rotate(360deg); } }
+@keyframes hba-glint { 0% { background-position: 0 0, 0 0; } 22%, 100% { background-position: 100% 0, 0 0; } }
+@keyframes hba-sheen { 0% { transform: translateX(-120%); } 28%, 100% { transform: translateX(120%); } }
+@keyframes hba-twinkle { 0%, 100% { opacity: 0.15; transform: scale(0.6); } 50% { opacity: 0.95; transform: scale(1); } }
+@keyframes hba-shoot { 0% { opacity: 0; transform: rotate(160deg) translateX(0); } 1.5% { opacity: 1; } 8% { opacity: 0; transform: rotate(160deg) translateX(var(--run, 440px)); } 100% { opacity: 0; } }
+@keyframes hba-float { 50% { transform: translateY(var(--lift, -4px)); } }
+@keyframes hba-digit { 0%, 14%, 100% { border-color: rgb(var(--blue-400) / 0.5); box-shadow: inset 0 0 12px rgb(var(--blue-500) / 0.12); }
+    7% { border-color: rgb(165 205 255 / 0.95); box-shadow: 0 0 16px rgb(var(--blue-500) / 0.6), inset 0 0 14px rgb(var(--blue-400) / 0.3); } }
+
+/* The tiles' own entrance (it was in hero-bento-tiles.css). */
+@keyframes hbt-rise { from { opacity: 0; transform: translateY(18px) scale(0.985); } }
+@keyframes hbt-fill { from { transform: scaleX(0); } }
+@keyframes hbt-pop { 0% { opacity: 0; transform: scale(0.4); } 70% { transform: scale(1.12); } }
+@keyframes hbt-type { from { opacity: 0; transform: translateY(6px); } }
+@keyframes hbt-breathe { 50% { box-shadow: 0 0 34px 2px rgb(245 158 11 / 0.42), 0 30px 60px -30px rgb(0 4 20 / 0.9), inset 0 1px 0 rgb(254 243 199 / 0.12); } }
+
+/* 1. The copy, line by line, out of a soft blur. */
+.hba[data-play] :is(.hba-h1 > span, .hba-sub, .hba-actions, .hba-note) { animation: hba-in 0.9s cubic-bezier(.2, .7, .2, 1) var(--in, 0s) both; }
+.hba-h1 > span:first-child { --in: 0.16s; }
+.hba-sub { --in: 0.42s; }
+.hba-actions { --in: 0.56s; }
+.hba-note { --in: 0.7s; }
+
+/* 2. A glint runs along the blue line now and then. */
+.hba[data-play] .hba-h1 > .hba-h1-glow {
+    background-image: linear-gradient(100deg, transparent 42%, rgb(236 248 255 / 0.85) 50%, transparent 58%), linear-gradient(90deg, rgb(var(--blue-400)) 0%, rgb(var(--blue-300)) 45%, rgb(var(--blue-200)) 100%);
+    background-size: 250% 100%, 100% 100%; background-repeat: no-repeat;
+    animation: hba-in 0.9s cubic-bezier(.2, .7, .2, 1) 0.28s both, hba-glint 7s ease-in-out 1.8s infinite;
+}
+/* By day (4 Oct 2026) the line is the day sky's blue (--sky-glow, sky-bodies.css). */
+html.sky-day .hba[data-play] .hba-h1 > .hba-h1-glow { background-image: linear-gradient(100deg, transparent 42%, rgb(255 255 255 / 0.7) 50%, transparent 58%), var(--sky-glow); }
+
+/* 3-4. The sky: twinkling stars and a shooting star (the aurora moves in HeroAuroraCanvas).
+   Night only: the day sky (light mode, 4 Oct 2026) has the sun and no stars. Each delay is
+   pulled back by --sky-age (sky-clock.ts), so a page switch carries the loops on. */
+.hba-fx { position: absolute; z-index: 0; inset: 0; pointer-events: none; opacity: 0; }
+html.sky-day .hba-fx { display: none; }
+.hba[data-play] .hba-fx { opacity: 1; animation: hba-fade 2.4s ease calc(0.3s - var(--sky-age, 0s)) both; }
+.hba-star { position: absolute; border-radius: var(--radius-pill); background: #fff; box-shadow: 0 0 6px 1px rgb(var(--blue-200) / 0.8); opacity: 0; }
+.hba[data-play] .hba-star { animation: hba-twinkle var(--d) ease-in-out calc(var(--i) * -0.37s - var(--sky-age, 0s)) infinite; }
+.hba-shoot { position: absolute; height: 2px; border-radius: var(--radius-chip); opacity: 0; background: linear-gradient(90deg, transparent, rgb(var(--blue-200) / 0.9) 80%, #fff); }
+.hba[data-board="desktop"] .hba-shoot { left: 640px; top: 60px; width: 150px; }
+.hba[data-board="phone"] .hba-shoot { left: 220px; top: 36px; width: 90px; --run: 220px; }
+.hba[data-play] .hba-shoot { animation: hba-shoot 11s linear calc(3.2s - var(--sky-age, 0s)) infinite; }
+
+/* 5. The tiles rise, then float on their own beat with a light running round the edge. */
+.hba[data-play] .hbt { --rise: 0.4s; --float: 8s; animation: hbt-rise 0.9s cubic-bezier(.2, .7, .2, 1) var(--rise) both, hba-float var(--float) ease-in-out calc(var(--rise) + 1s) infinite; will-change: transform; }
+.hba[data-play] .hbt-record { --rise: 0.4s; --float: 8.5s; }
+.hba[data-play] .hbt-code { --rise: 0.55s; --float: 7s; --lift: -3px; }
+.hba[data-play] .hbt-review { --rise: 0.67s; --float: 7.8s; --lift: -3px;
+    animation: hbt-rise 0.9s cubic-bezier(.2, .7, .2, 1) var(--rise) both, hba-float var(--float) ease-in-out calc(var(--rise) + 1s) infinite, hbt-breathe 4.5s ease-in-out 2.6s infinite; }
+.hba[data-play] .hbt-renewal { --rise: 0.79s; --float: 9s; --lift: -3px; }
+.hba[data-board="phone"][data-play] .hbt { --lift: -2px; }
+.hba[data-play] .hbt::before {
+    content: ""; position: absolute; inset: -1px; padding: 1px; border-radius: inherit; pointer-events: none;
+    background: conic-gradient(from var(--hba-angle), transparent 0deg 240deg, var(--edge, rgb(var(--blue-200) / 0.95)) 300deg, transparent 345deg);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+    animation: hba-fade 1.2s ease calc(var(--rise) + 0.9s) both, hba-spin 8s linear calc(var(--rise) * -6) infinite;
+}
+.hba[data-play] .hbt-review::before { --edge: rgb(253 230 138 / 0.95); }
+
+.hba[data-board="desktop"][data-play] :is(.hbt, .hba-copy) { transition: translate 0.9s cubic-bezier(.2, .7, .2, 1); }
+.hba[data-board="desktop"][data-play] .hbt-record { translate: calc(var(--mx, 0) * 6px) calc(var(--my, 0) * 6px); }
+.hba[data-board="desktop"][data-play] :is(.hbt-code, .hbt-review, .hbt-renewal) { translate: calc(var(--mx, 0) * 10px) calc(var(--my, 0) * 10px); }
+.hba[data-board="desktop"][data-play] .hba-copy { translate: calc(var(--mx, 0) * -3px) calc(var(--my, 0) * -3px); }
+.hba[data-board="desktop"][data-play] .hbt::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.4s;
+    background: radial-gradient(240px circle at var(--sx, 50%) var(--sy, 50%), rgb(var(--blue-300) / 0.13), transparent 70%);
+}
+.hba[data-board="desktop"][data-play][data-pointer] .hbt::after { opacity: 1; }
+
+/* 7. The primary action: a sheen crosses it every few seconds, and it glows brighter on hover. */
+.hba[data-play] .hba-primary { position: relative; overflow: hidden; isolation: isolate; }
+.hba[data-play] .hba-primary::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; transform: translateX(-120%);
+    background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.32) 50%, transparent 70%);
+    animation: hba-sheen 5s ease-in-out 2.4s infinite;
+}
+.hba .hba-primary:hover { box-shadow: 0 0 0 1px rgb(var(--blue-600) / 0.3), 0 14px 38px -8px rgb(var(--blue-500) / 0.95), inset 0 1px 0 rgb(255 255 255 / 0.35); }
+
+/* 8. The record's details: the bar fills and glints, the ticks land, the
+   open reference turns, and the code types itself then glows digit by digit. */
+.hba[data-play] .hbt-bar > span[data-on] {
+    transform-origin: left;
+    background-image: linear-gradient(100deg, transparent 40%, rgb(255 255 255 / 0.55) 50%, transparent 60%), linear-gradient(180deg, #4ee3b0, #2cc58f);
+    background-size: 400% 100%, 100% 100%; background-repeat: no-repeat;
+    animation: hbt-fill 0.5s ease-out calc(1.15s + var(--i) * 0.14s) both, hba-glint 4.5s ease-in-out calc(2.6s + var(--i) * 0.12s) infinite;
+}
+.hba[data-play] .hbt-tick { animation: hbt-pop 0.45s cubic-bezier(.3, .9, .3, 1.2) calc(1.25s + var(--i) * 0.16s) both; }
+.hba[data-play] .hbt-open { position: relative; }
+.hba[data-play] .hbt-open::after {
+    content: ""; position: absolute; inset: -2px; border-radius: var(--radius-pill); border: 2px solid transparent; border-top-color: rgb(var(--blue-300));
+    filter: drop-shadow(0 0 3px rgb(var(--blue-400) / 0.8));
+    animation: hba-fade 0.6s ease 2s both, hba-turn 1.8s linear 2s infinite;
+}
+.hba[data-play] .hbt-digits > span { animation: hbt-type 0.35s ease-out calc(1.35s + var(--i) * 0.12s) both, hba-digit 6s ease-in-out calc(2.4s + var(--i) * 0.09s) infinite; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .hba[data-play] .hba-copy {
+        transform: translate3d(0, calc(var(--hero-shift, 0px) * 0.78), 0) scale(calc(1 - var(--hero-fade, 0) * 0.05));
+        opacity: calc(1 - var(--hero-fade, 0) * 1.5);
+        will-change: transform, opacity;
+    }
+    .hba[data-play] .hba-sky { transform: translate3d(0, calc(var(--hero-shift, 0px) * 0.35), 0); will-change: transform; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html[data-hero-sky="day"] .hba[data-play] .hba-sky::before { translate: 0 calc(var(--hero-shift, 0px) * 0.12); }
+    .hba[data-play] .hba-fx {
+        transform: translate3d(0, calc(var(--hero-shift, 0px) * 0.55), 0); will-change: transform;
+        -webkit-mask: url("/images/front/hero/sky-mask.webp") no-repeat; mask: url("/images/front/hero/sky-mask.webp") no-repeat luminance;
+    }
+    .hba[data-board="desktop"][data-play] .hba-fx { -webkit-mask-size: 2800px 933px; mask-size: 2800px 933px; -webkit-mask-position: -700px calc(var(--hero-shift, 0px) * -0.2); mask-position: -700px calc(var(--hero-shift, 0px) * -0.2); }
+    .hba[data-board="phone"][data-play] .hba-fx { -webkit-mask-size: 2532px 844px; mask-size: 2532px 844px; -webkit-mask-position: -1262px calc(var(--hero-shift, 0px) * -0.2); mask-position: -1262px calc(var(--hero-shift, 0px) * -0.2); }
+}

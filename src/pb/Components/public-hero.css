@@ -1,0 +1,128 @@
+/* PublicHero's `full` band (14 Oct 2026): the full height of the screen, its
+   words centred in it. Every band has HeroScrollCue at its foot. The nav floats over the
+   band, so the screen's height is the band's. svh, not vh, so a phone's
+   address bar never pushes the cue below the fold. */
+.hero-full { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .hero-full > .sky-hero-inner {
+        transform: translate3d(0, calc(var(--hero-shift, 0px) * 0.78), 0) scale(calc(1 - var(--hero-fade, 0) * 0.05));
+        opacity: calc(1 - var(--hero-fade, 0) * 1.5);
+        will-change: transform; /* Not opacity: will-change: opacity makes a backdrop root, and the glass inside (/pricing's discount panel) stops blurring the sky. */
+    }
+    /* The sky drifts on its own board (HeroSkyBackdrop), as the home hero's does (hero-bento-motion.css). */
+}
+
+.hero-full { --u: min(calc(100vw / 1400), calc(100svh / 933));
+    /* The words sit 20 board pixels above the middle, as the home copy did (inset 0 0 40px). */
+    padding: 6.5rem clamp(1rem, 4vw, 3rem) calc(6.5rem + 40 * var(--u));
+    font-family: "Instrument Sans", system-ui, sans-serif; }
+@media (max-width: 767px) {
+    .hero-full { --u: min(calc(100vw / 390), calc(100svh / 844)); padding: 5rem calc(20 * var(--u)) calc(5rem + 60 * var(--u)); }
+}
+
+/* The heading: two lines, the second in the blue gradient by night and the pale day glow by day. */
+.hero-full .sky-hero-title { margin: 0; font: 700 calc(84 * var(--u))/calc(88 * var(--u)) "Hanken Grotesk", "Instrument Sans", sans-serif; letter-spacing: -0.035em; text-wrap: balance; }
+.hero-full .sky-hero-inner > .sky-hero-title:not(:first-child) { margin-top: 1rem; }
+.hero-full .sky-hero-title > :is(.sky-hero-line, .sky-hero-glow) { display: block; }
+.hero-full .sky-hero-title > .sky-hero-glow { background-image: linear-gradient(90deg, rgb(var(--blue-400)) 0%, rgb(var(--blue-300)) 45%, rgb(var(--blue-200)) 100%); }
+.hero-full .sky-hero-lead { max-width: calc(720 * var(--u)); margin: calc(24 * var(--u)) auto 0; font-size: var(--fs-20); line-height: calc(30 * var(--u)); font-weight: 500; }
+.hero-full .sky-hero-extra { display: flex; flex-direction: column; align-items: center; }
+@media (max-width: 767px) {
+    .hero-full .sky-hero-title { font-size: calc(32 * var(--u)); line-height: calc(36 * var(--u)); }
+    .hero-full .sky-hero-lead { margin-top: calc(10 * var(--u)); font-size: var(--fs-14); line-height: calc(21 * var(--u)); }
+}
+
+/* By night: white words, the night's blue line, no halo, as the home hero (hero-phases.css). */
+html[data-hero-sky="night"] .sky-hero.hero-full { --sky-halo: 0 1px 14px rgb(0 10 34 / 0.45); }
+html[data-hero-sky="night"] .sky-hero.hero-full .sky-hero-title { text-shadow: none; }
+html[data-hero-sky="night"] .sky-hero.hero-full .sky-hero-title > :is(.sky-hero-line, .sky-hero-glow) { filter: none; }
+html[data-hero-sky="night"] .sky-hero.hero-full .sky-hero-title > .sky-hero-glow { background-image: linear-gradient(90deg, rgb(var(--blue-400)) 0%, rgb(var(--blue-300)) 45%, rgb(var(--blue-200)) 100%); }
+html[data-hero-sky="night"] .sky-hero.hero-full .sky-hero-lead { color: #c9d6f2; font-weight: 400; text-shadow: none; }
+/* By day: the home hero's own day tokens, the halo on the words and the drop-shadow on the clipped line. */
+html[data-hero-sky="day"] .sky-hero.hero-full {
+    --sky-ink: #fff; --sky-soft: #eef3ff; --sky-faint: #dbe6ff; --sky-accent: #fff;
+    --sky-glow: linear-gradient(90deg, #ffffff 0%, #e3f1ff 45%, #c8f4ff 100%);
+    --sky-halo: 0 1px 3px rgb(0 18 58 / 0.45), 0 1px 14px rgb(0 18 58 / 0.5);
+    --sky-chip: rgb(12 28 72 / 0.32); --sky-chip-line: rgb(255 255 255 / 0.4);
+}
+html[data-hero-sky="day"] .sky-hero.hero-full :is(.sky-hero-title, .sky-hero-lead) { text-shadow: var(--sky-halo); }
+html[data-hero-sky="day"] .sky-hero.hero-full .sky-hero-title > .sky-hero-line { filter: none; }
+html[data-hero-sky="day"] .sky-hero.hero-full .sky-hero-title > .sky-hero-glow { background-image: var(--sky-glow); text-shadow: none; filter: drop-shadow(0 1px 10px rgb(0 18 58 / 0.45)); }
+html[data-hero-sky="day"] .sky-hero.hero-full .sky-hero-lead { color: var(--sky-soft); }
+html[data-hero-sky] .sky-hero.hero-full .sky-hero-title { text-shadow: none; }
+html[data-hero-sky] .sky-hero.hero-full .sky-hero-title > .sky-hero-line { color: rgb(var(--blue-600)); }
+html[data-hero-sky] .sky-hero.hero-full .sky-hero-title > .sky-hero-glow { background-image: linear-gradient(rgb(var(--blue-600)), rgb(var(--blue-600))); }
+
+/* The hazes behind the words, where the home hero has them: by day a navy
+   haze on desktop and phone, by night on the phone only. Centred on the
+   board's copy area, which sits in the middle of the band's first screen. */
+.sky-hero.hero-full > .sky-hero-inner::before { content: none; }
+.sky-hero.hero-full::after { content: none; position: absolute; z-index: -1; left: 50%; pointer-events: none; transform: translate(-50%, -50%);
+    top: calc(50svh - 36.5 * var(--u)); width: calc(800 * var(--u)); height: calc(480 * var(--u)); }
+html[data-hero-sky="day"] .sky-hero.hero-full::after { content: ""; background: radial-gradient(50% 50% at 50% 50%, rgb(0 18 58 / 0.34), rgb(0 18 58 / 0.14) 62%, transparent 100%); }
+@media (max-width: 767px) {
+    .sky-hero.hero-full::after { content: ""; top: calc(50svh - 172 * var(--u)); width: calc(470 * var(--u)); height: calc(380 * var(--u));
+        background: radial-gradient(60% 55% at 50% 50%, rgb(0 10 34 / 0.62), rgb(0 10 34 / 0.3) 60%, transparent 100%); }
+    html[data-hero-sky="day"] .sky-hero.hero-full::after { background: radial-gradient(60% 55% at 50% 50%, rgb(0 18 58 / 0.32), rgb(0 18 58 / 0.14) 60%, transparent 100%); }
+}
+
+/* The actions: the home hero's pair, a blue pill and the nav's glass pill,
+   and a quiet chip under them (the home page's Microsoft Store link). */
+.sky-hero-actions { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: calc(36 * var(--u, 1px)); }
+/* The words hold the text scale; the buttons hold the public site's 48px button height (scripts/ui-atlas/design-values.mjs). */
+.sky-hero-primary, .sky-hero-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 32px; border-radius: var(--radius-pill); font: 600 var(--fs-16)/1 "Instrument Sans", system-ui, sans-serif; color: #fff; text-decoration: none; cursor: pointer; }
+.sky-hero-primary {
+    background: linear-gradient(180deg, rgb(var(--blue-400)) 0%, rgb(var(--blue-600)) 100%); border: 1px solid rgb(var(--blue-300) / 0.65);
+    box-shadow: 0 0 0 1px rgb(var(--blue-600) / 0.25), 0 10px 30px -8px rgb(var(--blue-500) / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.3);
+    transition: filter .2s, transform .2s, box-shadow .2s;
+}
+.sky-hero-primary:hover { color: #fff; filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 0 0 1px rgb(var(--blue-600) / 0.3), 0 14px 38px -8px rgb(var(--blue-500) / 0.95), inset 0 1px 0 rgb(255 255 255 / 0.35); }
+.sky-hero-secondary { border-radius: var(--radius-control); color: var(--sec-ink); background: var(--sec-bg); border: 1px solid var(--sec-line);
+    box-shadow: var(--sec-lift); transition: background-color .2s, border-color .2s, color .2s; }
+.sky-hero-secondary:is(:hover, :focus-visible) { color: var(--sec-hover-ink); background: var(--sec-hover-bg); border-color: var(--sec-hover-line); box-shadow: var(--sec-hover-lift); }
+.sky-hero-primary svg, .sky-hero-secondary svg { flex: none; width: calc(19 * var(--u, 1px)); height: calc(19 * var(--u, 1px)); transition: transform .2s; }
+.sky-hero-secondary:hover .sky-hero-arrow { transform: translateX(3px); }
+.sky-hero-chip { display: inline-flex; align-items: center; gap: 8px; margin-top: calc(18 * var(--u, 1px)); padding: 0 16px 0 12px; height: calc(34 * var(--u, 1px)); border-radius: var(--radius-pill);
+    color: var(--sec-ink); font: 500 var(--fs-14)/1 "Instrument Sans", system-ui, sans-serif; text-decoration: none; background: var(--sec-bg); border: 1px solid var(--sec-line);
+    box-shadow: var(--sec-lift); transition: background-color .2s, border-color .2s, color .2s; }
+/* The Store chip wears the nav pill's colours too, as the secondary above. */
+.sky-hero-chip:is(:hover, :focus-visible) { color: var(--sec-hover-ink); background: var(--sec-hover-bg); border-color: var(--sec-hover-line); box-shadow: var(--sec-hover-lift); }
+.sky-hero-chip img { display: block; flex: none; width: 18px; height: 18px; }
+.sky-hero :is(.sky-hero-primary, .sky-hero-secondary, .sky-hero-chip):focus-visible { outline: 2px solid var(--sky-ink); outline-offset: 4px; }
+@media (max-width: 767px) {
+    .sky-hero-actions { flex-direction: column; gap: 12px; width: 100%; margin-top: calc(16 * var(--u, 1px)); }
+    .sky-hero-primary, .sky-hero-secondary { width: 100%; height: 48px; font-size: var(--fs-16); }
+    .sky-hero-primary { font-size: var(--fs-16); }
+    .sky-hero-chip { margin-top: calc(12 * var(--u, 1px)); height: calc(32 * var(--u, 1px)); font-size: var(--fs-13); }
+    .sky-hero-chip img { width: 16px; height: 16px; }
+}
+
+/* The home hero's motion (hero-bento-motion.css, whose keyframes these use):
+   the words come in line by line out of a soft blur, a glint runs along the
+   blue line now and then, a sheen crosses the primary action, and on a fine
+   pointer the words lean 3 board pixels away from it (useHeroPointer). */
+@media (prefers-reduced-motion: no-preference) {
+    .hero-full[data-play] :is(.sky-hero-title > span, .sky-hero-lead, .sky-hero-extra) { animation: hba-in 0.9s cubic-bezier(.2, .7, .2, 1) var(--in, 0s) both; }
+    .hero-full .sky-hero-title > .sky-hero-line { --in: 0.16s; }
+    .hero-full .sky-hero-lead { --in: 0.42s; }
+    /* Fill backwards only: a held filter: blur(0) makes this a backdrop root, and glass inside it (/pricing's discount panel) stops blurring the sky. */
+    .hero-full .sky-hero-extra { --in: 0.56s; animation-fill-mode: backwards !important; }
+    .hero-full[data-play] .sky-hero-title > .sky-hero-glow {
+        background-image: linear-gradient(100deg, transparent 42%, rgb(236 248 255 / 0.85) 50%, transparent 58%), linear-gradient(90deg, rgb(var(--blue-400)) 0%, rgb(var(--blue-300)) 45%, rgb(var(--blue-200)) 100%);
+        background-size: 250% 100%, 100% 100%; background-repeat: no-repeat;
+        animation: hba-in 0.9s cubic-bezier(.2, .7, .2, 1) 0.28s both, hba-glint 7s ease-in-out 1.8s infinite;
+    }
+    html[data-hero-sky="day"] .hero-full[data-play] .sky-hero-title > .sky-hero-glow { background-image: linear-gradient(100deg, transparent 42%, rgb(255 255 255 / 0.7) 50%, transparent 58%), var(--sky-glow); }
+    html[data-hero-sky] .hero-full[data-play] .sky-hero-title > .sky-hero-glow { background-image: linear-gradient(100deg, transparent 42%, rgb(255 255 255 / 0.55) 50%, transparent 58%), linear-gradient(rgb(var(--blue-600)), rgb(var(--blue-600))); }
+    .hero-full[data-play] .sky-hero-primary { position: relative; overflow: hidden; isolation: isolate; }
+    .hero-full[data-play] .sky-hero-primary::after {
+        content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; transform: translateX(-120%);
+        background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.32) 50%, transparent 70%);
+        animation: hba-sheen 5s ease-in-out 2.4s infinite;
+    }
+}
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) and (min-width: 768px) {
+    .hero-full > .sky-hero-inner { translate: calc(var(--mx, 0) * -3 * var(--u)) calc(var(--my, 0) * -3 * var(--u)); transition: translate 0.9s cubic-bezier(.2, .7, .2, 1); }
+}
+

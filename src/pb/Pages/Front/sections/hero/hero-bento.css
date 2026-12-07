@@ -1,0 +1,155 @@
+/* Frame 1, "Midnight aurora" (concept B3), on the artboard: the band, the sky
+   the board paints and the copy. Board pixels are the concept's own, scaled
+   to 1400x933 (see HeroBentoBoard.tsx). The tiles are hero-bento-tiles.css. */
+
+/* The band behind the board carries on the plate's own top and bottom edge
+   colours, so a screen taller or wider than the board never shows a seam.
+   By day (4 Oct 2026, sky-bodies.css) those are the day sky's top and the day lake's foot. */
+.front-band.hero-aurora-band { background: linear-gradient(180deg, #00102c 0%, #00102c 45%, #001a3a 80%, #002144 100%); }
+html.sky-day .front-band.hero-aurora-band { background: linear-gradient(180deg, rgb(var(--blue-500)) 0%, rgb(var(--blue-500)) 45%, #5783b3 80%, #5783b3 100%); }
+.hba { position: relative; width: 100%; height: 100%; color: var(--sky-ink); }
+.hba-sky { position: absolute; z-index: 0; pointer-events: none; background: url("/images/front/hero/aurora-wide.webp") 0 0 / 100% 100% no-repeat; }
+/* The plate is 3072x1024: the 1536px scene with 768px mirrored either side.
+   --sky-from/--sky-span are the slice the board shows (sky-bodies.css), so
+   the sun and the moon cross the board, not the whole plate. */
+.hba[data-board="desktop"] .hba-sky { left: -700px; top: 0; width: 2800px; height: 933px; --sky-from: 25%; --sky-span: 50%; }
+.hba[data-board="phone"] .hba-sky { left: -1262px; top: 0; width: 2532px; height: 844px; --sky-from: 49.84%; --sky-span: 15.4%; --moon-size: 2%; --moon-top: 14%; --moon-x: 0.2; }
+/* The moving aurora (HeroAuroraCanvas.tsx) sits exactly over the still sky,
+   inside its box, and fades in once it has drawn, so the swap never shows. */
+.hba-aurora-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; }
+.hba-aurora-gl[data-ready] { opacity: 1; }
+/* The living lake (HeroLakeCanvas.tsx, 14 Oct 2026): over the plate from the
+   shoreline (86.3%, lake-water.ts) down. By day it carries the day land's
+   phase light, as .sky-land does (hero-phases.css), and once it has drawn the
+   day land's own still lake is masked off (a few pixels under the canvas's top, so no seam shows), since the canvas redraws that
+   part-clear lake and the two would double. By night the canvas is opaque.
+   15 Oct: every cross-fade between the two (masking at once, then fading the still lake
+   out with the canvas in) still showed as a colour change on load, because the canvas's
+   water was darker and more opaque than the plate's. Now the canvas's first frame is the
+   plate's lake exactly, so it takes over in one frame and the ripples come up from there. */
+.hba-lake-gl { position: absolute; left: 0; right: 0; top: 86.3%; bottom: 0; width: 100%; height: 13.7%; display: block; pointer-events: none; visibility: hidden; }
+/* No fade: its first frame is the still lake pixel for pixel, and the ripples ease in after (lake-water.ts). */
+.hba-lake-gl[data-ready] { visibility: visible; }
+.hba-lake-gl[data-sky="day"] { filter: var(--phase-land, none); }
+html[data-hero-sky="night"] .hba-lake-gl[data-sky="day"], html[data-hero-sky="day"] .hba-lake-gl[data-sky="night"] { display: none; }
+/* The day sky hides the canvases in its box (the aurora's; hero-phases.css), but not the lake. */
+html[data-hero-sky="day"] .hba .hba-sky.sky-box > canvas.hba-lake-gl[data-sky="day"] { display: block; }
+html[data-hero-sky="day"] .hba-sky:has(> .hba-lake-gl[data-sky="day"][data-ready]) > .sky-land {
+    -webkit-mask: linear-gradient(#000 86.7%, transparent 86.7%); mask: linear-gradient(#000 86.7%, transparent 86.7%);
+}
+/* On the phone the copy sits over the brightest aurora: a soft wash keeps it readable.
+   By day the wash is a light navy haze behind the white copy (5 Oct 2026). */
+.hba[data-board="phone"]::before { content: ""; position: absolute; z-index: 1; left: -40px; right: -40px; top: 60px; height: 380px; pointer-events: none;
+    background: radial-gradient(60% 55% at 50% 50%, rgb(0 10 34 / 0.62), rgb(0 10 34 / 0.3) 60%, transparent 100%); }
+html.sky-day .hba[data-board="phone"]::before { background: radial-gradient(60% 55% at 50% 50%, rgb(0 18 58 / 0.32), rgb(0 18 58 / 0.14) 60%, transparent 100%); }
+
+/* The copy. */
+.hba-copy { position: absolute; z-index: 3; inset: 0; pointer-events: none; }
+.hba-copy > * { pointer-events: auto; }
+.hba-h1 { margin: 0; font-weight: 700; letter-spacing: -0.035em; color: var(--sky-ink); text-wrap: nowrap; }
+.hba-h1 > span { display: block; }
+.hba-h1-glow { background: linear-gradient(90deg, rgb(var(--blue-400)) 0%, rgb(var(--blue-300)) 45%, rgb(var(--blue-200)) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hba-sub { margin: 0; color: #c9d6f2; }
+.hba-actions { display: flex; align-items: center; }
+.hba-primary {
+    display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-pill); font-weight: 600; color: #fff;
+    background: linear-gradient(180deg, rgb(var(--blue-400)) 0%, rgb(var(--blue-600)) 100%); border: 1px solid rgb(var(--blue-300) / 0.65);
+    box-shadow: 0 0 0 1px rgb(var(--blue-600) / 0.25), 0 10px 30px -8px rgb(var(--blue-500) / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.3);
+    transition: filter .2s, transform .2s;
+}
+.hba-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.hba-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 10px; border-radius: var(--radius-pill); font-weight: 600; cursor: pointer;
+    color: var(--sec-ink); background: var(--sec-bg); border: 1px solid var(--sec-line);
+    box-shadow: var(--sec-lift); transition: background-color .2s, border-color .2s, color .2s; }
+.hba-secondary:is(:hover, :focus-visible) { color: var(--sec-hover-ink); background: var(--sec-hover-bg); border-color: var(--sec-hover-line); box-shadow: var(--sec-hover-lift); }
+.hba-arrow { width: 19px; height: 19px; transition: transform .2s; }
+.hba-secondary:hover .hba-arrow { transform: translateX(3px); }
+.hba-note { margin: 0; color: #9fb3da; }
+.hba :is(a, button):focus-visible { outline: 2px solid var(--sky-ink); outline-offset: 4px; }
+/* The Microsoft row: Microsoft's own Store badge, unaltered, and the 365 line in a solid navy chip beside it. */
+/* The Store link is a quiet line under the two actions (5 Oct 2026), not Microsoft's black badge. */
+.hba-ms-store { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px 0 11px; height: 34px; border-radius: var(--radius-pill);
+    color: #fff; font-weight: 500; background: #0a1536; border: 1px solid rgb(255 255 255 / .16);
+    box-shadow: 0 6px 18px -8px rgb(0 10 34 / .5);
+    transition: background-color .2s, border-color .2s; }
+.hba-ms-store:hover { color: #fff; background: #16244f; border-color: rgb(143 208 255 / .4); }
+.hba-ms-icon { display: block; flex: none; width: 18px; height: 18px; }
+.hba-ms-365 {
+    display: inline-flex; align-items: center; gap: 10px; height: 44px; margin: 0; padding: 0 16px; border-radius: var(--radius-control); color: #c9d6f2;
+    background: #0c1c48; border: 1px solid rgb(var(--blue-300) / 0.32); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+.hba-ms-365 strong { font-weight: 600; color: var(--sky-ink); }
+.hba-ms-logo { flex: none; width: 17px; height: 17px; }
+html.sky-day .hba {
+    --sky-ink: #fff;
+    --sky-soft: #eef3ff;
+    --sky-faint: #dbe6ff;
+    --sky-accent: #fff;
+    --sky-glow: linear-gradient(90deg, #ffffff 0%, #e3f1ff 45%, #c8f4ff 100%);
+    --sky-halo: 0 1px 3px rgb(0 18 58 / 0.45), 0 1px 14px rgb(0 18 58 / 0.5);
+    --sky-chip: rgb(12 28 72 / 0.32);
+    --sky-chip-line: rgb(255 255 255 / 0.4);
+}
+/* White words cross bright cloud by day, so the copy sits on a soft navy haze, as the phone's does. */
+html.sky-day .hba[data-board="desktop"]::before { content: ""; position: absolute; z-index: 1; left: 300px; right: 300px; top: 170px; height: 480px; pointer-events: none;
+    background: radial-gradient(50% 50% at 50% 50%, rgb(0 18 58 / 0.34), rgb(0 18 58 / 0.14) 62%, transparent 100%); }
+html.sky-day .hba-sub { font-weight: 500; }
+html.sky-day .hba-h1 { text-shadow: var(--sky-halo); }
+html.sky-day .hba-h1-glow { background-image: var(--sky-glow); text-shadow: none; filter: drop-shadow(0 1px 10px rgb(0 18 58 / 0.45)); }
+html.sky-day :is(.hba-sub, .hba-note) { text-shadow: var(--sky-halo); }
+html.sky-day .hba-sub { color: var(--sky-soft); }
+html.sky-day .hba-note { color: var(--sky-faint); }
+html.sky-day .hba-ms-365 { color: var(--sky-soft); background: #0c1c48; border-color: var(--sky-chip-line); box-shadow: 0 1px 2px rgb(11 26 60 / 0.12); }
+
+/* Desktop board: each piece where the concept puts it. */
+.hba[data-board="desktop"] .hba-copy { display: flex; flex-direction: column; align-items: center; justify-content: center; inset: 0 0 40px; text-align: center; }
+.hba[data-board="desktop"] .hba-h1 { margin-top: 0; font-size: 84px; line-height: 88px; } /* token-exempt: public display size above the 48px scale (public text is fluid-free from 30px) */
+.hba[data-board="desktop"] .hba-sub { margin-top: 24px; width: 720px; font-size: var(--fs-20); line-height: 30px; }
+.hba[data-board="desktop"] .hba-actions { margin-top: 36px; gap: 14px; }
+.hba[data-board="desktop"] :is(.hba-primary, .hba-secondary) { height: 48px; padding: 0 28px; font-size: var(--fs-16); }
+.hba[data-board="desktop"] .hba-ms-store { margin-top: 18px; font-size: var(--fs-14); }
+.hba[data-board="desktop"] .hba-ms-365 { font-size: var(--fs-14); }
+.hba[data-board="desktop"] .hba-note { margin-top: 22px; font-size: var(--fs-14); }
+
+/* Phone board: the copy centred at the top. */
+.hba[data-board="phone"] .hba-copy { display: flex; flex-direction: column; align-items: center; justify-content: center; inset: 60px 20px 120px; text-align: center; }
+.hba[data-board="phone"] .hba-h1 { margin-top: 0; font-size: var(--fs-36); line-height: 1.12; }
+.hba[data-board="phone"] .hba-sub { margin-top: 10px; font-size: var(--fs-14); line-height: 21px; }
+.hba[data-board="phone"] .hba-actions { margin-top: 16px; flex-direction: column; gap: 10px; width: 100%; }
+.hba[data-board="phone"] .hba-primary { width: 100%; height: 50px; font-size: var(--fs-16); }
+.hba[data-board="phone"] .hba-secondary { width: 100%; height: 50px; font-size: var(--fs-16); }
+.hba[data-board="phone"] .hba-ms-store { margin-top: 12px; height: 32px; font-size: var(--fs-13); }
+.hba[data-board="phone"] .hba-ms-icon { width: 16px; height: 16px; }
+.hba[data-board="phone"] .hba-ms-365 { height: auto; padding: 7px 12px; gap: 8px; font-size: var(--fs-12); line-height: 16px; }
+.hba[data-board="phone"] .hba-ms-logo { width: 14px; height: 14px; }
+/* The phone keeps the claim and drops the list, so the chip stays one line. */
+.hba[data-board="phone"] .hba-ms-detail { display: none; }
+.hba[data-board="phone"] .hba-note { margin-top: 8px; font-size: var(--fs-12); }
+
+/* Keep the phone board legible on short portrait screens. It may extend below
+   the first viewport instead of scaling every label and action down to fit. */
+@media (max-width: 767px) and (orientation: portrait) {
+    .front-band.hero-aurora-band[data-artboard] { height: max(100svh, calc(100vw * 844 / 390)); }
+}
+
+/* The header at the top of the page sits on the night sky: white text, and
+   the header's primary button ringed so it holds its edge. Scrolled or
+   floating, the header has its own light surface and keeps its own ink. */
+body:has(.hero-aurora-band) [data-home-fixed-header]:not([data-home-compact-header]):not([data-home-floating]):not([data-home-scrolled]) :is(.home-nav-link, .home-nav-icon, .text-slate-950) { color: #fff; }
+body:has(.hero-aurora-band) [data-home-fixed-header]:not([data-home-compact-header]):not([data-home-floating]):not([data-home-scrolled]) .home-nav-link:hover { color: rgb(var(--blue-100)); }
+body:has(.hero-aurora-band) [data-home-fixed-header]:not([data-home-compact-header]):not([data-home-floating]):not([data-home-scrolled]) .base-button-primary { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.55); }
+/* Phones: the compact header has no surface of its own at the top of the
+   page either, so its logo, wordmark and icons turn white over the sky. */
+body:has(.hero-aurora-band) [data-home-fixed-header][data-home-compact-header]:not([data-home-floating]):not([data-home-scrolled]) > div,
+body:has(.hero-aurora-band) [data-home-fixed-header][data-home-compact-header]:not([data-home-floating]):not([data-home-scrolled]) > div :is(.home-nav-icon, .text-slate-950, .text-mkt-ink) { color: #fff; }
+
+/* The scroll cue (HeroScrollCue) at the foot of the band. Its sky tokens are
+   scoped to the copy (.hba), so it takes the copy's white-on-sky set here, in
+   every phase, and sits above the artboard. */
+.hero-aurora-band .hero-scroll-cue {
+    z-index: 2;
+    --sky-ink: #fff; --sky-soft: #eef3ff; --sky-accent: #fff;
+    --sky-halo: 0 1px 3px rgb(0 18 58 / 0.45), 0 1px 14px rgb(0 18 58 / 0.5);
+    --sky-chip: rgb(12 28 72 / 0.32); --sky-chip-line: rgb(255 255 255 / 0.4);
+}
+.hero-aurora-band .hero-scroll-cue-label { text-shadow: var(--sky-halo); }
