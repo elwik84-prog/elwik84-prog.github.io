@@ -1,14 +1,14 @@
 ---
 import { t } from '../content.js';
-const { lang = 'en' } = Astro.props;
+const { lang = 'en', showStatus = true } = Astro.props;
 const f = t[lang].form;
 // Free Web3Forms access key, passed to the publish build only. Without it the form stays disabled.
 const key = import.meta.env.PUBLIC_FORM_KEY;
 ---
-{!key && <p role="status" class="todo mb-4 !p-4">{f.off}</p>}
-<form id="enquiry" class="card text-left" method="post" action={key ? 'https://api.web3forms.com/submit' : undefined}
+{!key && showStatus && <p role="status" class="mb-4 rounded-md border-l-2 border-gold bg-neutral-50 px-4 py-3 text-sm leading-relaxed text-ink/70">{f.off}</p>}
+<form id="enquiry" class="card text-left !p-5 sm:!p-7" method="post" action={key ? 'https://api.web3forms.com/submit' : undefined}
   data-sending={f.sending} data-failed={f.failed} data-required={f.required} data-bad-email={f.badEmail}>
-  <fieldset disabled={!key} class="space-y-5">
+  <fieldset disabled={!key} class="space-y-4">
     {key && <input type="hidden" name="access_key" value={key} />}
     <input type="checkbox" name="botcheck" class="hidden" tabindex="-1" autocomplete="off" />
     <fieldset>
@@ -17,10 +17,10 @@ const key = import.meta.env.PUBLIC_FORM_KEY;
         {f.topics.map((o, i) => <label class="choice"><input type="radio" name="topic" value={o} checked={i === 0} class="sr-only" />{o}</label>)}
       </div>
     </fieldset>
-    <label class="block text-sm font-semibold">{f.name}<input class="field" name="name" autocomplete="name" required /><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span></label>
-    <label class="block text-sm font-semibold">{f.email}<input class="field" type="email" name="email" autocomplete="email" required /><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span></label>
-    <label class="block text-sm font-semibold">{f.message}<textarea class="field" name="message" rows="5" required></textarea><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span></label>
-    <button class="btn w-full" type="submit">{f.send}</button>
+    <label class="block text-sm font-semibold">{f.name}<input class="field !py-2.5" name="name" autocomplete="name" required /><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span></label>
+    <label class="block text-sm font-semibold">{f.email}<input class="field !py-2.5" type="email" name="email" autocomplete="email" required /><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span></label>
+    <label class="block text-sm font-semibold">{f.message}<textarea class="field !py-2.5" name="message" rows="4" required></textarea><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span></label>
+    <button class="btn w-full disabled:!bg-[#51657a] disabled:!text-white disabled:!opacity-100" type="submit">{f.send}</button>
   </fieldset>
   <p id="form-failed" role="alert" class="mt-4 hidden font-semibold text-accent"></p>
   <p class="mt-4 text-xs text-ink/60">{f.privacy}</p>
