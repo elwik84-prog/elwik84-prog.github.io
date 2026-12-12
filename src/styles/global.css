@@ -9,7 +9,7 @@
   --color-blush: #f6e1dd;
 }
 @layer base {
-  body { @apply bg-cream text-ink font-sans antialiased; }
+  body { @apply bg-white text-ink font-sans antialiased; }
   html { scroll-behavior: smooth; }
   html.base-lenis-active { scroll-behavior: auto; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; } }
@@ -27,7 +27,12 @@
   /* The picture is taller than its frame and slides within it as the page scrolls (--shift is set in Base.astro). */
   .parallax { @apply relative overflow-hidden; }
   .parallax > img { position: absolute; left: 0; top: -12%; width: 100%; height: 124%; object-fit: cover; transform: translate3d(0, var(--shift, 0), 0); will-change: transform; }
+  [data-parallax-content] { transform: translate3d(0, var(--band-shift, 0), 0); will-change: transform; }
   .field { @apply mt-1 w-full rounded-md border border-ink/20 bg-white px-4 py-3 focus:border-wood focus:outline-none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-parallax-content] { transform: none; will-change: auto; }
 }
 
 /* The copied hero, in this site's heading and body fonts. */

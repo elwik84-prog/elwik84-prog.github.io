@@ -12,31 +12,35 @@ const hasPrices = c.prices.length > 0 || c.availability;
 <Base lang={lang}>
   <SkyHero client:load eyebrow={c.area} title={c.title} lead={c.intro} cta={c.cta} more={c.nav.about} />
 
-  <section id="lessons" class="wrap mt-14" aria-labelledby="lessons-title">
-    <h2 id="lessons-title" class="mb-5 text-3xl font-semibold">{c.servicesTitle}</h2>
-    <div class="grid gap-5 md:grid-cols-3">
-      {c.services.map(([h, p], i) => (
-        <article class="card flex flex-col">
-          <h3 class="text-2xl font-semibold">{h}</h3>
-          <p class="mt-3 flex-1 text-ink/70">{p}</p>
-          {i < 2 && <a href="#enquire" data-topic={i} class="mt-5 text-sm font-semibold text-wood underline underline-offset-4">{c.enquireAbout} →</a>}
-        </article>
-      ))}
+  <section id="lessons" class="wrap mt-14" aria-labelledby="lessons-title" data-home-parallax>
+    <div data-parallax-content>
+      <h2 id="lessons-title" class="mb-5 text-3xl font-semibold">{c.servicesTitle}</h2>
+      <div class="grid gap-5 md:grid-cols-3">
+        {c.services.map(([h, p], i) => (
+          <article class="card flex flex-col">
+            <h3 class="text-2xl font-semibold">{h}</h3>
+            <p class="mt-3 flex-1 text-ink/70">{p}</p>
+            {i < 2 && <a href="#enquire" data-topic={i} class="mt-5 text-sm font-semibold text-wood underline underline-offset-4">{c.enquireAbout} →</a>}
+          </article>
+        ))}
+      </div>
     </div>
   </section>
 
-  <section id="how" class="wrap mt-16">
-    <h2 class="text-3xl font-semibold">{c.howTitle}</h2>
-    <ol class="mt-5 grid gap-5 md:grid-cols-3">
-      {c.how.map(([h, p], i) => <li class="card"><span class="flex h-9 w-9 items-center justify-center rounded-md bg-neutral-100 font-display font-semibold">{i + 1}</span><h3 class="mt-4 text-xl font-semibold">{h}</h3><p class="mt-2 text-ink/70">{p}</p></li>)}
-    </ol>
+  <section id="how" class="wrap mt-16" data-home-parallax>
+    <div data-parallax-content>
+      <h2 class="text-3xl font-semibold">{c.howTitle}</h2>
+      <ol class="mt-5 grid gap-5 md:grid-cols-3">
+        {c.how.map(([h, p], i) => <li class="card"><span class="flex h-9 w-9 items-center justify-center rounded-md border border-neutral-200 bg-white font-display font-semibold">{i + 1}</span><h3 class="mt-4 text-xl font-semibold">{h}</h3><p class="mt-2 text-ink/70">{p}</p></li>)}
+      </ol>
+    </div>
   </section>
 
-  <section id="about" class="wrap mt-16 grid items-start gap-8 md:grid-cols-2">
+  <section id="about" class="wrap mt-16 grid items-start gap-8 md:grid-cols-2" data-home-parallax>
     <div data-parallax class="parallax aspect-[4/5] w-full rounded-md">
       <Image src={portrait} alt={c.photoAlt} widths={[480, 800, 1200, 1600]} sizes="(min-width: 768px) 55vw, 112vw" class="object-[45%_30%]" />
     </div>
-    <div>
+    <div data-parallax-content>
       <h2 class="text-3xl font-semibold">{c.aboutTitle}</h2>
       {c.bio.map((p) => <p class="mt-4 text-lg text-ink/75">{p}</p>)}
       <a href={link(lang, 'about')} class="mt-5 inline-block text-sm font-semibold text-wood underline underline-offset-4">{c.readMore} →</a>
@@ -47,38 +51,46 @@ const hasPrices = c.prices.length > 0 || c.availability;
   </section>
 
   {hasPrices && (
-    <section id="prices" class="wrap mt-16">
+    <section id="prices" class="wrap mt-16" data-home-parallax>
+      <div data-parallax-content>
       <h2 class="mb-5 text-3xl font-semibold">{c.pricesTitle}</h2>
         <div class="card">
           <ul class="divide-y divide-ink/10">{c.prices.map(([what, price]) => <li class="flex justify-between gap-4 py-3"><span>{what}</span><span class="font-semibold">{price}</span></li>)}</ul>
           {c.availability && <p class="mt-4 text-ink/70">{c.availability}</p>}
         </div>
+      </div>
     </section>
   )}
 
   {media.videos.length > 0 && (
-    <section id="listen" class="wrap mt-16">
+    <section id="listen" class="wrap mt-16" data-home-parallax>
+      <div data-parallax-content>
       <h2 class="mb-5 text-3xl font-semibold">{c.watch}</h2>
         <div class="grid gap-5 md:grid-cols-2">{media.videos.map((id) => <iframe class="aspect-video w-full rounded-md" src={`https://www.youtube-nocookie.com/embed/${id}`} title={c.watch} loading="lazy" allowfullscreen></iframe>)}</div>
+      </div>
     </section>
   )}
 
   {media.reviews.length > 0 && (
-    <section id="reviews" class="wrap mt-16">
+    <section id="reviews" class="wrap mt-16" data-home-parallax>
+      <div data-parallax-content>
       <h2 class="mb-5 text-3xl font-semibold">{c.reviews}</h2>
         <div class="grid gap-5 md:grid-cols-3">{media.reviews.map((r) => <figure class="card"><blockquote>{r.text}</blockquote><figcaption class="mt-3 text-sm font-semibold">{r.name}</figcaption></figure>)}</div>
+      </div>
     </section>
   )}
 
-  <section id="faq" class="wrap mt-16 max-w-3xl">
-    <h2 class="mb-5 text-3xl font-semibold">{c.faqTitle}</h2>
-    <div class="card divide-y divide-ink/10 !py-2">
-      {c.faq.map(([q, a]) => <details class="group py-4"><summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">{q}<span aria-hidden="true" class="text-xl text-wood group-open:rotate-45">+</span></summary><p class="mt-2 text-ink/70">{a}</p></details>)}
+  <section id="faq" class="wrap mt-16 max-w-3xl" data-home-parallax>
+    <div data-parallax-content>
+      <h2 class="mb-5 text-3xl font-semibold">{c.faqTitle}</h2>
+      <div class="card divide-y divide-ink/10 !py-2">
+        {c.faq.map(([q, a]) => <details class="group py-4"><summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">{q}<span aria-hidden="true" class="text-xl text-wood group-open:rotate-45">+</span></summary><p class="mt-2 text-ink/70">{a}</p></details>)}
+      </div>
     </div>
   </section>
 
-  <section id="enquire" class="wrap mt-16 max-w-3xl">
-    <div class="rounded-md bg-neutral-50 ring-1 ring-neutral-200 px-4 py-10 sm:px-10">
+  <section id="enquire" class="wrap mt-16 max-w-3xl" data-home-parallax>
+    <div data-parallax-content class="rounded-md bg-white ring-1 ring-neutral-200 px-4 py-10 sm:px-10">
       <h2 class="text-center text-3xl font-semibold">{c.closing}</h2>
       <p class="mb-6 mt-3 text-center text-ink/70">{c.contactIntro}</p>
       <EnquiryForm lang={lang} />
