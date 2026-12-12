@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import portrait from '../assets/elwira-portrait.jpg';
-import SkyHero from './SkyHero.jsx';
+import PianoHero from './PianoHero.astro';
 import Base from '../layouts/Base.astro';
 import EnquiryForm from './EnquiryForm.astro';
 import { t, link, media } from '../content.js';
@@ -10,7 +10,7 @@ const c = t[lang];
 const hasPrices = c.prices.length > 0 || c.availability;
 ---
 <Base lang={lang}>
-  <SkyHero client:load eyebrow={c.area} title={c.title} lead={c.intro} cta={c.cta} more={c.nav.about} />
+  <PianoHero lang={lang} />
 
   <section id="lessons" class="wrap mt-14" aria-labelledby="lessons-title" data-home-parallax>
     <div data-parallax-content>
@@ -20,7 +20,7 @@ const hasPrices = c.prices.length > 0 || c.availability;
           <article class="card flex flex-col">
             <h3 class="text-2xl font-semibold">{h}</h3>
             <p class="mt-3 flex-1 text-ink/70">{p}</p>
-            {i < 2 && <a href="#enquire" data-topic={i} class="mt-5 text-sm font-semibold text-wood underline underline-offset-4">{c.enquireAbout} →</a>}
+            {i < 2 && <a href="#enquire" data-topic={i} class="mt-5 text-sm font-semibold text-accent underline underline-offset-4">{c.enquireAbout} →</a>}
           </article>
         ))}
       </div>
@@ -43,9 +43,9 @@ const hasPrices = c.prices.length > 0 || c.availability;
     <div data-parallax-content>
       <h2 class="text-3xl font-semibold">{c.aboutTitle}</h2>
       {c.bio.map((p) => <p class="mt-4 text-lg text-ink/75">{p}</p>)}
-      <a href={link(lang, 'about')} class="mt-5 inline-block text-sm font-semibold text-wood underline underline-offset-4">{c.readMore} →</a>
+      <a href={link(lang, 'about')} class="mt-5 inline-block text-sm font-semibold text-accent underline underline-offset-4">{c.readMore} →</a>
       <ul class="card mt-8 divide-y divide-ink/10">
-        {c.timeline.slice(0, 6).map(([y, what]) => <li class="grid gap-1 py-3 sm:grid-cols-[7rem_1fr]"><span class="font-semibold text-wood">{y}</span><span>{what}</span></li>)}
+        {c.timeline.slice(0, 6).map(([y, what]) => <li class="grid gap-1 py-3 sm:grid-cols-[7rem_1fr]"><span class="font-semibold text-gold">{y}</span><span>{what}</span></li>)}
       </ul>
     </div>
   </section>
@@ -84,7 +84,7 @@ const hasPrices = c.prices.length > 0 || c.availability;
     <div data-parallax-content>
       <h2 class="mb-5 text-3xl font-semibold">{c.faqTitle}</h2>
       <div class="card divide-y divide-ink/10 !py-2">
-        {c.faq.map(([q, a]) => <details class="group py-4"><summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">{q}<span aria-hidden="true" class="text-xl text-wood group-open:rotate-45">+</span></summary><p class="mt-2 text-ink/70">{a}</p></details>)}
+        {c.faq.map(([q, a]) => <details class="group py-4"><summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">{q}<span aria-hidden="true" class="text-xl text-gold group-open:rotate-45">+</span></summary><p class="mt-2 text-ink/70">{a}</p></details>)}
       </div>
     </div>
   </section>

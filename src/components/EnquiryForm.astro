@@ -17,12 +17,12 @@ const key = import.meta.env.PUBLIC_FORM_KEY;
         {f.topics.map((o, i) => <label class="choice"><input type="radio" name="topic" value={o} checked={i === 0} class="sr-only" />{o}</label>)}
       </div>
     </fieldset>
-    <label class="block text-sm font-semibold">{f.name}<input class="field" name="name" autocomplete="name" required /><span class="error mt-1 block font-normal text-wood" aria-live="polite"></span></label>
-    <label class="block text-sm font-semibold">{f.email}<input class="field" type="email" name="email" autocomplete="email" required /><span class="error mt-1 block font-normal text-wood" aria-live="polite"></span></label>
-    <label class="block text-sm font-semibold">{f.message}<textarea class="field" name="message" rows="5" required></textarea><span class="error mt-1 block font-normal text-wood" aria-live="polite"></span></label>
+    <label class="block text-sm font-semibold">{f.name}<input class="field" name="name" autocomplete="name" required /><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span></label>
+    <label class="block text-sm font-semibold">{f.email}<input class="field" type="email" name="email" autocomplete="email" required /><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span></label>
+    <label class="block text-sm font-semibold">{f.message}<textarea class="field" name="message" rows="5" required></textarea><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span></label>
     <button class="btn w-full" type="submit">{f.send}</button>
   </fieldset>
-  <p id="form-failed" role="alert" class="mt-4 hidden font-semibold text-wood"></p>
+  <p id="form-failed" role="alert" class="mt-4 hidden font-semibold text-accent"></p>
   <p class="mt-4 text-xs text-ink/60">{f.privacy}</p>
 </form>
 <p id="form-sent" role="status" tabindex="-1" class="card hidden text-center text-lg font-semibold">{f.sent}</p>

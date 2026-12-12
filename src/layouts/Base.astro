@@ -5,7 +5,7 @@ import '../styles/global.css';
 import { t, link } from '../content.js';
 const { lang = 'en', page = '' } = Astro.props;
 const c = t[lang];
-// Only the publish build sets PUBLIC_LIVE; the preview keeps the draft banner and stays unindexed.
+// Only the publish build sets PUBLIC_LIVE; local previews stay unindexed.
 const live = import.meta.env.PUBLIC_LIVE === '1';
 const other = lang === 'en' ? 'pl' : 'en';
 const names = { '': c.nav.home, about: c.nav.about, contact: c.nav.contact };
@@ -46,13 +46,12 @@ const title = `Elwira Kitala – ${c.title}`;
   </head>
   <body class="flex min-h-screen flex-col">
     <a href="#main" class="btn sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50">{c.nav.skip}</a>
-    {!live && <p class="bg-ink py-1 text-center text-xs text-cream">{c.draft}</p>}
     <header class="sticky top-0 z-40 border-b border-ink/10 bg-white/95 backdrop-blur">
       <div class="wrap flex items-center justify-between gap-3 py-3">
         <a href={link(lang)} class="font-display text-xl font-semibold">Elwira Kitala</a>
         <div class="flex items-center gap-2 md:gap-6">
           <nav class="hidden items-center gap-6 text-sm md:flex">
-            {nav.map(([href, label, p]) => <a href={href} aria-current={p && p === page ? 'page' : undefined} class="hover:text-wood aria-[current=page]:font-semibold aria-[current=page]:text-wood">{label}</a>)}
+            {nav.map(([href, label, p]) => <a href={href} aria-current={p && p === page ? 'page' : undefined} class="hover:text-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent">{label}</a>)}
           </nav>
           <a href={link(other, page)} hreflang={other} class="rounded-md border border-ink/20 px-3 py-1.5 text-xs font-semibold">{c.switchTo}</a>
           <a href={link(lang) + '#enquire'} class="btn hidden !py-2 md:inline-flex">{c.nav.enquire}</a>

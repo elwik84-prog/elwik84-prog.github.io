@@ -1,0 +1,29 @@
+---
+import { t } from '../content.js';
+const { lang = 'en' } = Astro.props;
+const c = t[lang];
+const asset = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}videos/`;
+const poster = `${asset}piano-playing-poster.jpg`;
+---
+
+<section id="top" class="piano-hero" aria-labelledby="piano-hero-title">
+  <div class="piano-hero-media" data-parallax aria-hidden="true" style={`--piano-poster: url("${poster}")`}>
+    <video autoplay muted loop playsinline preload="metadata" poster={`${asset}piano-playing-poster.jpg`}>
+      <source src={`${asset}piano-playing.mp4`} type="video/mp4" />
+    </video>
+  </div>
+  <div class="piano-hero-shade" aria-hidden="true"></div>
+  <div class="piano-hero-content">
+    <p class="piano-hero-eyebrow"><span aria-hidden="true"></span>{c.area}</p>
+    <h1 id="piano-hero-title">{c.title}</h1>
+    <p class="piano-hero-lead">{c.intro}</p>
+    <div class="piano-hero-actions">
+      <a class="btn piano-hero-primary" href="#enquire">{c.cta}</a>
+      <a class="piano-hero-about" href="#about">{c.nav.about}</a>
+    </div>
+  </div>
+  <a class="piano-hero-scroll" href="#lessons" aria-label={lang === 'pl' ? 'Przewiń do lekcji' : 'Scroll to lessons'}>
+    <span>{lang === 'pl' ? 'PRZEWIŃ' : 'SCROLL'}</span>
+    <span class="piano-hero-scroll-icon" aria-hidden="true">↓</span>
+  </a>
+</section>

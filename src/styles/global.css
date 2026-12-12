@@ -3,10 +3,9 @@
   --font-display: "Fraunces Variable", Georgia, serif;
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --color-cream: #ffffff;
-  --color-ink: #2a1b17;
-  --color-wood: #6e2b1f;
-  --color-rose: #d9798a;
-  --color-blush: #f6e1dd;
+  --color-ink: #1f2c3a;
+  --color-accent: #263f59;
+  --color-gold: #b89b62;
 }
 @layer base {
   body { @apply bg-white text-ink font-sans antialiased; }
@@ -14,25 +13,52 @@
   html.base-lenis-active { scroll-behavior: auto; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; } }
   section[id] { scroll-margin-top: 5rem; }
-  :focus-visible { outline: 2px solid var(--color-wood); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
   h1, h2, h3 { @apply font-display tracking-tight; }
 }
 @layer components {
   .wrap { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
-  .btn { @apply inline-flex items-center justify-center rounded-md bg-wood px-6 py-3 text-sm font-semibold text-cream transition hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wood disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn { @apply inline-flex items-center justify-center rounded-md bg-accent px-6 py-3 text-sm font-semibold text-cream transition hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50; }
   .btn-ghost { @apply inline-flex items-center justify-center rounded-md border border-current px-6 py-3 text-sm font-semibold transition hover:bg-white/20; }
   .card { @apply rounded-md border border-neutral-200 bg-white p-7; }
-  .todo { @apply rounded-md border-2 border-dashed border-wood/30 p-7 text-center text-sm text-ink/60; }
-  .choice { @apply flex cursor-pointer items-center rounded-md border border-ink/20 bg-white px-4 py-2 text-sm font-medium has-checked:border-wood has-checked:bg-wood has-checked:text-cream has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-wood; }
+  .todo { @apply rounded-md border-2 border-dashed border-accent/30 p-7 text-center text-sm text-ink/60; }
+  .choice { @apply flex cursor-pointer items-center rounded-md border border-ink/20 bg-white px-4 py-2 text-sm font-medium has-checked:border-accent has-checked:bg-accent has-checked:text-cream has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent; }
   /* The picture is taller than its frame and slides within it as the page scrolls (--shift is set in Base.astro). */
   .parallax { @apply relative overflow-hidden; }
   .parallax > img { position: absolute; left: 0; top: -12%; width: 100%; height: 124%; object-fit: cover; transform: translate3d(0, var(--shift, 0), 0); will-change: transform; }
+  .piano-hero { position: relative; isolation: isolate; display: flex; min-height: clamp(560px, calc(100svh - 68px), 820px); align-items: center; overflow: hidden; background: #14263a; color: white; }
+  .piano-hero-media { position: absolute; z-index: -2; inset: 0; overflow: hidden; background-color: #14263a; background-image: var(--piano-poster); background-position: center; background-size: cover; }
+  .piano-hero-media > video { position: absolute; top: -12%; left: 0; width: 100%; height: 124%; object-fit: cover; object-position: center 52%; transform: translate3d(0, var(--shift, 0), 0); }
+  .piano-hero-shade { position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgb(10 22 37 / 0.84) 0%, rgb(10 22 37 / 0.64) 42%, rgb(10 22 37 / 0.28) 100%), linear-gradient(0deg, rgb(10 22 37 / 0.38), transparent 38%); }
+  .piano-hero-content { width: min(100% - 2.5rem, 1152px); margin-inline: auto; padding-block: 7rem; }
+  .piano-hero-eyebrow { display: flex; align-items: center; gap: 0.65rem; color: #e3c98f; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
+  .piano-hero-eyebrow > span { width: 0.45rem; height: 0.45rem; border-radius: 999px; background: var(--color-gold); }
+  .piano-hero h1 { max-width: 850px; margin-top: 1.2rem; font-size: clamp(2.75rem, 6vw, 5.5rem); line-height: 0.98; text-wrap: balance; }
+  .piano-hero-lead { max-width: 620px; margin-top: 1.5rem; color: rgb(255 255 255 / 0.88); font-size: clamp(1rem, 1.5vw, 1.2rem); line-height: 1.65; }
+  .piano-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 2rem; }
+  .piano-hero .piano-hero-primary { background: var(--color-gold); color: #172a3e; }
+  .piano-hero .piano-hero-primary:hover { background: #d4bb83; }
+  .piano-hero-about { display: inline-flex; min-height: 44px; align-items: center; padding-inline: 0.75rem; color: white; font-size: 0.9rem; font-weight: 600; text-decoration: underline; text-decoration-color: rgb(255 255 255 / 0.58); text-underline-offset: 0.3rem; }
+  .piano-hero-scroll { position: absolute; bottom: 1.5rem; left: 50%; display: grid; justify-items: center; gap: 0.55rem; color: white; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.18em; text-decoration: none; transform: translateX(-50%); }
+  .piano-hero-scroll-icon { display: grid; width: 2.4rem; height: 2.4rem; place-items: center; border: 1px solid rgb(255 255 255 / 0.7); border-radius: 999px; color: #e3c98f; font-size: 1.25rem; transition: background-color .2s, transform .2s; }
+  .piano-hero-scroll:hover .piano-hero-scroll-icon { background: rgb(255 255 255 / 0.12); transform: translateY(3px); }
   [data-parallax-content] { transform: translate3d(0, var(--band-shift, 0), 0); will-change: transform; }
-  .field { @apply mt-1 w-full rounded-md border border-ink/20 bg-white px-4 py-3 focus:border-wood focus:outline-none; }
+  .field { @apply mt-1 w-full rounded-md border border-ink/20 bg-white px-4 py-3 focus:border-accent focus:outline-none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   [data-parallax-content] { transform: none; will-change: auto; }
+  .piano-hero-media > video { display: none; }
+  .piano-hero-scroll-icon { transition: none; }
+}
+
+@media (max-width: 640px) {
+  .piano-hero { min-height: max(580px, calc(100svh - 68px)); }
+  .piano-hero-media { background-position: 16% center; }
+  .piano-hero-media > video { object-position: 16% center; }
+  .piano-hero-shade { background: linear-gradient(90deg, rgb(10 22 37 / 0.78), rgb(10 22 37 / 0.48)), linear-gradient(0deg, rgb(10 22 37 / 0.44), transparent 46%); }
+  .piano-hero-content { width: min(100% - 2.5rem, 1152px); padding-block: 6rem; }
+  .piano-hero h1 { font-size: clamp(2.75rem, 12vw, 4rem); }
 }
 
 /* The copied hero, in this site's heading and body fonts. */
