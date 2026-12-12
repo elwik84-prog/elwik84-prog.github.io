@@ -23,6 +23,9 @@
 @layer components {
   .wrap { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
   .btn { @apply inline-flex items-center justify-center rounded-md bg-accent px-6 py-3 text-sm font-semibold text-cream transition hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50; }
+  .language-pill { display: inline-flex; min-height: 42px; align-items: center; gap: 0.5rem; border: 1px solid rgb(31 44 58 / 0.16); border-radius: 9999px; background: white; padding: 0 0.75rem; color: var(--color-ink); font-size: 0.8125rem; font-weight: 650; line-height: 1; text-decoration: none; transition: background-color 0.2s, border-color 0.2s; }
+  .language-pill:hover { border-color: rgb(31 44 58 / 0.28); background: #f8fafc; }
+  .language-pill img { display: block; width: 23px; height: 23px; flex: none; border-radius: 9999px; object-fit: cover; box-shadow: 0 0 0 1px rgb(31 44 58 / 0.18); }
   .btn-ghost { @apply inline-flex items-center justify-center rounded-md border border-current px-6 py-3 text-sm font-semibold transition hover:bg-white/20; }
   .card { @apply rounded-md border border-neutral-200 bg-white p-7; }
   .todo { @apply rounded-md border-2 border-dashed border-accent/30 p-7 text-center text-sm text-ink/60; }
@@ -30,7 +33,7 @@
   /* The picture is taller than its frame and slides within it as the page scrolls (--shift is set in Base.astro). */
   .parallax { @apply relative overflow-hidden; }
   .parallax > img { position: absolute; left: 0; top: -12%; width: 100%; height: 124%; object-fit: cover; transform: translate3d(0, var(--shift, 0), 0); will-change: transform; }
-  .piano-hero { position: relative; isolation: isolate; display: flex; min-height: clamp(560px, calc(100svh - 68px), 820px); align-items: center; overflow: hidden; background: #14263a; color: white; }
+  .piano-hero { position: relative; isolation: isolate; display: flex; min-height: max(560px, calc(100svh - 68px)); align-items: center; overflow: hidden; background: #14263a; color: white; }
   .piano-hero-media { position: absolute; z-index: -2; inset: 0; overflow: hidden; background-color: #14263a; background-image: var(--piano-poster); background-position: center; background-size: cover; }
   .piano-hero-media > video { position: absolute; top: -12%; left: 0; width: 100%; height: 124%; object-fit: cover; object-position: center 52%; transform: translate3d(0, var(--shift, 0), 0); }
   .piano-hero-shade { position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgb(10 22 37 / 0.84) 0%, rgb(10 22 37 / 0.64) 42%, rgb(10 22 37 / 0.28) 100%), linear-gradient(0deg, rgb(10 22 37 / 0.38), transparent 38%); }
@@ -62,6 +65,16 @@
       scale(calc(1 - var(--band-fade, 0) * 0.05 - var(--band-arrive, 0) * 0.03));
     opacity: calc(1 - var(--band-fade, 0) * 1.5 - max(0, var(--band-arrive, 0) - 0.2) * 1.6);
     will-change: transform, opacity;
+  }
+}
+
+@media (min-width: 1024px) {
+  main > [data-home-parallax]:not(#top) {
+    min-height: 100svh;
+    margin-block-start: 0;
+    padding-block: clamp(3rem, 8svh, 5rem);
+    display: grid;
+    align-items: center;
   }
 }
 
