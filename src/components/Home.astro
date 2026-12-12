@@ -37,7 +37,7 @@ const hasPrices = c.prices.length > 0 || c.availability;
   </section>
 
   <section id="about" class="wrap mt-16 grid items-start gap-8 md:grid-cols-2" data-home-parallax>
-    <div data-parallax class="parallax aspect-[4/5] w-full rounded-md">
+    <div data-parallax data-parallax-content class="parallax aspect-[4/5] w-full rounded-md">
       <Image src={portrait} alt={c.photoAlt} widths={[480, 800, 1200, 1600]} sizes="(min-width: 768px) 55vw, 112vw" class="object-[45%_30%]" />
     </div>
     <div data-parallax-content>

@@ -1,4 +1,8 @@
 @import "tailwindcss";
+@property --band-shift { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --band-rise { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --band-fade { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --band-arrive { syntax: "<number>"; inherits: false; initial-value: 0; }
 @theme {
   --font-display: "Fraunces Variable", Georgia, serif;
   --font-sans: "Inter Variable", system-ui, sans-serif;
@@ -39,15 +43,30 @@
   .piano-hero .piano-hero-primary { background: var(--color-gold); color: #172a3e; }
   .piano-hero .piano-hero-primary:hover { background: #d4bb83; }
   .piano-hero-about { display: inline-flex; min-height: 44px; align-items: center; padding-inline: 0.75rem; color: white; font-size: 0.9rem; font-weight: 600; text-decoration: underline; text-decoration-color: rgb(255 255 255 / 0.58); text-underline-offset: 0.3rem; }
-  .piano-hero-scroll { position: absolute; bottom: 1.5rem; left: 50%; display: grid; justify-items: center; gap: 0.55rem; color: white; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.18em; text-decoration: none; transform: translateX(-50%); }
+  .piano-hero-scroll-holder { position: absolute; bottom: 1.5rem; left: 0; display: grid; width: 100%; justify-items: center; }
+  .piano-hero-scroll { display: grid; justify-items: center; gap: 0.55rem; color: white; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.18em; text-decoration: none; }
   .piano-hero-scroll-icon { display: grid; width: 2.4rem; height: 2.4rem; place-items: center; border: 1px solid rgb(255 255 255 / 0.7); border-radius: 999px; color: #e3c98f; font-size: 1.25rem; transition: background-color .2s, transform .2s; }
   .piano-hero-scroll:hover .piano-hero-scroll-icon { background: rgb(255 255 255 / 0.12); transform: translateY(3px); }
-  [data-parallax-content] { transform: translate3d(0, var(--band-shift, 0), 0); will-change: transform; }
+  [data-home-parallax] > [data-parallax-content] {
+    --band-shift: inherit;
+    --band-rise: inherit;
+    --band-fade: inherit;
+    --band-arrive: inherit;
+  }
   .field { @apply mt-1 w-full rounded-md border border-ink/20 bg-white px-4 py-3 focus:border-accent focus:outline-none; }
 }
 
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  [data-home-parallax][data-scroll="move"] > [data-parallax-content] {
+    transform: translate3d(0, calc(var(--band-shift, 0px) * 0.78 + var(--band-rise, 0px) * 0.32), 0)
+      scale(calc(1 - var(--band-fade, 0) * 0.05 - var(--band-arrive, 0) * 0.03));
+    opacity: calc(1 - var(--band-fade, 0) * 1.5 - max(0, var(--band-arrive, 0) - 0.2) * 1.6);
+    will-change: transform, opacity;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  [data-parallax-content] { transform: none; will-change: auto; }
+  [data-home-parallax] > [data-parallax-content] { transform: none; opacity: 1; will-change: auto; }
   .piano-hero-media > video { display: none; }
   .piano-hero-scroll-icon { transition: none; }
 }

@@ -72,32 +72,66 @@ const title = `Elwira Kitala – ${c.title}`;
       <a id="sticky" href={link(lang) + '#enquire'} class="btn fixed inset-x-4 bottom-4 z-40 shadow-xl md:!hidden">{c.nav.enquire}</a>
     )}
     <script>
+      import { initializeLenisSmoothScroll } from '../pb/lib/lenisSmoothScroll';
+
+      initializeLenisSmoothScroll();
       const layers = [...document.querySelectorAll<HTMLElement>('[data-parallax]')];
       const bands = [...document.querySelectorAll<HTMLElement>('[data-home-parallax]')];
       if ((layers.length || bands.length) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        let queued = false;
-        const move = () => {
-          queued = false;
-          const viewportMid = innerHeight / 2;
-          const bandFrames = bands.map((el) => {
-            const box = el.getBoundingClientRect();
-            return { el, mid: box.top + box.height / 2 };
-          });
-          layers.forEach((el) => {
+        let frame = 0;
+        const written = new WeakMap<HTMLElement, Map<string, string>>();
+        const write = (el: HTMLElement, key: string, value: string) => {
+          let values = written.get(el);
+          if (!values) { values = new Map(); written.set(el, values); }
+          if (values.get(key) === value) return;
+          values.set(key, value);
+          if (key === 'scroll') el.dataset.scroll = value;
+          else el.style.setProperty(`--${key}`, value);
+        };
+        const paint = () => {
+          frame = 0;
+          const screen = innerHeight;
+          const measuredLayers = layers.map((el) => {
             const box = el.getBoundingClientRect();
             // -1 to 1 as the frame travels from the bottom of the screen to the top
-            const at = Math.max(-1, Math.min(1, (box.top + box.height / 2 - innerHeight / 2) / ((innerHeight + box.height) / 2)));
-            el.style.setProperty('--shift', `${(-at * box.height * 0.11).toFixed(1)}px`);
+            const at = Math.max(-1, Math.min(1, (box.top + box.height / 2 - screen / 2) / ((screen + box.height) / 2)));
+            return { el, shift: `${(-at * box.height * 0.11).toFixed(1)}px` };
           });
-          bandFrames.forEach(({ el, mid }) => {
-            const shift = Math.max(-24, Math.min(24, (viewportMid - mid) * 0.035));
-            el.style.setProperty('--band-shift', `${shift.toFixed(1)}px`);
+          const measuredBands = bands.map((el) => {
+            const { top, height } = el.getBoundingClientRect();
+            const scale = height ? el.offsetHeight / height : 1;
+            const still = screen * 0.08;
+            const room = height - still;
+            const away = Math.min(Math.max(-top - still, 0), room);
+            const span = screen - still;
+            const below = Math.min(Math.max(top - still, 0), span);
+            return {
+              el,
+              shift: `${(away * scale).toFixed(1)}px`,
+              fade: room > 0 ? (away / room).toFixed(4) : '0',
+              rise: `${(below * scale).toFixed(1)}px`,
+              arrive: span > 0 ? (below / span).toFixed(4) : '0',
+              scroll: away || below ? 'move' : 'rest',
+            };
+          });
+          // Measure every layer before writing transforms to avoid repeated layout.
+          measuredLayers.forEach(({ el, shift }) => write(el, 'shift', shift));
+          measuredBands.forEach(({ el, shift, fade, rise, arrive, scroll }) => {
+            write(el, 'band-shift', shift);
+            write(el, 'band-fade', fade);
+            write(el, 'band-rise', rise);
+            write(el, 'band-arrive', arrive);
+            write(el, 'scroll', scroll);
           });
         };
-        const queue = () => { if (!queued) { queued = true; requestAnimationFrame(move); } };
-        addEventListener('scroll', queue, { passive: true });
+        const queue = () => { if (!frame) frame = requestAnimationFrame(paint); };
+        const lenis = window.__siteLenis;
+        const paintNow = () => { if (frame) cancelAnimationFrame(frame); paint(); };
+        const onScroll = () => { if (lenis && window.__siteLenis === lenis) return; queue(); };
+        addEventListener('scroll', onScroll, { passive: true });
         addEventListener('resize', queue);
-        move();
+        lenis?.on('scroll', paintNow);
+        paint();
       }
       const menu = document.getElementById('menu');
       menu?.addEventListener('click', (e) => { if ((e.target as Element).closest('nav a')) menu.removeAttribute('open'); });
