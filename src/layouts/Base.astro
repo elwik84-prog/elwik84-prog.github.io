@@ -9,10 +9,17 @@ const c = t[lang];
 const live = import.meta.env.PUBLIC_LIVE === '1';
 const other = lang === 'en' ? 'pl' : 'en';
 const names = { '': c.nav.home, about: c.nav.about, contact: c.nav.contact };
-const nav = [
-  [link(lang) + '#lessons', c.nav.lessons],
+const home = link(lang);
+const nav = page === '' ? [
+  [home + '#lessons', c.nav.lessons],
+  [home + '#how', c.howTitle],
+  [home + '#about', c.nav.about],
+  [home + '#faq', c.nav.faq],
+  [home + '#enquire', c.nav.contact],
+] : [
+  [home + '#lessons', c.nav.lessons],
   [link(lang, 'about'), c.nav.about, 'about'],
-  [link(lang) + '#faq', c.nav.faq],
+  [home + '#faq', c.nav.faq],
   [link(lang, 'contact'), c.nav.contact, 'contact'],
 ];
 const abs = (path) => new URL(path, Astro.site).href;

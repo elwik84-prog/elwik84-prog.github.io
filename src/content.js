@@ -3,6 +3,7 @@ export const t = {
   en: {
     nav: { home: 'Home', about: 'About', contact: 'Contact', lessons: 'Lessons', faq: 'Questions', enquire: 'Enquire', menu: 'Menu', skip: 'Skip to content' },
     enquireAbout: 'Enquire about this', readMore: 'Read more about me',
+    servicesTitle: 'Lessons and accompaniment',
     howTitle: 'How it works',
     how: [['Send an enquiry', 'Say whether you need lessons or an accompanist, and a little about your level or your piece.'], ['Agree the details', 'We settle a time, a place and the price.'], ['Start playing', 'Lessons and accompaniment are in person.']],
     pricesTitle: 'Prices and availability',
@@ -52,6 +53,7 @@ export const t = {
   pl: {
     nav: { home: 'Start', about: 'O mnie', contact: 'Kontakt', lessons: 'Lekcje', faq: 'Pytania', enquire: 'Zapytaj', menu: 'Menu', skip: 'Przejdź do treści' },
     enquireAbout: 'Zapytaj o to', readMore: 'Więcej o mnie',
+    servicesTitle: 'Lekcje i akompaniament',
     howTitle: 'Jak to działa',
     how: [['Wyślij zapytanie', 'Napisz, czy chodzi o lekcje czy akompaniament, oraz kilka słów o poziomie lub utworze.'], ['Ustalamy szczegóły', 'Termin, miejsce i cenę.'], ['Gramy', 'Lekcje i akompaniament na żywo.']],
     pricesTitle: 'Ceny i terminy',
