@@ -7,6 +7,9 @@ const { lang = 'en', page = '' } = Astro.props;
 const c = t[lang];
 // Only the publish build sets PUBLIC_LIVE; local previews stay unindexed.
 const live = import.meta.env.PUBLIC_LIVE === '1';
+// Relay that counts visits anonymously (worker/). Only the publish build sets it.
+const notifyUrl = live ? import.meta.env.PUBLIC_NOTIFY_URL : undefined;
+const visitNote = lang === 'en' ? 'Visits are counted anonymously. No cookies, no personal data.' : 'Odwiedziny są liczone anonimowo. Bez plików cookie i danych osobowych.';
 const other = lang === 'en' ? 'pl' : 'en';
 const language = lang === 'en' ? 'EN' : 'PL';
 const flag = lang === 'en' ? 'gb' : 'pl';
@@ -46,7 +49,7 @@ const title = `Elwira Kitala – ${c.title}`;
     <meta property="og:image" content={abs(import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'share.jpg')} />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body class="flex min-h-screen flex-col">
+  <body class="flex min-h-screen flex-col" data-visit-url={notifyUrl}>
     <a href="#main" class="btn sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50">{c.nav.skip}</a>
     <header class="sticky top-0 z-40 border-b border-ink/10 bg-white/95 backdrop-blur">
       <div class="wrap flex items-center justify-between gap-3 py-3">
@@ -71,11 +74,19 @@ const title = `Elwira Kitala – ${c.title}`;
     </header>
     <main id="main" class="flex-1"><slot /></main>
     <footer class="mt-20 border-t border-ink/10 py-8 pb-28 md:pb-8">
-      <div class="wrap flex flex-wrap justify-between gap-2 text-sm text-ink/60"><span>© Elwira Kitala</span><span>{c.area}</span></div>
+      <div class="wrap flex flex-wrap justify-between gap-2 text-sm text-ink/60"><span>© Elwira Kitala</span><span>{c.area}</span>{notifyUrl && <span class="w-full">{visitNote}</span>}</div>
     </footer>
     {page !== 'contact' && (
       <a id="sticky" href={link(lang) + '#enquire'} class="btn fixed inset-x-4 bottom-4 z-40 shadow-xl md:!hidden">{c.nav.enquire}</a>
     )}
+    <script>
+      // Anonymous visit count: one small request per page view, nothing stored in the browser.
+      const visitUrl = document.body.dataset.visitUrl;
+      if (visitUrl && !navigator.webdriver && !location.hostname.match(/^(localhost|127\.)/)) {
+        fetch(visitUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+          body: JSON.stringify({ visit: true, path: location.pathname }) }).catch(() => {});
+      }
+    </script>
     <script>
       import { initializeLenisSmoothScroll } from '../pb/lib/lenisSmoothScroll';
 
