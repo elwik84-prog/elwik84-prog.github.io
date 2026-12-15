@@ -4,10 +4,12 @@ const { lang = 'en', showStatus = true } = Astro.props;
 const f = t[lang].form;
 // Free Web3Forms access key, passed to the publish build only. Without it the form stays disabled.
 const key = import.meta.env.PUBLIC_FORM_KEY;
+// Optional relay that also messages Elwira on Telegram (worker/). Without it the form emails only.
+const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
 ---
 {!key && showStatus && <p role="status" class="mb-4 rounded-md border-l-2 border-gold bg-neutral-50 px-4 py-3 text-sm leading-relaxed text-ink/70">{f.off}</p>}
 <form id="enquiry" class="card text-left !p-5 sm:!p-7" method="post" action={key ? 'https://api.web3forms.com/submit' : undefined}
-  data-sending={f.sending} data-failed={f.failed} data-required={f.required} data-bad-email={f.badEmail}>
+  data-notify={notifyUrl || undefined} data-sending={f.sending} data-failed={f.failed} data-required={f.required} data-bad-email={f.badEmail}>
   <fieldset disabled={!key} class="space-y-4">
     {key && <input type="hidden" name="access_key" value={key} />}
     <input type="checkbox" name="botcheck" class="hidden" tabindex="-1" autocomplete="off" />
@@ -50,8 +52,17 @@ const key = import.meta.env.PUBLIC_FORM_KEY;
       button.disabled = true;
       button.textContent = form.dataset.sending!;
       try {
-        const res = await fetch(form.action, { method: 'POST', headers: { Accept: 'application/json' }, body: data, signal: AbortSignal.timeout(15000) });
-        if (!res.ok || !(await res.json()).success) throw new Error('not sent');
+        const email = fetch(form.action, { method: 'POST', headers: { Accept: 'application/json' }, body: data, signal: AbortSignal.timeout(15000) })
+          .then(async (res) => { if (!res.ok || !(await res.json()).success) throw new Error('not sent'); });
+        const notify = form.dataset.notify
+          ? fetch(form.dataset.notify, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000),
+              body: JSON.stringify({ name: data.get('name'), email: data.get('email'), topic: data.get('topic'), message: data.get('message'), botcheck: data.get('botcheck') }),
+            }).then((res) => { if (!res.ok) throw new Error('not notified'); })
+          : Promise.reject(new Error('no relay'));
+        // The enquiry counts as sent if either route got it through.
+        const results = await Promise.allSettled([email, notify]);
+        if (!results.some((r) => r.status === 'fulfilled')) throw new Error('not sent');
         form.classList.add('hidden');
         const sent = document.getElementById('form-sent')!;
         sent.classList.remove('hidden');

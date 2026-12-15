@@ -1,0 +1,6 @@
+name = "elwira-piano-enquiry"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://elwik84-prog.github.io"
