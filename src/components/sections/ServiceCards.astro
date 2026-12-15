@@ -1,0 +1,24 @@
+---
+// Lessons, accompaniment and travel. The icons are decorative; the words come from content.js.
+const { c } = Astro.props;
+const icons = [
+  '<path d="M3 6h18v12H3z"/><path d="M9 6v7M15 6v7M6 13v5M12 13v5M18 13v5"/>',
+  '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  '<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+];
+---
+<section id="lessons" class="wrap mt-14" aria-labelledby="lessons-title" data-home-parallax>
+  <div data-parallax-content>
+    <h2 id="lessons-title" class="mb-5 text-3xl font-semibold">{c.servicesTitle}</h2>
+    <div class="grid gap-5 md:grid-cols-3">
+      {c.services.map(([h, p], i) => (
+        <article class="service-card">
+          <span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" set:html={icons[i]} /></span>
+          <h3 class="mt-4 text-2xl font-semibold">{h}</h3>
+          <p class="mt-2 flex-1 text-ink/70">{p}</p>
+          {i < 2 && <a href="#enquire" data-topic={i} class="mt-5 text-sm font-semibold text-accent underline underline-offset-4">{c.enquireAbout} →</a>}
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

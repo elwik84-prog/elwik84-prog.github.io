@@ -57,6 +57,32 @@
     --band-arrive: inherit;
   }
   .field { @apply mt-1 w-full rounded-md border border-ink/20 bg-white px-4 py-3 focus:border-accent focus:outline-none; }
+  /* Home sections: service cards, steps, portrait frame, timeline, FAQ, enquiry card. */
+  .service-card { @apply flex flex-col rounded-md border border-neutral-200 border-t-[3px] border-t-gold bg-white p-6; }
+  .service-icon { display: grid; width: 3rem; height: 3rem; place-items: center; border-radius: 9999px; background: #f4eddd; color: var(--color-accent); }
+  .service-icon svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .steps { display: grid; gap: 1.75rem; list-style: none; padding: 0; margin-bottom: 0; }
+  @media (min-width: 768px) { .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; } }
+  .step { position: relative; }
+  .step-num { position: relative; z-index: 1; display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border-radius: 9999px; background: var(--color-accent); color: white; font-family: var(--font-display); font-weight: 600; }
+  @media (min-width: 768px) { .step:not(:last-child)::before { content: ""; position: absolute; top: 1.2rem; left: 3rem; right: -1.5rem; height: 2px; background: repeating-linear-gradient(90deg, var(--color-gold) 0 6px, transparent 6px 12px); } }
+  .portrait-frame { position: relative; margin: 0 14px 14px 0; }
+  .portrait-frame::after { content: ""; position: absolute; inset: 14px -14px -14px 14px; z-index: 0; border: 2px solid var(--color-gold); border-radius: 6px; pointer-events: none; }
+  .portrait-frame .parallax { position: relative; z-index: 1; }
+  .timeline { list-style: none; margin-bottom: 0; padding: 0 0 0 1.4rem; border-left: 2px solid #f4eddd; }
+  .timeline li { position: relative; display: grid; padding-bottom: 0.9rem; padding-left: 0.4rem; }
+  .timeline li::before { content: ""; position: absolute; top: 0.4rem; left: -1.85rem; width: 0.75rem; height: 0.75rem; border: 3px solid var(--color-gold); border-radius: 9999px; background: white; }
+  .timeline-year { color: var(--color-gold); font-size: 0.85rem; font-weight: 600; letter-spacing: 0.04em; }
+  .faq-list { border-top: 1px solid var(--color-ink); }
+  .faq-item { border-bottom: 1px solid #e5e5e5; }
+  .faq-item summary { display: flex; cursor: pointer; list-style: none; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem; font-weight: 600; }
+  .faq-item summary::-webkit-details-marker { display: none; }
+  .faq-plus { flex: none; color: var(--color-gold); font-size: 1.4rem; line-height: 1; transition: transform 0.2s; }
+  .faq-item[open] .faq-plus { transform: rotate(45deg); }
+  .faq-item p { padding-bottom: 1rem; color: rgb(31 44 58 / 0.7); }
+  .enquire-points { list-style: none; padding: 0; display: grid; gap: 0.5rem; font-size: 0.95rem; }
+  .enquire-points li::before { content: "\266A"; margin-right: 0.7rem; color: var(--color-gold); }
+  .enquire-card #enquiry { box-shadow: 0 10px 40px rgb(31 44 58 / 0.12); border-radius: 10px; }
 }
 
 @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
@@ -95,4 +121,5 @@
 
 /* The copied hero, in this site's heading and body fonts. */
 .sky-hero.hero-full { font-family: var(--font-sans); }
-.sky-hero.hero-full .sky-hero-title { font-family: var(--font-display); letter-spacing: -0.02em; }
+.sky-hero.hero-full .sky-hero-title { font-family: var(--font-display); letter-spacing: -0.02em; 
+}

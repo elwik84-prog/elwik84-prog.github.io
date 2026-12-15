@@ -1,10 +1,12 @@
 ---
-import { Image } from 'astro:assets';
-import portrait from '../assets/elwira-portrait.jpg';
 import PianoHero from './PianoHero.astro';
 import Base from '../layouts/Base.astro';
-import EnquiryForm from './EnquiryForm.astro';
-import { t, link, media } from '../content.js';
+import ServiceCards from './sections/ServiceCards.astro';
+import Steps from './sections/Steps.astro';
+import AboutTimeline from './sections/AboutTimeline.astro';
+import Faq from './sections/Faq.astro';
+import EnquiryBand from './sections/EnquiryBand.astro';
+import { t, media } from '../content.js';
 const { lang = 'en' } = Astro.props;
 const c = t[lang];
 const hasPrices = c.prices.length > 0 || c.availability;
@@ -12,43 +14,9 @@ const hasPrices = c.prices.length > 0 || c.availability;
 <Base lang={lang}>
   <PianoHero lang={lang} />
 
-  <section id="lessons" class="wrap mt-14" aria-labelledby="lessons-title" data-home-parallax>
-    <div data-parallax-content>
-      <h2 id="lessons-title" class="mb-5 text-3xl font-semibold">{c.servicesTitle}</h2>
-      <div class="grid gap-5 md:grid-cols-3">
-        {c.services.map(([h, p], i) => (
-          <article class="card flex flex-col">
-            <h3 class="text-2xl font-semibold">{h}</h3>
-            <p class="mt-3 flex-1 text-ink/70">{p}</p>
-            {i < 2 && <a href="#enquire" data-topic={i} class="mt-5 text-sm font-semibold text-accent underline underline-offset-4">{c.enquireAbout} →</a>}
-          </article>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <section id="how" class="wrap mt-16" data-home-parallax>
-    <div data-parallax-content>
-      <h2 class="text-3xl font-semibold">{c.howTitle}</h2>
-      <ol class="mt-5 grid gap-5 md:grid-cols-3">
-        {c.how.map(([h, p], i) => <li class="card"><span class="flex h-9 w-9 items-center justify-center rounded-md border border-neutral-200 bg-white font-display font-semibold">{i + 1}</span><h3 class="mt-4 text-xl font-semibold">{h}</h3><p class="mt-2 text-ink/70">{p}</p></li>)}
-      </ol>
-    </div>
-  </section>
-
-  <section id="about" class="wrap mt-16 grid items-start gap-8 md:grid-cols-2" data-home-parallax>
-    <div data-parallax data-parallax-content class="parallax aspect-[4/5] w-full rounded-md">
-      <Image src={portrait} alt={c.photoAlt} widths={[480, 800, 1200, 1600]} sizes="(min-width: 768px) 55vw, 112vw" class="object-[45%_30%]" />
-    </div>
-    <div data-parallax-content>
-      <h2 class="text-3xl font-semibold">{c.aboutTitle}</h2>
-      {c.bio.map((p) => <p class="mt-4 text-lg text-ink/75">{p}</p>)}
-      <a href={link(lang, 'about')} class="mt-5 inline-block text-sm font-semibold text-accent underline underline-offset-4">{c.readMore} →</a>
-      <ul class="card mt-8 divide-y divide-ink/10">
-        {c.timeline.slice(0, 6).map(([y, what]) => <li class="grid gap-1 py-3 sm:grid-cols-[7rem_1fr]"><span class="font-semibold text-gold">{y}</span><span>{what}</span></li>)}
-      </ul>
-    </div>
-  </section>
+  <ServiceCards c={c} />
+  <Steps c={c} />
+  <AboutTimeline c={c} lang={lang} />
 
   {hasPrices && (
     <section id="prices" class="wrap mt-16" data-home-parallax>
@@ -80,24 +48,7 @@ const hasPrices = c.prices.length > 0 || c.availability;
     </section>
   )}
 
-  <section id="faq" class="wrap mt-16 max-w-3xl" data-home-parallax>
-    <div data-parallax-content>
-      <h2 class="mb-5 text-3xl font-semibold">{c.faqTitle}</h2>
-      <div class="card divide-y divide-ink/10 !py-2">
-        {c.faq.map(([q, a]) => <details class="group py-4"><summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">{q}<span aria-hidden="true" class="text-xl text-gold group-open:rotate-45">+</span></summary><p class="mt-2 text-ink/70">{a}</p></details>)}
-      </div>
-    </div>
-  </section>
+  <Faq c={c} />
 
-  <section id="enquire" class="wrap mt-16 max-w-6xl" data-home-parallax aria-labelledby="enquire-title">
-    <div data-parallax-content class="grid items-center gap-8 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] xl:gap-14">
-      <div>
-        <span aria-hidden="true" class="mb-5 block h-1 w-16 rounded-full bg-gold"></span>
-        <h2 id="enquire-title" class="max-w-xl text-3xl font-semibold sm:text-4xl lg:text-5xl">{c.closing}</h2>
-        <p class="mt-4 max-w-md text-lg leading-relaxed text-ink/70">{c.contactIntro}</p>
-        {!import.meta.env.PUBLIC_FORM_KEY && <p role="status" class="mt-8 max-w-md rounded-md border-l-2 border-gold bg-neutral-50 px-4 py-3 text-sm leading-relaxed text-ink/70">{c.form.off}</p>}
-      </div>
-      <EnquiryForm lang={lang} showStatus={false} />
-    </div>
-  </section>
+  <EnquiryBand c={c} lang={lang} />
 </Base>

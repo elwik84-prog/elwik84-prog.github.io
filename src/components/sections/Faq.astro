@@ -1,0 +1,21 @@
+---
+// Questions: heading and a nudge to enquire on the left, a ruled list on the right. Native <details>, no script.
+const { c } = Astro.props;
+---
+<section id="faq" class="wrap mt-16" data-home-parallax>
+  <div data-parallax-content class="grid items-start gap-8 md:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)] md:gap-14">
+    <div>
+      <h2 class="text-3xl font-semibold">{c.faqTitle}</h2>
+      <p class="mt-3 mb-5 text-ink/70">{c.faqNudge}</p>
+      <a href="#enquire" class="btn">{c.cta}</a>
+    </div>
+    <div class="faq-list">
+      {c.faq.map(([q, a]) => (
+        <details class="faq-item">
+          <summary>{q}<span aria-hidden="true" class="faq-plus">+</span></summary>
+          <p>{a}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>

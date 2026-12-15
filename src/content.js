@@ -9,6 +9,8 @@ export const t = {
     pricesTitle: 'Prices and availability',
     prices: [], availability: '',
     faqTitle: 'Questions',
+    faqNudge: 'Cannot see yours? Send an enquiry and I will reply.',
+    enquirePoints: ['In person, in Chelmsford and up to 30 miles away', 'All levels, and accompaniment for Grades 1–8', 'English and Polish'],
     faq: [
       ['Where are you, and do you travel?', 'I am based in Chelmsford and travel up to 30 miles, at 50p per mile.'],
       ['How much does a lesson cost?', 'Prices are agreed privately. Send an enquiry and I will tell you.'],
@@ -59,6 +61,8 @@ export const t = {
     pricesTitle: 'Ceny i terminy',
     prices: [], availability: '',
     faqTitle: 'Pytania',
+    faqNudge: 'Nie ma Twojego pytania? Wyślij zapytanie, a odpowiem.',
+    enquirePoints: ['Na żywo, w Chelmsford i do 30 mil od niego', 'Każdy poziom i akompaniament na egzaminy, stopnie 1–8', 'Po polsku i po angielsku'],
     faq: [
       ['Gdzie odbywają się lekcje i czy jest dojazd?', 'Chelmsford i dojazd do 30 mil, 50 pensów za milę.'],
       ['Ile kosztuje lekcja?', 'Cena do uzgodnienia. Wyślij zapytanie.'],

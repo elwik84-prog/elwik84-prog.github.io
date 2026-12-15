@@ -1,0 +1,18 @@
+---
+// How it works: three numbered steps joined by a dotted line on wide screens.
+const { c } = Astro.props;
+---
+<section id="how" class="wrap mt-16" data-home-parallax>
+  <div data-parallax-content>
+    <h2 class="text-3xl font-semibold">{c.howTitle}</h2>
+    <ol class="steps mt-6">
+      {c.how.map(([h, p], i) => (
+        <li class="step">
+          <span class="step-num">{i + 1}</span>
+          <h3 class="mt-4 text-xl font-semibold">{h}</h3>
+          <p class="mt-1.5 text-ink/70">{p}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
