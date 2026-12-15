@@ -7,7 +7,7 @@ const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 
 // For GitHub Pages set SITE_BASE=/repo-name (leave unset for username.github.io).
 export default defineConfig({
-  site: 'https://elwik84-prog.github.io',
+  site: process.env.SITE_URL || 'https://elwira-kitala.co.uk',
   base: process.env.SITE_BASE || '/',
   trailingSlash: 'always',
   integrations: [react()],
