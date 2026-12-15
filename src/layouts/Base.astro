@@ -79,10 +79,12 @@ const title = `Elwira Kitala – ${c.title}`;
     <script>
       import { initializeLenisSmoothScroll } from '../pb/lib/lenisSmoothScroll';
 
-      initializeLenisSmoothScroll();
+      // Phones get no smooth-scroll library and no scroll movement, fade or parallax.
+      const phone = matchMedia('(max-width: 767px)').matches;
+      if (!phone) initializeLenisSmoothScroll();
       const layers = [...document.querySelectorAll<HTMLElement>('[data-parallax]')];
       const bands = [...document.querySelectorAll<HTMLElement>('[data-home-parallax]')];
-      if ((layers.length || bands.length) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (!phone && (layers.length || bands.length) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         let frame = 0;
         const written = new WeakMap<HTMLElement, Map<string, string>>();
         const write = (el: HTMLElement, key: string, value: string) => {

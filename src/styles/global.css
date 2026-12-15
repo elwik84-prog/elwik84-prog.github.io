@@ -119,6 +119,36 @@
   .piano-hero h1 { font-size: clamp(2.75rem, 12vw, 4rem); }
 }
 
+/* Phones: everything centred, and no scroll movement, fade or parallax (the picture and text stay put). */
+@media (max-width: 767px) {
+  [data-home-parallax] > [data-parallax-content],
+  [data-home-parallax][data-scroll] > [data-parallax-content] { transform: none !important; opacity: 1 !important; will-change: auto !important; }
+  .parallax > img { top: 0; height: 100%; transform: none; will-change: auto; }
+  .piano-hero-media > video { top: 0; height: 100%; transform: none; will-change: auto; }
+
+  main, footer { text-align: center; }
+  .piano-hero-content { text-align: center; }
+  .piano-hero-eyebrow { justify-content: center; }
+  .piano-hero h1, .piano-hero-lead { margin-inline: auto; }
+  .piano-hero-actions { justify-content: center; }
+  .piano-hero-shade { background: linear-gradient(0deg, rgb(10 22 37 / 0.62), rgb(10 22 37 / 0.62)); }
+  .piano-hero-media, .piano-hero-media > video { background-position: center; object-position: center; }
+
+  .service-card { align-items: center; }
+  .step { display: grid; justify-items: center; }
+  .portrait-frame { width: min(100%, 22rem); margin-inline: auto; }
+  .timeline { padding: 0; border-left: 0; }
+  .timeline li { justify-items: center; padding-left: 0; padding-bottom: 1rem; }
+  .timeline li::before { display: none; }
+  .faq-item summary { justify-content: center; text-align: center; }
+  .enquire-points { justify-items: center; }
+  .enquire-card form.card { text-align: center; }
+  .enquire-card form .choice { justify-content: center; }
+  .enquire-card form div.flex { justify-content: center; }
+  #enquire span.block.h-1 { margin-inline: auto; }
+  footer .wrap { flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; }
+}
+
 /* The copied hero, in this site's heading and body fonts. */
 .sky-hero.hero-full { font-family: var(--font-sans); }
 .sky-hero.hero-full .sky-hero-title { font-family: var(--font-display); letter-spacing: -0.02em; 
