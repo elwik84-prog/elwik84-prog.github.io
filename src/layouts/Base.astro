@@ -87,8 +87,10 @@ const title = `Elwira Kitala – ${c.title}`;
         if (visitUrl && !navigator.webdriver && !location.hostname.match(/^(localhost|127\.)/)
           && !localStorage.getItem('no-alerts') && !sessionStorage.getItem('visited')) {
           sessionStorage.setItem('visited', '1');
+          // Only the kind of device is sent: touch with a short screen side under 600px is a phone.
+          const device = !matchMedia('(pointer: coarse)').matches ? 'Computer' : Math.min(screen.width, screen.height) < 600 ? 'Phone' : 'Tablet';
           fetch(visitUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
-            body: JSON.stringify({ visit: true, path: location.pathname }) }).catch(() => {});
+            body: JSON.stringify({ visit: true, path: location.pathname, device }) }).catch(() => {});
         }
       } catch { /* storage blocked: skip the alert */ }
     </script>

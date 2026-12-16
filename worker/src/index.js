@@ -2,18 +2,20 @@
 // Secrets (wrangler secret put): BOT_TOKEN, CHAT_ID. Variable: ALLOWED_ORIGINS, comma separated.
 const MAX = { name: 120, email: 200, topic: 80, message: 4000 };
 
-// Visit alerts: the page sends {visit: true, path} once per browser session. Elwira gets the page and the UK time,
-// nothing else: no IP address, user agent, cookie or other visitor data is kept or sent.
+// Visit alerts: the page sends {visit: true, path, device} once per browser session. Elwira gets the page, the kind of
+// device (phone, tablet or computer) and the UK time, nothing else: no IP address, user agent, cookie or other visitor data is kept or sent.
 const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|curl|wget|headless/i;
 const PER_HOUR = 20; // flood guard, per running copy of the Worker
 let recent = [];
 
 const ukTime = (d) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
 
-export const buildVisit = (path, now = new Date()) => {
+const DEVICES = ['Phone', 'Tablet', 'Computer'];
+
+export const buildVisit = (path, device, now = new Date()) => {
   const time = ukTime(now);
   const hour = Number(time.slice(0, 2));
-  return { text: `👀 <b>Someone is on your website</b>\nPage: ${esc(path)}\nTime: ${time}`, silent: hour >= 22 || hour < 8 };
+  return { text: `👀 <b>Someone is on your website</b>\nPage: ${esc(path)}\nDevice: ${DEVICES.includes(device) ? device : 'not known'}\nTime: ${time}`, silent: hour >= 22 || hour < 8 };
 };
 
 async function alertVisit(env, request, data) {
@@ -23,7 +25,7 @@ async function alertVisit(env, request, data) {
   if (recent.length >= PER_HOUR) return;
   recent.push(now);
   const path = String(data.path || '/').slice(0, 60).replace(/[^\w/.\-]/g, '') || '/';
-  const { text, silent } = buildVisit(path);
+  const { text, silent } = buildVisit(path, data.device);
   await sendTelegram(env, text, silent);
 }
 

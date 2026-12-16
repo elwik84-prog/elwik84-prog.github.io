@@ -34,7 +34,9 @@ r = await visit('/', 'Mozilla/5.0', 'https://evil.example'); assert.equal(r.stat
 assert.equal(sent.length, before + 1, 'bots and other sites send nothing');
 for (let i = 0; i < 30; i++) await visit('/');
 assert.equal(sent.length, before + 20, 'capped at 20 an hour');
-assert.equal(buildVisit('/', new Date('2026-12-16T23:00:00Z')).silent, true);
-assert.equal(buildVisit('/', new Date('2026-12-16T12:00:00Z')).silent, false);
-assert.ok(buildVisit('/', new Date('2027-07-01T12:00:00Z')).text.includes('13:00'), 'UK summer time');
+assert.equal(buildVisit('/', 'Phone', new Date('2026-12-16T23:00:00Z')).silent, true);
+assert.equal(buildVisit('/', 'Phone', new Date('2026-12-16T12:00:00Z')).silent, false);
+assert.ok(buildVisit('/', 'Phone', new Date('2027-07-01T12:00:00Z')).text.includes('13:00'), 'UK summer time');
+assert.ok(buildVisit('/', 'Phone').text.includes('Device: Phone'));
+assert.ok(buildVisit('/', '<b>x').text.includes('Device: not known'), 'only the three known devices are shown');
 console.log('worker tests passed');
