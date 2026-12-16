@@ -11,7 +11,7 @@ const { lang = 'en' } = Astro.props;
 const c = t[lang];
 const hasPrices = c.prices.length > 0 || c.availability;
 ---
-<Base lang={lang}>
+<Base lang={lang} footer={false}>
   <PianoHero lang={lang} />
 
   <ServiceCards c={c} />

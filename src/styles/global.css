@@ -146,15 +146,14 @@
   .piano-hero-media { bottom: 34%; background-position: 30% center; }
   .piano-hero-media > video { object-position: 30% center; }
 
-  /* Home sections sit edge to edge, alternating white and cream. */
+  /* Home sections sit edge to edge on one white page, with no dividers. */
   main > [data-home-parallax]:not(#top) { margin-top: 0; padding-block: 3rem; }
-  main > :is(#how, #faq) { background: #f7f2e8; }
 
   main, footer { text-align: center; }
   .piano-hero-eyebrow { justify-content: center; }
   .piano-hero h1, .piano-hero-lead { margin-inline: auto; }
 
-  .service-card { align-items: center; border-width: 0 0 1px; border-radius: 0; padding: 0 0 1.5rem; }
+  .service-card { align-items: center; }
 
   .steps { gap: 0; }
   .step { display: grid; justify-items: center; }
@@ -173,6 +172,32 @@
   #enquire span.block.h-1 { margin-inline: auto; }
   #faq .btn, .enquire-card form .btn { width: 100%; }
   footer .wrap { flex-direction: column; align-items: center; gap: 0.25rem; }
+}
+
+/* Front page: one continuous page, centred headings, soft cards in place of rules. */
+.home header { border-bottom: 0; box-shadow: 0 6px 24px rgb(31 44 58 / 0.06); }
+.home main { padding-bottom: 3rem; }
+.home main :is(#lessons, #how, #faq) h2 { text-align: center; font-size: clamp(2rem, 4vw, 3rem); }
+.home main :is(#lessons, #how) h2 { margin-bottom: 2.5rem; }
+.home .btn { border-radius: 9999px; }
+.home .service-card { align-items: center; border: 0; border-radius: 1.25rem; padding: 2.25rem 1.75rem; text-align: center; box-shadow: 0 14px 40px rgb(31 44 58 / 0.09); }
+.home .service-icon { width: 3.75rem; height: 3.75rem; }
+.home .step { display: grid; justify-items: center; align-content: start; text-align: center; }
+.home .portrait-frame .parallax { border-radius: 1.25rem; }
+.home .portrait-frame::after { border-radius: 1.25rem; }
+.home #about h2 { font-size: clamp(2rem, 4vw, 3rem); }
+.home #faq > [data-parallax-content] { grid-template-columns: minmax(0, 46rem); justify-content: center; gap: 2rem; }
+.home #faq > [data-parallax-content] > div:first-child { text-align: center; }
+.home #faq .btn { display: none; }
+.home .faq-list { display: grid; gap: 0.75rem; border: 0; }
+.home .faq-item { border: 0; border-radius: 1rem; background: #f7f3ea; padding-inline: 1.25rem; }
+.home .enquire-card form.card { border: 0; border-radius: 1.25rem; box-shadow: 0 20px 60px rgb(31 44 58 / 0.14); }
+.home .enquire-card #enquiry { border-radius: 1.25rem; }
+.home .field, .home .choice { border-radius: 0.75rem; }
+@media (min-width: 768px) { .home .step:not(:last-child)::before { left: calc(50% + 2rem); right: calc(-50% + 0.5rem); } }
+@media (max-width: 767px) {
+  .home main :is(#lessons, #how) h2 { margin-bottom: 1.75rem; }
+  .home .faq-item summary { justify-content: center; }
 }
 
 /* The copied hero, in this site's heading and body fonts. */

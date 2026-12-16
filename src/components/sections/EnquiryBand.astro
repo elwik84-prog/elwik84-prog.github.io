@@ -1,6 +1,9 @@
 ---
 import EnquiryForm from '../EnquiryForm.astro';
 const { c, lang = 'en' } = Astro.props;
+// The front page has no footer, so the visit-counting notice sits under the form. Only the publish build counts visits.
+const counting = import.meta.env.PUBLIC_LIVE === '1' && import.meta.env.PUBLIC_NOTIFY_URL;
+const visitNote = lang === 'en' ? 'Visits are counted anonymously. No cookies, no personal data.' : 'Odwiedziny są liczone anonimowo. Bez plików cookie i danych osobowych.';
 ---
 <section id="enquire" class="wrap mt-16 max-w-6xl" data-home-parallax aria-labelledby="enquire-title">
   <div data-parallax-content class="grid items-center gap-8 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] xl:gap-14">
@@ -13,6 +16,9 @@ const { c, lang = 'en' } = Astro.props;
       </ul>
       {!import.meta.env.PUBLIC_FORM_KEY && <p role="status" class="mt-8 max-w-md rounded-md border-l-2 border-gold bg-neutral-50 px-4 py-3 text-sm leading-relaxed text-ink/70">{c.form.off}</p>}
     </div>
-    <div class="enquire-card"><EnquiryForm lang={lang} showStatus={false} /></div>
+    <div class="enquire-card">
+      <EnquiryForm lang={lang} showStatus={false} />
+      {counting && <p class="mt-3 text-center text-xs text-ink/50">{visitNote}</p>}
+    </div>
   </div>
 </section>
