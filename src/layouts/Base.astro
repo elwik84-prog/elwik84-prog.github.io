@@ -158,6 +158,21 @@ const title = `Elwira Kitala – ${c.title}`;
         lenis?.on('scroll', paintNow);
         paint();
       }
+      // Gentle entrances: anything still below the screen starts hidden and slides in once. Without this script it just shows.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const items = [...document.querySelectorAll<HTMLElement>('main :is(h2, .service-card, .step, .portrait-frame, .timeline li, .faq-item, .enquire-card, .card li)')]
+          .filter((el) => el.getBoundingClientRect().top > innerHeight);
+        const enter = new IntersectionObserver((entries) => {
+          entries.filter((e) => e.isIntersecting).forEach((e, i) => {
+            const el = e.target as HTMLElement;
+            el.style.transitionDelay = `${Math.min(i, 4) * 90}ms`;
+            el.classList.add('in');
+            enter.unobserve(el);
+          });
+          // The huge top margin counts anything jumped past (menu links) as seen.
+        }, { rootMargin: '100000px 0px -6% 0px' });
+        items.forEach((el) => { el.classList.add('reveal'); enter.observe(el); });
+      }
       const menu = document.getElementById('menu');
       menu?.addEventListener('click', (e) => { if ((e.target as Element).closest('nav a')) menu.removeAttribute('open'); });
       const sticky = document.getElementById('sticky');
