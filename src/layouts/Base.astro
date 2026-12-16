@@ -7,7 +7,7 @@ const { lang = 'en', page = '' } = Astro.props;
 const c = t[lang];
 // Only the publish build sets PUBLIC_LIVE; local previews stay unindexed.
 const live = import.meta.env.PUBLIC_LIVE === '1';
-// Relay that counts visits anonymously (worker/). Only the publish build sets it.
+// Relay that alerts Elwira to visits anonymously (worker/). Only the publish build sets it.
 const notifyUrl = live ? import.meta.env.PUBLIC_NOTIFY_URL : undefined;
 const visitNote = lang === 'en' ? 'Visits are counted anonymously. No cookies, no personal data.' : 'Odwiedziny są liczone anonimowo. Bez plików cookie i danych osobowych.';
 const other = lang === 'en' ? 'pl' : 'en';
@@ -80,12 +80,17 @@ const title = `Elwira Kitala – ${c.title}`;
       <a id="sticky" href={link(lang) + '#enquire'} class="btn fixed inset-x-4 bottom-4 z-40 shadow-xl md:!hidden">{c.nav.enquire}</a>
     )}
     <script>
-      // Anonymous visit count: one small request per page view, nothing stored in the browser.
+      // Anonymous visit alert, once per browser session. Opening the site with ?me=1 switches it off on that device.
       const visitUrl = document.body.dataset.visitUrl;
-      if (visitUrl && !navigator.webdriver && !location.hostname.match(/^(localhost|127\.)/)) {
-        fetch(visitUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
-          body: JSON.stringify({ visit: true, path: location.pathname }) }).catch(() => {});
-      }
+      try {
+        if (new URLSearchParams(location.search).get('me') === '1') localStorage.setItem('no-alerts', '1');
+        if (visitUrl && !navigator.webdriver && !location.hostname.match(/^(localhost|127\.)/)
+          && !localStorage.getItem('no-alerts') && !sessionStorage.getItem('visited')) {
+          sessionStorage.setItem('visited', '1');
+          fetch(visitUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+            body: JSON.stringify({ visit: true, path: location.pathname }) }).catch(() => {});
+        }
+      } catch { /* storage blocked: skip the alert */ }
     </script>
     <script>
       import { initializeLenisSmoothScroll } from '../pb/lib/lenisSmoothScroll';
