@@ -12,6 +12,7 @@ const ukTime = (d) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Londo
 
 const DEVICES = ['Phone', 'Tablet', 'Computer'];
 
+/** @type {Array<[RegExp, string]>} */
 const SOURCE_LABELS = [
   [/(^|\.)google\./i, 'Google'], [/(^|\.)bing\./i, 'Bing'], [/(^|\.)yahoo\./i, 'Yahoo'], [/(^|\.)duckduckgo\./i, 'DuckDuckGo'],
   [/(^|\.)facebook\.com$/i, 'Facebook'], [/(^|\.)instagram\.com$/i, 'Instagram'],
