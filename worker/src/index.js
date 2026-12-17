@@ -2,8 +2,8 @@
 // Secrets (wrangler secret put): BOT_TOKEN, CHAT_ID. Variable: ALLOWED_ORIGINS, comma separated.
 const MAX = { name: 120, email: 200, topic: 80, message: 4000 };
 
-// Visit alerts: the page sends {visit: true, path, device} once per browser session. Elwira gets the page, the kind of
-// device (phone, tablet or computer) and the UK time, nothing else: no IP address, user agent, cookie or other visitor data is kept or sent.
+// Visit alerts: the page sends {visit: true, path, device, referrerOrigin} once per browser session. Elwira gets
+// the page, device, arrival source, broad Cloudflare country/region and UK time. We don't store IP addresses.
 const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|curl|wget|headless/i;
 const PER_HOUR = 20; // flood guard, per running copy of the Worker
 let recent = [];
@@ -12,10 +12,45 @@ const ukTime = (d) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Londo
 
 const DEVICES = ['Phone', 'Tablet', 'Computer'];
 
-export const buildVisit = (path, device, now = new Date()) => {
+const SOURCE_LABELS = [
+  [/(^|\.)google\./i, 'Google'], [/(^|\.)bing\./i, 'Bing'], [/(^|\.)yahoo\./i, 'Yahoo'], [/(^|\.)duckduckgo\./i, 'DuckDuckGo'],
+  [/(^|\.)facebook\.com$/i, 'Facebook'], [/(^|\.)instagram\.com$/i, 'Instagram'],
+  [/(^|\.)tiktok\.com$/i, 'TikTok'], [/(^|\.)youtube\.com$/i, 'YouTube'],
+  [/(^|\.)linkedin\.com$/i, 'LinkedIn'], [/(^|\.)pinterest\.[a-z.]+$/i, 'Pinterest'],
+];
+
+export const classifyReferrer = (referrerOrigin) => {
+  if (!referrerOrigin) return 'Direct / unknown';
+  try {
+    const host = new URL(referrerOrigin).hostname.toLowerCase().replace(/^www\./, '');
+    if (!host || host === 'elwira-kitala.co.uk' || host === 'www.elwira-kitala.co.uk' || host === 'elwik84-prog.github.io') {
+      return 'Direct / unknown';
+    }
+    const known = SOURCE_LABELS.find(([pattern]) => pattern.test(host));
+    if (known) return known[1];
+    return `Website: ${host.replace(/[^a-z0-9.-]/g, '').slice(0, 80)}`;
+  } catch {
+    return 'Direct / unknown';
+  }
+};
+
+const countryName = (code) => {
+  if (!/^[A-Z]{2}$/.test(code || '')) return '';
+  try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || code; }
+  catch { return code; }
+};
+
+export const formatLocation = (geo = {}) => {
+  const country = countryName(String(geo.country || '').toUpperCase());
+  const region = String(geo.region || '').trim().replace(/[<>\r\n]/g, '').slice(0, 80);
+  if (country && region && region.toLowerCase() !== country.toLowerCase()) return `${region}, ${country}`;
+  return country || 'Unknown';
+};
+
+export const buildVisit = (path, device, now = new Date(), source = 'Direct / unknown', location = 'Unknown') => {
   const time = ukTime(now);
   const hour = Number(time.slice(0, 2));
-  return { text: `👀 <b>Someone is on your website</b>\nPage: ${esc(path)}\nDevice: ${DEVICES.includes(device) ? device : 'not known'}\nTime: ${time}`, silent: hour >= 22 || hour < 8 };
+  return { text: `👀 <b>Someone is on your website</b>\nPage: ${esc(path)}\nDevice: ${DEVICES.includes(device) ? device : 'not known'}\nFrom: ${esc(source)}\nLocation: ${esc(location)}\nTime: ${time}`, silent: hour >= 22 || hour < 8 };
 };
 
 async function alertVisit(env, request, data) {
@@ -25,7 +60,9 @@ async function alertVisit(env, request, data) {
   if (recent.length >= PER_HOUR) return;
   recent.push(now);
   const path = String(data.path || '/').slice(0, 60).replace(/[^\w/.\-]/g, '') || '/';
-  const { text, silent } = buildVisit(path, data.device);
+  const source = classifyReferrer(data.referrerOrigin);
+  const location = formatLocation(request.cf || {});
+  const { text, silent } = buildVisit(path, data.device, new Date(), source, location);
   await sendTelegram(env, text, silent);
 }
 

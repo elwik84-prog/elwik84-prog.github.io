@@ -1,4 +1,4 @@
-import worker, { buildMessage, buildVisit } from './src/index.js';
+import worker, { buildMessage, buildVisit, classifyReferrer, formatLocation } from './src/index.js';
 import assert from 'node:assert/strict';
 const env = { ALLOWED_ORIGINS: 'https://elwik84-prog.github.io,https://elwira-kitala.co.uk', BOT_TOKEN: 'T', CHAT_ID: '42' };
 const sent = [];
@@ -26,9 +26,28 @@ r = await post(good); assert.equal(r.status, 502);
 // Visit alerts
 globalThis.fetch = async (url, init) => { sent.push({ url, body: JSON.parse(init.body) }); return new Response('{}', { status: 200 }); };
 const before = sent.length;
-const visit = (path, ua = 'Mozilla/5.0', origin = 'https://elwira-kitala.co.uk') => worker.fetch(new Request('https://w.example/', { method: 'POST', headers: { Origin: origin, 'User-Agent': ua, 'Content-Type': 'application/json' }, body: JSON.stringify({ visit: true, path }) }), env);
-r = await visit('/about/<x>'); assert.equal(r.status, 200); assert.equal(sent.length, before + 1);
-assert.ok(sent.at(-1).body.text.includes('Page: /about/x'));
+const visit = (path, ua = 'Mozilla/5.0', origin = 'https://elwira-kitala.co.uk', extras = {}) => {
+  const request = new Request('https://w.example/', { method: 'POST', headers: { Origin: origin, 'User-Agent': ua, 'Content-Type': 'application/json' }, body: JSON.stringify({ visit: true, path, ...extras.body }) });
+  if (extras.cf) Object.defineProperty(request, 'cf', { value: extras.cf });
+  return worker.fetch(request, env);
+};
+r = await visit('/about/<x>', 'Mozilla/5.0', 'https://elwira-kitala.co.uk', {
+  body: { device: 'Computer', referrerOrigin: 'https://www.google.co.uk' }, cf: { country: 'GB', region: 'England', ip: '203.0.113.7' },
+}); assert.equal(r.status, 200); assert.equal(sent.length, before + 1);
+const alertText = sent.at(-1).body.text;
+assert.ok(alertText.includes('Page: /about/x'));
+assert.ok(alertText.includes('Device: Computer'));
+assert.ok(alertText.includes('From: Google'));
+assert.ok(alertText.includes('Location: England, United Kingdom'));
+assert.ok(!alertText.includes('203.0.113.7') && !alertText.includes('google.co.uk') && !alertText.includes('?'), 'alert omits IP and full referrer URL');
+assert.equal(classifyReferrer(''), 'Direct / unknown');
+assert.equal(classifyReferrer('https://elwira-kitala.co.uk/lesson?secret=x'), 'Direct / unknown');
+assert.equal(classifyReferrer('https://www.facebook.com/some/path'), 'Facebook');
+assert.equal(classifyReferrer('https://notgoogle.example'), 'Website: notgoogle.example');
+assert.equal(classifyReferrer('invalid'), 'Direct / unknown');
+assert.equal(formatLocation({}), 'Unknown');
+assert.equal(formatLocation({ country: 'GB' }), 'United Kingdom');
+assert.equal(formatLocation({ country: 'GB', region: '<script>' }), 'script, United Kingdom');
 await visit('/', 'Googlebot/2.1'); await visit('/', 'facebookexternalhit/1.1');
 r = await visit('/', 'Mozilla/5.0', 'https://evil.example'); assert.equal(r.status, 403);
 assert.equal(sent.length, before + 1, 'bots and other sites send nothing');

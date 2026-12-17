@@ -3,7 +3,9 @@ import EnquiryForm from '../EnquiryForm.astro';
 const { c, lang = 'en' } = Astro.props;
 // The front page has no footer, so the visit-counting notice sits under the form. Only the publish build counts visits.
 const counting = import.meta.env.PUBLIC_LIVE === '1' && import.meta.env.PUBLIC_NOTIFY_URL;
-const visitNote = lang === 'en' ? 'Visits are counted anonymously. No cookies, no personal data.' : 'Odwiedziny są liczone anonimowo. Bez plików cookie i danych osobowych.';
+const visitNote = lang === 'en'
+  ? 'Anonymous visit alerts may use the referring website and broad country or region. No cookies, names or stored IP addresses.'
+  : 'Anonimowe alerty o odwiedzinach mogą wykorzystywać stronę odsyłającą oraz przybliżony kraj lub region. Bez plików cookie, nazwisk i przechowywania adresów IP.';
 ---
 <section id="enquire" class="wrap mt-16 max-w-6xl" data-home-parallax aria-labelledby="enquire-title">
   <div data-parallax-content class="grid items-center gap-8 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] xl:gap-14">
