@@ -90,12 +90,14 @@ const title = `Elwira Kitala – ${c.title}`;
         if (new URLSearchParams(location.search).get('me') === '1') localStorage.setItem('no-alerts', '1');
         if (visitUrl && !navigator.webdriver && !location.hostname.match(/^(localhost|127\.)/)
           && !localStorage.getItem('no-alerts') && !sessionStorage.getItem('visited')) {
+          const returning = localStorage.getItem('visit-alert-seen') === '1';
+          localStorage.setItem('visit-alert-seen', '1');
           sessionStorage.setItem('visited', '1');
           // Send only the device category and the referrer's origin, without its path or query string.
           const device = !matchMedia('(pointer: coarse)').matches ? 'Computer' : Math.min(screen.width, screen.height) < 600 ? 'Phone' : 'Tablet';
           const referrerOrigin = document.referrer ? new URL(document.referrer).origin : '';
           fetch(visitUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
-            body: JSON.stringify({ visit: true, path: location.pathname, device, referrerOrigin }) }).catch(() => {});
+            body: JSON.stringify({ visit: true, path: location.pathname, device, referrerOrigin, returning }) }).catch(() => {});
         }
       } catch { /* storage blocked: skip the alert */ }
     </script>

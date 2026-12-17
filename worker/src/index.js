@@ -2,8 +2,8 @@
 // Secrets (wrangler secret put): BOT_TOKEN, CHAT_ID. Variable: ALLOWED_ORIGINS, comma separated.
 const MAX = { name: 120, email: 200, topic: 80, message: 4000 };
 
-// Visit alerts: the page sends {visit: true, path, device, referrerOrigin} once per browser session. Elwira gets
-// the page, device, arrival source, broad Cloudflare country/region and UK time. We don't store IP addresses.
+// Visit alerts: the page sends anonymous page, device, source, and browser-return state once per session.
+// Location is broad Cloudflare country/region. We don't store IP addresses or a visitor identifier.
 const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|curl|wget|headless/i;
 const PER_HOUR = 20; // flood guard, per running copy of the Worker
 let recent = [];
@@ -21,17 +21,17 @@ const SOURCE_LABELS = [
 ];
 
 export const classifyReferrer = (referrerOrigin) => {
-  if (!referrerOrigin) return 'Direct / unknown';
+  if (!referrerOrigin) return 'Direct or not shared';
   try {
     const host = new URL(referrerOrigin).hostname.toLowerCase().replace(/^www\./, '');
     if (!host || host === 'elwira-kitala.co.uk' || host === 'www.elwira-kitala.co.uk' || host === 'elwik84-prog.github.io') {
-      return 'Direct / unknown';
+      return 'Direct or not shared';
     }
     const known = SOURCE_LABELS.find(([pattern]) => pattern.test(host));
     if (known) return known[1];
     return `Website: ${host.replace(/[^a-z0-9.-]/g, '').slice(0, 80)}`;
   } catch {
-    return 'Direct / unknown';
+    return 'Direct or not shared';
   }
 };
 
@@ -48,10 +48,12 @@ export const formatLocation = (geo = {}) => {
   return country || 'Unknown';
 };
 
-export const buildVisit = (path, device, now = new Date(), source = 'Direct / unknown', location = 'Unknown') => {
+export const buildVisit = (path, device, now = new Date(), source = 'Direct or not shared', location = 'Unknown', returning = false) => {
   const time = ukTime(now);
   const hour = Number(time.slice(0, 2));
-  return { text: `👀 <b>Someone is on your website</b>\nPage: ${esc(path)}\nDevice: ${DEVICES.includes(device) ? device : 'not known'}\nFrom: ${esc(source)}\nLocation: ${esc(location)}\nTime: ${time}`, silent: hour >= 22 || hour < 8 };
+  const heading = returning ? '↩️ <b>Returning visit · same browser</b>' : '✨ <b>First seen on this browser</b>';
+  const deviceIcon = device === 'Computer' ? '💻' : '📱';
+  return { text: `🎹 ${heading}\n\n📄 <b>Page:</b> ${esc(path)}\n${deviceIcon} <b>Device:</b> ${DEVICES.includes(device) ? device : 'not known'}\n🔗 <b>Source:</b> ${esc(source)}\n📍 <b>Location:</b> ${esc(location)}\n🕒 <b>Time:</b> ${time} UK`, silent: hour >= 22 || hour < 8 };
 };
 
 async function alertVisit(env, request, data) {
@@ -63,7 +65,7 @@ async function alertVisit(env, request, data) {
   const path = String(data.path || '/').slice(0, 60).replace(/[^\w/.\-]/g, '') || '/';
   const source = classifyReferrer(data.referrerOrigin);
   const location = formatLocation(request.cf || {});
-  const { text, silent } = buildVisit(path, data.device, new Date(), source, location);
+  const { text, silent } = buildVisit(path, data.device, new Date(), source, location, data.returning === true);
   await sendTelegram(env, text, silent);
 }
 
