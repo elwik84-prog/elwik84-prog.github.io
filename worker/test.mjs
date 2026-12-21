@@ -1,3 +1,4 @@
+import { templateSpec, renderTemplate } from './src/telegram-templates.js';
 import worker, { buildMessage, buildVisit, classifyReferrer, formatLocation } from './src/index.js';
 import assert from 'node:assert/strict';
 const env = { ALLOWED_ORIGINS: 'https://elwik84-prog.github.io,https://elwira-kitala.co.uk', BOT_TOKEN: 'T', CHAT_ID: '42' };
@@ -63,3 +64,12 @@ assert.ok(buildVisit('/', 'Computer', new Date('2026-12-16T12:00:00Z'), 'Direct 
 assert.ok(buildVisit('/', 'Computer').text.includes('First seen on this browser'));
 assert.ok(buildVisit('/', '<b>x').text.includes('Device: not known'), 'only the three known devices are shown');
 console.log('worker tests passed');
+
+const postCard = renderTemplate(templateSpec('post', {
+  title: 'Piano <advert>', group: 'Chelmsford', status: 'Awaiting approval', url: 'https://example.com/post',
+}));
+assert.ok(postCard.includes('⏳ Status: Awaiting approval'));
+assert.ok(postCard.includes('Piano &lt;advert&gt;'));
+assert.ok(postCard.includes('href="https://example.com/post"'));
+assert.throws(() => templateSpec('missing'));
+assert.ok(renderTemplate(templateSpec('message', { detail: '<'.repeat(5000) })).length <= 4000);

@@ -46,11 +46,18 @@ const inline = (s) => {
 // Render the compact cards used by website alerts. Telegram captions remain separate.
 export function renderTemplate(spec) {
   const [icon, kind] = kinds[spec.kind] || kinds.alert;
-  const lines = [`${icon} <b>${kind}</b>` + (spec.note ? ' · ' + escape(spec.note) : '')];
-  if (spec.title) lines.push(`<b>${escape(spec.title)}</b>`);
-  if (spec.subtitle) lines.push(escape(spec.subtitle));
-  for (const [emoji, text] of spec.facts || []) lines.push(escape(emoji) + ' ' + inline(text));
-  if (spec.detail) lines.push(`<blockquote expandable>${escape(spec.detail)}</blockquote>`);
-  if (spec.footer) lines.push(`<i>${escape(spec.footer)}</i>`);
-  return lines.join('\n');
+  const cut = (text, size) => String(text).length <= size ? String(text) : String(text).slice(0, size - 1).replace(/[\uD800-\uDBFF]$/, '') + '…';
+  const lines = [`${icon} <b>${kind}</b>` + (spec.note ? ' · ' + escape(cut(spec.note, 80)) : '')];
+  if (spec.title) lines.push(`<b>${escape(cut(spec.title, 200))}</b>`);
+  if (spec.subtitle) lines.push(escape(cut(spec.subtitle, 200)));
+  const facts = (spec.facts || []).slice(0, 30).map(([emoji, text]) => escape(cut(emoji, 8)) + ' ' + inline(cut(text, 600)));
+  const footer = spec.footer ? `<i>${escape(cut(spec.footer, 300))}</i>` : '';
+  while (facts.length && [...lines, ...facts, footer].filter(Boolean).join('\n').length > 3990) facts.pop();
+  lines.push(...facts);
+  let detail = spec.detail ? cut(spec.detail, 3500) : '';
+  const quote = () => detail ? `<blockquote expandable>${escape(detail)}</blockquote>` : '';
+  while (detail && [...lines, quote(), footer].filter(Boolean).join('\n').length > 4000) {
+    detail = detail.length > 100 ? cut(detail, Math.max(20, Math.floor(detail.length * 0.8))) : '';
+  }
+  return [...lines, quote(), footer].filter(Boolean).join('\n');
 }
