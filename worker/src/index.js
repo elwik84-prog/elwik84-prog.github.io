@@ -51,9 +51,10 @@ export const formatLocation = (geo = {}) => {
 export const buildVisit = (path, device, now = new Date(), source = 'Direct or not shared', location = 'Unknown', returning = false) => {
   const time = ukTime(now);
   const hour = Number(time.slice(0, 2));
-  const heading = returning ? '↩️ <b>Returning visit · same browser</b>' : '✨ <b>First seen on this browser</b>';
+  const title = returning ? 'Returning visit · same browser' : 'First seen on this browser';
   const deviceIcon = device === 'Computer' ? '💻' : '📱';
-  return { text: `🎹 ${heading}\n\n📄 <b>Page:</b> ${esc(path)}\n${deviceIcon} <b>Device:</b> ${DEVICES.includes(device) ? device : 'not known'}\n🔗 <b>Source:</b> ${esc(source)}\n📍 <b>Location:</b> ${esc(location)}\n🕒 <b>Time:</b> ${time} UK`, silent: hour >= 22 || hour < 8 };
+  // Card layout shared by every Telegram bot: header, bold title, one emoji line per fact.
+  return { text: `🔔 <b>ALERT</b> · website visit\n<b>${title}</b>\n📄 Page: ${esc(path)}\n${deviceIcon} Device: ${DEVICES.includes(device) ? device : 'not known'}\n🔗 Source: ${esc(source)}\n📍 Location: ${esc(location)}\n🕒 ${time} UK`, silent: hour >= 22 || hour < 8 };
 };
 
 async function alertVisit(env, request, data) {
@@ -79,7 +80,7 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const clip = (s, n) => String(s ?? '').trim().slice(0, n);
 
 export const buildMessage = ({ name, email, topic, message }) =>
-  `📩 <b>New enquiry from your website</b>\n\n<b>${esc(name)}</b>\n${esc(email)}\nInterested in: ${esc(topic || 'not said')}\n\n${esc(message)}\n\nReply to this person by email, they are waiting to hear from you.`;
+  `🔔 <b>ALERT</b> · new enquiry\n<b>Lesson enquiry from your website</b>\n👤 ${esc(name)}\n✉️ ${esc(email)}\n🎹 ${esc(topic || 'not said')}\n<blockquote expandable>${esc(message)}</blockquote>\n<b>Do this:</b> reply by email, they are waiting to hear from you.`;
 
 const cors = (origin) => ({
   'Access-Control-Allow-Origin': origin,

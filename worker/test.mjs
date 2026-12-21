@@ -37,7 +37,7 @@ r = await visit('/about/<x>', 'Mozilla/5.0', 'https://elwira-kitala.co.uk', {
 const alertText = sent.at(-1).body.text;
 assert.ok(alertText.includes('Page: /about/x'));
 assert.ok(alertText.includes('Device: Computer'));
-assert.ok(alertText.includes('From: Google'));
+assert.ok(alertText.includes('Source: Google'));
 assert.ok(alertText.includes('Location: England, United Kingdom'));
 assert.ok(!alertText.includes('203.0.113.7') && !alertText.includes('google.co.uk') && !alertText.includes('?'), 'alert omits IP and full referrer URL');
 assert.equal(classifyReferrer(''), 'Direct or not shared');
@@ -57,6 +57,8 @@ assert.equal(buildVisit('/', 'Phone', new Date('2026-12-16T23:00:00Z')).silent, 
 assert.equal(buildVisit('/', 'Phone', new Date('2026-12-16T12:00:00Z')).silent, false);
 assert.ok(buildVisit('/', 'Phone', new Date('2027-07-01T12:00:00Z')).text.includes('13:00'), 'UK summer time');
 assert.ok(buildVisit('/', 'Phone').text.includes('Device: Phone'));
+assert.ok(buildVisit('/', 'Phone').text.startsWith('🔔 <b>ALERT</b> · website visit'));
+assert.ok(buildMessage(good).startsWith('🔔 <b>ALERT</b> · new enquiry') && buildMessage(good).includes('<blockquote expandable>Hi &amp; hello</blockquote>'));
 assert.ok(buildVisit('/', 'Computer', new Date('2026-12-16T12:00:00Z'), 'Direct or not shared', 'Unknown', true).text.includes('Returning visit · same browser'));
 assert.ok(buildVisit('/', 'Computer').text.includes('First seen on this browser'));
 assert.ok(buildVisit('/', '<b>x').text.includes('Device: not known'), 'only the three known devices are shown');
