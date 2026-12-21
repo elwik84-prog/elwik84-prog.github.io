@@ -1,3 +1,4 @@
+import { templateSpec, renderTemplate } from './telegram-templates.js';
 // Relays a website enquiry to Elwira's Telegram bot. Email is sent separately by the browser through Web3Forms.
 // Secrets (wrangler secret put): BOT_TOKEN, CHAT_ID. Variable: ALLOWED_ORIGINS, comma separated.
 const MAX = { name: 120, email: 200, topic: 80, message: 4000 };
@@ -79,8 +80,15 @@ const sendTelegram = (env, text, silent = false) =>
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const clip = (s, n) => String(s ?? '').trim().slice(0, n);
 
-export const buildMessage = ({ name, email, topic, message }) =>
-  `🔔 <b>ALERT</b> · new enquiry\n<b>Lesson enquiry from your website</b>\n👤 ${esc(name)}\n✉️ ${esc(email)}\n🎹 ${esc(topic || 'not said')}\n<blockquote expandable>${esc(message)}</blockquote>\n<b>Do this:</b> reply by email, they are waiting to hear from you.`;
+export const buildMessage = ({ name, email, topic, message }) => {
+  const card = templateSpec('message', {
+    title: 'Lesson enquiry from your website', sender: name, detail: message,
+  });
+  card.note = 'new enquiry';
+  card.facts.push(['✉️', email], ['🎹', topic || 'not said']);
+  card.footer = 'Do this: reply by email, they are waiting to hear from you.';
+  return renderTemplate(card);
+};
 
 const cors = (origin) => ({
   'Access-Control-Allow-Origin': origin,
