@@ -24,3 +24,9 @@ The English and Polish pages are drafts for the non-production preview. Confirm 
 - Business disclosures: https://www.warwickshire.gov.uk/directory-record/2124/advice-for-website-developers-creating-websites-for-small-businesses
 - DBS: https://www.gov.uk/guidance/dbs-checks-for-self-employed-people-and-personal-employees
 - Essex safeguarding: https://www.essex.gov.uk/children-young-people-and-families/report-concern-about-child/how-report-concern
+
+## Data protection complaints
+
+Provide the privacy complaint option on the contact form. Review both the email and Telegram delivery channels regularly. Record the date received, acknowledge within 30 days, investigate without undue delay, keep the complainant informed and explain the outcome. Handle any rights request in the same message under its own applicable deadline. Keep a minimal record of the complaint and response securely.
+
+ICO guidance: https://ico.org.uk/for-organisations/how-to-deal-with-data-protection-complaints/

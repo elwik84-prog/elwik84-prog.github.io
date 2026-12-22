@@ -50,7 +50,7 @@ export const t = {
       ['', 'Piano teaching course (PTC)'],
     ],
     contactTitle: 'Contact', contactIntro: 'Tell me a little about what you are looking for.',
-    form: { name: 'Your name', email: 'Your email', topic: 'I am interested in', topics: ['Piano lessons', 'Accompaniment', 'Something else'], message: 'Message', send: 'Send message', sending: 'Sending…', sent: 'Thank you. Your message has been sent.', failed: 'Sorry, the message could not be sent. Please try again.', required: 'Please fill in this field.', badEmail: 'Please enter a valid email address.', privacy: 'Your details are used only to reply to your enquiry.', off: 'The form is not connected yet, so messages cannot be sent.' },
+    form: { name: 'Your name', email: 'Your email', topic: 'I am interested in', topics: ['Piano lessons', 'Accompaniment', 'Something else', 'Privacy complaint'], message: 'Message', send: 'Send message', sending: 'Sending…', sent: 'Thank you. Your message has been sent.', failed: 'Sorry, the message could not be sent. Please try again.', required: 'Please fill in this field.', badEmail: 'Please enter a valid email address.', privacy: 'Your details are used only to reply to your enquiry.', off: 'The form is not connected yet, so messages cannot be sent.' },
   },
   pl: {
     nav: { home: 'Start', about: 'O mnie', contact: 'Kontakt', lessons: 'Lekcje', faq: 'Pytania', enquire: 'Zapytaj', menu: 'Menu', skip: 'Przejdź do treści' },
@@ -102,7 +102,7 @@ export const t = {
       ['', 'Kurs nauczania gry na fortepianie (PTC)'],
     ],
     contactTitle: 'Kontakt', contactIntro: 'Napisz kilka słów o tym, czego szukasz.',
-    form: { name: 'Imię i nazwisko', email: 'Twój e-mail', topic: 'Interesują mnie', topics: ['Lekcje fortepianu', 'Akompaniament', 'Inne'], message: 'Wiadomość', send: 'Wyślij', sending: 'Wysyłanie…', sent: 'Dziękuję. Wiadomość została wysłana.', failed: 'Nie udało się wysłać wiadomości. Spróbuj ponownie.', required: 'Uzupełnij to pole.', badEmail: 'Podaj poprawny adres e-mail.', privacy: 'Dane służą tylko do odpowiedzi na zapytanie.', off: 'Formularz nie jest jeszcze podłączony, więc nie można wysłać wiadomości.' },
+    form: { name: 'Imię i nazwisko', email: 'Twój e-mail', topic: 'Interesują mnie', topics: ['Lekcje fortepianu', 'Akompaniament', 'Inne', 'Skarga dotycząca prywatności'], message: 'Wiadomość', send: 'Wyślij', sending: 'Wysyłanie…', sent: 'Dziękuję. Wiadomość została wysłana.', failed: 'Nie udało się wysłać wiadomości. Spróbuj ponownie.', required: 'Uzupełnij to pole.', badEmail: 'Podaj poprawny adres e-mail.', privacy: 'Dane służą tylko do odpowiedzi na zapytanie.', off: 'Formularz nie jest jeszcze podłączony, więc nie można wysłać wiadomości.' },
   },
 };
 // Add when Elwira provides them. Videos: YouTube video IDs. Reviews: [{ text, name }], with permission.

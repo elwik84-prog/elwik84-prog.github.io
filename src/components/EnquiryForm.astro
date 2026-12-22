@@ -17,7 +17,7 @@ const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
     <fieldset>
       <legend class="text-sm font-semibold">{f.topic}</legend>
       <div class="mt-2 flex flex-wrap gap-2">
-        {f.topics.map((o, i) => <label class="choice"><input type="radio" name="topic" value={o} checked={i === 0} class="sr-only" />{o}</label>)}
+        {f.topics.map((o, i) => <label class="choice"><input type="radio" name="topic" value={o} data-privacy-complaint={i === 3 ? "true" : undefined} checked={i === 0} class="sr-only" />{o}</label>)}
       </div>
     </fieldset>
     <label class="block text-sm font-semibold">{f.name}<input class="field !py-2.5" name="name" autocomplete="name" required /><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span></label>
@@ -31,6 +31,10 @@ const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
 <p id="form-sent" role="status" tabindex="-1" class="card hidden text-center text-lg font-semibold">{f.sent}</p>
 <script>
   const form = document.getElementById('enquiry') as HTMLFormElement | null;
+  if (form && new URLSearchParams(location.search).get('topic') === 'privacy') {
+    const complaint = form.querySelector<HTMLInputElement>('[data-privacy-complaint]');
+    if (complaint) complaint.checked = true;
+  }
   if (form && form.getAttribute('action')) {
     form.noValidate = true;
     const fields = [...form.querySelectorAll<HTMLInputElement>('[required]')];
