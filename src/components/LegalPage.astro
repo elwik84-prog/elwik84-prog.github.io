@@ -1,0 +1,58 @@
+---
+import Base from '../layouts/Base.astro';
+import { legal, legalSlugs } from '../legal.js';
+import { link } from '../content.js';
+const { lang = 'en', slug } = Astro.props;
+const c = legal[lang];
+const page = c.pages[slug];
+---
+<Base lang={lang} page={'legal/' + slug} pageTitle={page.title}>
+  <article class="wrap mx-auto max-w-3xl py-12 md:py-20">
+    <p class="mb-3 text-sm font-semibold text-accent">{c.draft}</p>
+    <h1 class="font-display text-4xl font-semibold md:text-5xl">{page.title}</h1>
+    <p class="mt-4 text-ink/70">{c.draftNote}</p>
+    <nav class="my-8 flex flex-wrap gap-3" aria-label={c.label}>
+      {legalSlugs.map((key) => <a class="underline underline-offset-4" aria-current={key === slug ? 'page' : undefined} href={link(lang, 'legal/' + key)}>{c.pages[key].title}</a>)}
+    </nav>
+    <div class="space-y-8">
+      {page.sections.map(([heading, body]) => <section><h2 class="text-2xl font-semibold">{heading}</h2><p class="mt-2 leading-relaxed text-ink/80">{body}</p></section>)}
+    </div>
+    {slug === 'cookies' && (
+      <section class="card mt-8" data-consent-settings data-on={c.on} data-off={c.off} data-unknown={c.unknown} data-saved={c.saved}>
+        <h2 class="text-2xl font-semibold">{c.settings}</h2>
+        <p class="mt-2">{c.choice}</p>
+        <div class="mt-4 flex flex-wrap gap-3">
+          <button class="btn" type="button" data-choice="yes">{c.allow}</button>
+          <button class="btn" type="button" data-choice="no">{c.decline}</button>
+        </div>
+        <p class="mt-3" role="status" aria-live="polite" data-status></p>
+      </section>
+    )}
+    <p class="mt-10"><a class="btn" href={link(lang, 'contact')}>{c.contact}</a></p>
+  </article>
+</Base>
+<script>
+  const panel = document.querySelector<HTMLElement>('[data-consent-settings]');
+  if (panel) {
+    const status = panel.querySelector<HTMLElement>('[data-status]')!;
+    const display = () => {
+      try {
+        const value = localStorage.getItem('visit-consent');
+        status.textContent = value === 'yes' ? panel.dataset.on! : value === 'no' ? panel.dataset.off! : panel.dataset.unknown!;
+      } catch { status.textContent = panel.dataset.off!; }
+    };
+    display();
+    panel.querySelectorAll<HTMLButtonElement>('[data-choice]').forEach((button) => button.addEventListener('click', () => {
+      try {
+        localStorage.setItem('visit-consent', button.dataset.choice!);
+        if (button.dataset.choice === 'no') {
+          localStorage.removeItem('visit-alert-seen');
+          localStorage.removeItem('no-alerts');
+          sessionStorage.removeItem('visited');
+        }
+        display();
+        status.textContent += ' · ' + panel.dataset.saved;
+      } catch { status.textContent = panel.dataset.off!; }
+    }));
+  }
+</script>

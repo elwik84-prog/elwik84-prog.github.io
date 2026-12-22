@@ -3,15 +3,16 @@ import '@fontsource-variable/fraunces';
 import '@fontsource-variable/inter';
 import '../styles/global.css';
 import { t, link } from '../content.js';
-const { lang = 'en', page = '', footer = true } = Astro.props;
+import { legal, legalSlugs } from '../legal.js';
+const { lang = 'en', page = '', footer = true, pageTitle = '' } = Astro.props;
 const c = t[lang];
 // Only the publish build sets PUBLIC_LIVE; local previews stay unindexed.
 const live = import.meta.env.PUBLIC_LIVE === '1';
 // Relay that alerts Elwira to visits anonymously (worker/). Only the publish build sets it.
 const notifyUrl = live ? import.meta.env.PUBLIC_NOTIFY_URL : undefined;
 const visitNote = lang === 'en'
-  ? 'Anonymous visit alerts may use the referring website and broad country or region. No cookies, names or stored IP addresses.'
-  : 'Anonimowe alerty o odwiedzinach mogą wykorzystywać stronę odsyłającą oraz przybliżony kraj lub region. Bez plików cookie, nazwisk i przechowywania adresów IP.';
+  ? 'Optional visit alerts use browser storage and can send the page, device, referring site and approximate region to Telegram.'
+  : 'Opcjonalne alerty korzystają z pamięci przeglądarki i mogą przekazywać stronę, urządzenie, witrynę odsyłającą i region do Telegrama.';
 const other = lang === 'en' ? 'pl' : 'en';
 const language = lang === 'en' ? 'EN' : 'PL';
 const flag = lang === 'en' ? 'gb' : 'pl';
@@ -39,7 +40,7 @@ const title = `Elwira Kitala – ${c.title}`;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     {!live && <meta name="robots" content="noindex" />}
     <meta name="description" content={`${c.title}. ${c.area}.`} />
-    <title>{page ? `${names[page]} · ${title}` : title}</title>
+    <title>{page ? `${pageTitle || names[page]} · ${title}` : title}</title>
     <link rel="icon" href={import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'favicon.svg'} type="image/svg+xml" />
     <link rel="canonical" href={abs(link(lang, page))} />
     <link rel="alternate" hreflang="en-GB" href={abs(link('en', page))} />
@@ -80,7 +81,13 @@ const title = `Elwira Kitala – ${c.title}`;
         <div class="wrap flex flex-wrap justify-between gap-2 text-sm text-ink/60"><span>© Elwira Kitala</span><span>{c.area}</span>{notifyUrl && <span class="w-full">{visitNote}</span>}</div>
       </footer>
     )}
-    {page !== 'contact' && (
+    <nav class="wrap mt-12 border-t border-ink/10 py-6 pb-28 text-sm text-ink/70 md:pb-6" aria-label={legal[lang].label}>
+      <p class="mb-3 font-semibold">{legal[lang].label}</p>
+      <div class="flex flex-wrap gap-x-5 gap-y-3">
+        {legalSlugs.map((slug) => <a class="underline underline-offset-4" href={link(lang, 'legal/' + slug)}>{legal[lang].pages[slug].title}</a>)}
+      </div>
+    </nav>
+    {page !== 'contact' && !page.startsWith('legal/') && (
       <a id="sticky" href={link(lang) + '#enquire'} class="btn fixed inset-x-4 bottom-4 z-40 shadow-xl md:!hidden">{c.nav.enquire}</a>
     )}
     <script>
@@ -88,7 +95,7 @@ const title = `Elwira Kitala – ${c.title}`;
       const visitUrl = document.body.dataset.visitUrl;
       try {
         if (new URLSearchParams(location.search).get('me') === '1') localStorage.setItem('no-alerts', '1');
-        if (visitUrl && !navigator.webdriver && !location.hostname.match(/^(localhost|127\.)/)
+        if (visitUrl && localStorage.getItem('visit-consent') === 'yes' && !navigator.webdriver && !location.hostname.match(/^(localhost|127\.)/)
           && !localStorage.getItem('no-alerts') && !sessionStorage.getItem('visited')) {
           const returning = localStorage.getItem('visit-alert-seen') === '1';
           localStorage.setItem('visit-alert-seen', '1');
