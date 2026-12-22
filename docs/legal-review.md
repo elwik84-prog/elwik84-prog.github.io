@@ -30,3 +30,27 @@ The English and Polish pages are drafts for the non-production preview. Confirm 
 Provide the privacy complaint option on the contact form. Review both the email and Telegram delivery channels regularly. Record the date received, acknowledge within 30 days, investigate without undue delay, keep the complainant informed and explain the outcome. Handle any rights request in the same message under its own applicable deadline. Keep a minimal record of the complaint and response securely.
 
 ICO guidance: https://ico.org.uk/for-organisations/how-to-deal-with-data-protection-complaints/
+
+## Proposed retention schedule
+
+Confirm these periods with the business and apply them across the inbox, provider dashboards and message history. The periods below are proposals except for applicable statutory record requirements.
+
+| Record | Proposed handling |
+| --- | --- |
+| Unconverted enquiries | Review after 90 days from the last contact and delete unless an active enquiry or dispute requires retention. |
+| Scheduling details | Remove when no longer needed after the booking and any open complaint are resolved. Keep only the information needed for financial or legal records. |
+| Tax records | If self-employed, retain required records for at least five years after the 31 January filing deadline for the relevant tax year. Longer periods can apply. |
+| Privacy complaints | Retain a minimal record of receipt, investigation and outcome while needed to demonstrate handling and resolve disputes. Set a review date. |
+| Visit alerts | Avoid retaining Telegram alerts after their purpose ends. Review whether the alerts are necessary and set a short deletion interval before enabling them. |
+
+Sources: https://www.gov.uk/self-employed-records/how-long-to-keep-your-records and https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/data-protection-principles/a-guide-to-the-data-protection-principles/storage-limitation/
+
+## Booking confirmation template
+
+Send only after confirming the details with the customer. Fill in the legal trader name, business address, email, service, date, duration, location, total price including travel, payment deadline and cancellation terms. Attach the applicable cancellation information and model form. Keep a copy of the accepted agreement.
+
+If the customer asks for service within a statutory cancellation period, record their express request on a durable medium. Explain any proportionate charge and obtain the required acknowledgement about loss of the right once the service is fully performed.
+
+## Safeguarding preparation
+
+Before accepting child bookings, agree who can attend, where lessons take place, handover and emergency arrangements, and how parents raise concerns. Check the appropriate DBS eligibility and record only verified claims. Avoid unnecessary direct messaging with children. If a child is in immediate danger call 999. For other concerns use the local authority reporting route and record the facts securely. Review the procedure with the parent at booking.
