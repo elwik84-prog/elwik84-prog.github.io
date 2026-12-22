@@ -17,6 +17,15 @@ const page = c.pages[slug];
     <div class="space-y-8">
       {page.sections.map(([heading, body]) => <section><h2 class="text-2xl font-semibold">{heading}</h2><p class="mt-2 leading-relaxed text-ink/80">{body}</p></section>)}
     </div>
+    {slug === 'booking' && (
+      <section class="card mt-8">
+        <h2 class="text-2xl font-semibold">{lang === 'en' ? 'Optional cancellation wording' : 'Przykładowe odstąpienie'}</h2>
+        <p class="mt-2">{lang === 'en' ? 'You may use this wording in a message. You do not have to use a form.' : 'Możesz użyć tej treści w wiadomości. Użycie formularza nie jest obowiązkowe.'}</p>
+        <p class="mt-3 whitespace-pre-line">{lang === 'en'
+          ? 'To Elwira Kitala\nI give notice that I cancel my contract for the following service: [service]\nAgreed on: [date]\nName: [name]\nAddress: [address]\nDate: [date]'
+          : 'Do Elwiry Kitali\nZawiadamiam o odstąpieniu od umowy dotyczącej usługi [usługa]\nData zawarcia: [data]\nImię i nazwisko: [dane]\nAdres: [adres]\nData: [data]'}</p>
+      </section>
+    )}
     {slug === 'cookies' && (
       <section class="card mt-8" data-consent-settings data-on={c.on} data-off={c.off} data-unknown={c.unknown} data-saved={c.saved}>
         <h2 class="text-2xl font-semibold">{c.settings}</h2>
