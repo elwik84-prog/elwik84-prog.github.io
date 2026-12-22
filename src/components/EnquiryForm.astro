@@ -59,7 +59,9 @@ const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
       try {
         const email = fetch(form.action, { method: 'POST', headers: { Accept: 'application/json' }, body: data, signal: AbortSignal.timeout(15000) })
           .then(async (res) => { if (!res.ok || !(await res.json()).success) throw new Error('not sent'); });
-        const notify = form.dataset.notify
+        // Keep data protection complaints out of the Telegram relay.
+        const privacyComplaint = form.querySelector<HTMLInputElement>('[data-privacy-complaint]')?.checked;
+        const notify = form.dataset.notify && !privacyComplaint
           ? fetch(form.dataset.notify, {
               method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000),
               body: JSON.stringify({ name: data.get('name'), email: data.get('email'), topic: data.get('topic'), message: data.get('message'), botcheck: data.get('botcheck') }),
