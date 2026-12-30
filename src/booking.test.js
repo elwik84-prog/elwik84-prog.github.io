@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { lessonEstimate } from './booking.js';
+
+test('estimates visits and lesson costs for both rates', () => {
+  assert.deepEqual(lessonEstimate('individual', 1, 4), { visits: 4, total: 160 });
+  assert.deepEqual(lessonEstimate('siblings', 2, 6), { visits: 12, total: 600 });
+});
+
+test('rejects unsupported rates and quantities', () => {
+  for (const args of [['unknown', 1, 1], ['toString', 1, 1], ['individual', 0, 1],
+    ['individual', 5, 1], ['siblings', 1, 13], ['siblings', 1, 1.5]]) {
+    assert.equal(lessonEstimate(...args), null);
+  }
+});

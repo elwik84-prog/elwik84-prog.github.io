@@ -1,7 +1,8 @@
 ---
 import { t, link } from '../content.js';
 import { legal } from '../legal.js';
-const { lang = 'en', showStatus = true } = Astro.props;
+import { weeklyAvailability, weekdays } from '../booking.js';
+const { lang = 'en', showStatus = true, booking = null } = Astro.props;
 const f = t[lang].form;
 // Free Web3Forms access key, passed to the publish build only. Without it the form stays disabled.
 const key = import.meta.env.PUBLIC_FORM_KEY;
@@ -10,27 +11,87 @@ const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
 ---
 {!key && showStatus && <p role="status" class="mb-4 rounded-md border-l-2 border-gold bg-neutral-50 px-4 py-3 text-sm leading-relaxed text-ink/70">{f.off}</p>}
 <form id="enquiry" class="card text-left !p-5 sm:!p-7" method="post" action={key ? 'https://api.web3forms.com/submit' : undefined}
-  data-notify={notifyUrl || undefined} data-sending={f.sending} data-failed={f.failed} data-required={f.required} data-bad-email={f.badEmail}>
-  <fieldset disabled={!key} class="space-y-4">
+  data-booking={booking ? JSON.stringify(booking) : undefined} data-notify={notifyUrl || undefined} data-sending={f.sending} data-failed={f.failed} data-required={f.required} data-bad-email={f.badEmail}>
+  <fieldset disabled={!key && !booking} class="space-y-4">
     {key && <input type="hidden" name="access_key" value={key} />}
     <input type="checkbox" name="botcheck" class="hidden" tabindex="-1" autocomplete="off" />
-    <fieldset>
+    {booking ? <input type="hidden" name="topic" value={f.topics[0]} /> : <fieldset>
       <legend class="text-sm font-semibold">{f.topic}</legend>
       <div class="mt-2 flex flex-wrap gap-2">
         {f.topics.map((o, i) => <label class="choice"><input type="radio" name="topic" value={o} data-privacy-complaint={i === 3 ? "true" : undefined} checked={i === 0} class="sr-only" />{o}</label>)}
       </div>
-    </fieldset>
+    </fieldset>}
+    {booking && <div class="space-y-4">
+      <label class="block text-sm font-semibold">{booking.type}
+        <select name="visitType" class="field">
+          <option value="individual">{booking.individual}</option>
+          <option value="siblings">{booking.siblings}</option>
+        </select>
+      </label>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="block text-sm font-semibold">{booking.frequency}
+          <select name="frequency" class="field">{[1, 2, 3, 4].map(n => <option value={n}>{n}</option>)}</select>
+        </label>
+        <label class="block text-sm font-semibold">{booking.weeks}
+          <select name="weeks" class="field">{Array.from({ length: 12 }, (_, i) => i + 1).map(n => <option value={n}>{n}</option>)}</select>
+        </label>
+      </div>
+      <div class="rounded-md bg-neutral-50 p-4" aria-live="polite">
+        <p class="font-semibold"><span>{booking.estimate}</span> · <output id="booking-total">£40</output></p>
+        <p class="mt-1 text-sm text-ink/70"><output id="booking-visits">1</output> {booking.visits}. {booking.extra}</p>
+      </div>
+      <label class="block text-sm font-semibold">{booking.start}
+        <input class="field" type="date" name="start" required /><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span>
+      </label>
+      {weeklyAvailability.length ? <fieldset id="weekly-slots" data-error={booking.slotError}>
+        <legend class="text-sm font-semibold">{booking.slots}</legend>
+        <div class="mt-2 grid gap-2 sm:grid-cols-2">
+          {weeklyAvailability.map(({ day, time }) => <label class="choice gap-2">
+            <input type="checkbox" name="slots" value={`${weekdays[lang][day - 1]} ${time}`} />
+            {weekdays[lang][day - 1]} {time}
+          </label>)}
+        </div>
+        <p class="mt-2 text-sm text-accent" id="slot-error" role="alert"></p>
+      </fieldset> : <label class="block text-sm font-semibold">{booking.times}
+        <input class="field" name="times" maxlength="300" placeholder={booking.timesHint} required /><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span>
+      </label>}
+      <label class="block text-sm font-semibold">{booking.area}
+        <input class="field" name="area" maxlength="100" autocomplete="postal-code" required /><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span>
+      </label>
+    </div>}
     <label class="block text-sm font-semibold">{f.name}<input class="field !py-2.5" name="name" autocomplete="name" required /><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span></label>
     <label class="block text-sm font-semibold">{f.email}<input class="field !py-2.5" type="email" name="email" autocomplete="email" required /><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span></label>
-    <label class="block text-sm font-semibold">{f.message}<textarea class="field !py-2.5" name="message" rows="4" required></textarea><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span></label>
-    <button class="btn w-full disabled:!bg-[#51657a] disabled:!text-white disabled:!opacity-100" type="submit">{f.send}</button>
+    {booking ? <label class="block text-sm font-semibold">{booking.notes}<textarea class="field !py-2.5" name="notes" rows="3" maxlength="1000"></textarea></label>
+      : <label class="block text-sm font-semibold">{f.message}<textarea class="field !py-2.5" name="message" rows="4" required></textarea><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span></label>}
+    <button class="btn w-full disabled:!bg-[#51657a] disabled:!text-white disabled:!opacity-100" type="submit" disabled={!key || Boolean(booking)}>{booking ? booking.send : f.send}</button>
   </fieldset>
   <p id="form-failed" role="alert" class="mt-4 hidden font-semibold text-accent"></p>
   <p class="mt-4 text-xs text-ink/60"><a class="underline underline-offset-4" href={link(lang, 'legal/privacy')}>{legal[lang].pages.privacy.title}</a></p>
 </form>
 <p id="form-sent" role="status" tabindex="-1" class="card hidden text-center text-lg font-semibold">{f.sent}</p>
 <script>
+  import { lessonEstimate } from '../booking.js';
   const form = document.getElementById('enquiry') as HTMLFormElement | null;
+  if (form?.dataset.booking) {
+    const select = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+    const update = () => {
+      const estimate = lessonEstimate(select('visitType').value, Number(select('frequency').value), Number(select('weeks').value));
+      if (estimate) {
+        document.getElementById('booking-total')!.textContent = `£${estimate.total}`;
+        document.getElementById('booking-visits')!.textContent = String(estimate.visits);
+      }
+    };
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+    const part = (type: string) => today.find(p => p.type === type)!.value;
+    select('start').min = `${part('year')}-${part('month')}-${part('day')}`;
+    form.addEventListener('change', () => {
+      update();
+      const error = document.getElementById('slot-error');
+      if (error) error.textContent = '';
+    });
+    update();
+    if (form.getAttribute('action')) form.querySelector('button')!.disabled = false;
+  }
   if (form && new URLSearchParams(location.search).get('topic') === 'privacy') {
     const complaint = form.querySelector<HTMLInputElement>('[data-privacy-complaint]');
     if (complaint) complaint.checked = true;
@@ -39,7 +100,7 @@ const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
     form.noValidate = true;
     const fields = [...form.querySelectorAll<HTMLInputElement>('[required]')];
     const check = (el: HTMLInputElement) => {
-      const bad = !el.value.trim() ? form.dataset.required : !el.validity.valid ? form.dataset.badEmail : '';
+      const bad = !el.value.trim() ? form.dataset.required : !el.validity.valid ? (el.type === 'email' ? form.dataset.badEmail : form.dataset.required) : '';
       el.nextElementSibling!.textContent = bad || '';
       el.setAttribute('aria-invalid', String(Boolean(bad)));
       return !bad;
@@ -49,11 +110,32 @@ const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
       e.preventDefault();
       const invalid = fields.filter((el) => !check(el));
       if (invalid.length) return invalid[0].focus();
+      const slots = document.getElementById('weekly-slots');
+      if (slots && slots.querySelectorAll('input:checked').length !== Number((form.elements.namedItem('frequency') as HTMLSelectElement).value)) {
+        document.getElementById('slot-error')!.textContent = slots.dataset.error!;
+        slots.querySelector('input')?.focus();
+        return;
+      }
       const button = form.querySelector('button')!;
       const label = button.textContent;
       const failed = document.getElementById('form-failed')!;
       failed.classList.add('hidden');
       const data = new FormData(form);
+      if (form.dataset.booking) {
+        const type = String(data.get('visitType'));
+        const frequency = Number(data.get('frequency'));
+        const weeks = Number(data.get('weeks'));
+        const estimate = lessonEstimate(type, frequency, weeks);
+        if (!estimate) return;
+        const description = type === 'siblings' ? 'Two siblings, 30 minutes each' : 'Individual, 60 minutes';
+        const message = [
+          'Lesson booking request', description, `${frequency} visit(s) per week for ${weeks} week(s)`,
+          `Preferred start: ${data.get('start')}`, `Preferred days and times: ${data.getAll('slots').join(', ') || data.get('times')}`,
+          `Town or postcode: ${data.get('area')}`, `Estimated lesson price: £${estimate.total} plus travel`,
+          `Additional information: ${data.get('notes') || 'None'}`,
+        ].join('\n');
+        data.set('message', message);
+      }
       button.disabled = true;
       button.textContent = form.dataset.sending!;
       try {

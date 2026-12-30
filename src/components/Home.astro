@@ -6,7 +6,7 @@ import Steps from './sections/Steps.astro';
 import AboutTimeline from './sections/AboutTimeline.astro';
 import Faq from './sections/Faq.astro';
 import EnquiryBand from './sections/EnquiryBand.astro';
-import { t, media } from '../content.js';
+import { t, media, link } from '../content.js';
 const { lang = 'en' } = Astro.props;
 const c = t[lang];
 const hasPrices = c.prices.length > 0 || c.availability;
@@ -14,7 +14,7 @@ const hasPrices = c.prices.length > 0 || c.availability;
 <Base lang={lang} footer={false}>
   <PianoHero lang={lang} />
 
-  <ServiceCards c={c} />
+  <ServiceCards c={c} lang={lang} />
   <Steps c={c} />
   <AboutTimeline c={c} lang={lang} />
 
@@ -25,6 +25,7 @@ const hasPrices = c.prices.length > 0 || c.availability;
         <div class="card">
           <ul class="divide-y divide-ink/10">{c.prices.map(([what, price]) => <li class="flex justify-between gap-4 py-3"><span>{what}</span><span class="font-semibold">{price}</span></li>)}</ul>
           {c.availability && <p class="mt-4 text-ink/70">{c.availability}</p>}
+          <a class="btn mt-5" href={link(lang, 'book')}>{c.book}</a>
         </div>
       </div>
     </section>
