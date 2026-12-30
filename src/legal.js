@@ -38,7 +38,7 @@ export const legal = {
         title: 'Booking terms',
         sections: [
           ['Enquiries and agreement', 'Sending an enquiry does not book a lesson or performance. Before a booking is agreed, I will confirm the service, date, duration, location, total price and any travel charge in writing. Please check these details before accepting.'],
-          ['Prices and payment', 'Prices are agreed individually. The site currently describes travel up to 30 miles at 50p per mile. The written quote will specify the travel charge and when and how to pay. Any deposit and its purpose must be agreed in advance.'],
+          ['Prices and payment', 'The proposed rates are £40 for an individual hour and £50 total for two siblings having 30 minutes each in one visit. Travel is quoted separately at 50p per mile up to 30 miles. The written agreement will specify the mileage calculation, total charge, payment date and any deposit before you accept.'],
           ['Lessons and accompaniment', 'The agreed service will be provided with reasonable care and skill. For accompaniment, please agree the repertoire, rehearsal time and exam or performance details in advance. No exam result is guaranteed.'],
           ['Changes and cancellations', 'Tell me as soon as possible if you need to change or cancel. Any proposed charge must be fair, proportionate to actual loss and explained before booking. If I cancel, we can arrange another time or refund payment for the service not provided.'],
           ['Your cancellation rights', 'If a consumer booking is made at a distance or off premises and the law gives you a cancellation right, you generally have 14 days from the day after the contract is made to cancel. Contact me with a clear statement. If you expressly request work during that period, a proportionate charge may apply where the law allows. Your rights may depend on the circumstances. Where a statutory cancellation is valid, refunds will be made within the legal time limit, normally 14 days after notice. If you request an early start, you may lose the right to cancel once the service is fully performed only where the legal conditions are met.'],
@@ -48,9 +48,10 @@ export const legal = {
       safeguarding: {
         title: 'Safeguarding',
         sections: [
-          ['Children and parents', 'A parent or guardian should arrange lessons for a child and remain the main contact for scheduling and concerns. Agree the lesson location, who will be present and the handover arrangements before the first lesson.'],
-          ['Safe lessons', 'Discuss boundaries, communication and any access needs with the parent or guardian. Use appropriate professional communication and agree how a parent can raise concerns. Ask about safeguarding arrangements and any relevant DBS checks before booking.'],
-          ['Concerns', 'Contact me through the enquiry form about a concern. If a child is in immediate danger, call 999. For other child protection concerns, contact the local authority children’s services.']
+          ['Before the first lesson', 'For a child, a parent or guardian must arrange the lessons and agree the location, supervising adult and arrival and collection arrangements in writing. An agreed adult should remain on the premises and be readily available throughout. If the agreed adult is absent, the lesson will be paused until safe arrangements are made.'],
+          ['Professional boundaries', 'Lessons take place in an agreed, visible teaching space. Scheduling and feedback for children go through the parent or guardian. Physical guidance is avoided unless necessary for teaching, explained first and freely agreed to. Anyone can ask to stop. I do not transport pupils or take responsibility for childcare outside the agreed lesson.'],
+          ['Privacy and progress', 'I keep brief factual notes on attendance, lesson duration, learning goals and next steps. Parents or adult pupils can ask about progress and how their information is used. Photos, audio and video require a separate, specific agreement in advance.'],
+          ['Raising a concern', 'A parent, pupil or tutor can pause a lesson if they feel unsafe. Please raise concerns through the contact form. For a child at immediate risk, call 999. In Essex, contact the Children and Families Hub on 0345 603 7627 for child protection concerns. Allegations about an adult working with children can be referred to the Essex LADO on 03330 139 797.'],
         ]
       },
       business: {
@@ -101,7 +102,7 @@ export const legal = {
         title: 'Warunki rezerwacji',
         sections: [
           ['Zapytanie i umowa', 'Wysłanie zapytania nie oznacza rezerwacji. Przed zawarciem umowy potwierdzę pisemnie usługę, datę, czas trwania, miejsce, cenę całkowitą i koszt dojazdu. Sprawdź te informacje przed akceptacją.'],
-          ['Ceny i płatności', 'Ceny ustalam indywidualnie. Dojazd jest opisany jako maksymalnie 30 mil po 50 pensów za milę. Wycena określi koszt i sposób oraz termin płatności. Ewentualną zaliczkę uzgadniamy wcześniej.'],
+          ['Ceny i płatności', 'Proponowana cena to £40 za godzinę indywidualną i £50 łącznie za dwoje rodzeństwa po 30 minut podczas jednej wizyty. Dojazd do 30 mil wyceniam osobno po 50 pensów za milę. Wycena określi koszt i sposób oraz termin płatności. Ewentualną zaliczkę uzgadniamy wcześniej.'],
           ['Wykonanie usługi', 'Usługę wykonam z należytą starannością. Przy akompaniamencie ustalamy repertuar, próby oraz szczegóły egzaminu lub występu. Wynik egzaminu nie jest gwarantowany.'],
           ['Zmiany i odwołania', 'Powiadom mnie jak najwcześniej o zmianie lub odwołaniu. Ewentualna opłata musi być uczciwa, proporcjonalna do rzeczywistej straty i podana przed rezerwacją. Jeśli odwołam usługę, możemy ustalić nowy termin lub zwrot za niewykonaną usługę.'],
           ['Prawo odstąpienia', 'Jeśli przy umowie na odległość lub poza lokalem przysługuje prawo odstąpienia, zwykle wynosi ono 14 dni od dnia następującego po zawarciu umowy. Prześlij jednoznaczne oświadczenie. Przy wyraźnej prośbie o rozpoczęcie usługi w tym okresie może obowiązywać proporcjonalna opłata, jeśli prawo na to pozwala. Przy skutecznym odstąpieniu zwrot nastąpi w ustawowym terminie, zwykle do 14 dni od zawiadomienia. Po pełnym wykonaniu usługi prawo odstąpienia może wygasnąć, jeśli spełniono warunki prawne.'],
@@ -111,9 +112,10 @@ export const legal = {
       safeguarding: {
         title: 'Ochrona dzieci',
         sections: [
-          ['Rodzice i dzieci', 'Rodzic lub opiekun powinien organizować lekcje dziecka i być główną osobą kontaktową. Przed pierwszą lekcją ustal miejsce, obecność innych osób i zasady przekazania dziecka.'],
-          ['Bezpieczne lekcje', 'Omów z opiekunem granice kontaktu, sposób komunikacji i potrzeby dostępności. Zapytaj o zasady ochrony dzieci i odpowiednie kontrole DBS przed rezerwacją.'],
-          ['Obawy', 'W razie obaw skontaktuj się przez formularz. W bezpośrednim zagrożeniu dzwoń pod 999. Inne zgłoszenia dotyczące ochrony dzieci kieruj do lokalnych służb społecznych.']
+          ['Przed pierwszą lekcją', 'W przypadku dziecka rodzic lub opiekun ustala lekcje oraz pisemnie uzgadnia miejsce, obecność osoby dorosłej i zasady przyprowadzenia i odbioru. Uzgodniona osoba dorosła powinna pozostawać na miejscu i być dostępna przez całą lekcję. W razie jej nieobecności lekcja zostaje wstrzymana do czasu zapewnienia bezpiecznych warunków.'],
+          ['Granice zawodowe', 'Lekcje odbywają się w uzgodnionym, widocznym miejscu. Terminy i informacje o postępach dzieci przekazuję rodzicowi lub opiekunowi. Fizyczne wskazówki stosuję tylko gdy są potrzebne, po wyjaśnieniu i dobrowolnej zgodzie. Każdy może poprosić o przerwę. Nie przewożę uczniów ani nie sprawuję opieki poza uzgodnioną lekcją.'],
+          ['Prywatność i postępy', 'Zapisuję krótkie, rzeczowe informacje o obecności, czasie lekcji, celach i kolejnych krokach. Rodzice i dorośli uczniowie mogą zapytać o postępy i wykorzystanie danych. Zdjęcia oraz nagrania wymagają osobnej, konkretnej zgody z wyprzedzeniem.'],
+          ['Zgłaszanie obaw', 'Rodzic, uczeń lub nauczyciel może przerwać lekcję, jeśli czuje się niebezpiecznie. Obawy można zgłosić przez formularz kontaktowy. W bezpośrednim zagrożeniu dziecka dzwoń pod 999. W Essex sprawy ochrony dzieci zgłaszaj pod 0345 603 7627, a zarzuty dotyczące osoby pracującej z dziećmi do LADO pod 03330 139 797.'],
         ]
       },
       business: {

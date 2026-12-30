@@ -11,7 +11,7 @@ const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
 ---
 {!key && showStatus && <p role="status" class="mb-4 rounded-md border-l-2 border-gold bg-neutral-50 px-4 py-3 text-sm leading-relaxed text-ink/70">{f.off}</p>}
 <form id="enquiry" class="card text-left !p-5 sm:!p-7" method="post" action={key ? 'https://api.web3forms.com/submit' : undefined}
-  data-booking={booking ? JSON.stringify(booking) : undefined} data-notify={notifyUrl || undefined} data-sending={f.sending} data-failed={f.failed} data-required={f.required} data-bad-email={f.badEmail}>
+  data-monday-error={booking?.mondayError} data-booking={booking ? JSON.stringify(booking) : undefined} data-notify={notifyUrl || undefined} data-sending={f.sending} data-failed={f.failed} data-required={f.required} data-bad-email={f.badEmail}>
   <fieldset disabled={!key && !booking} class="space-y-4">
     {key && <input type="hidden" name="access_key" value={key} />}
     <input type="checkbox" name="botcheck" class="hidden" tabindex="-1" autocomplete="off" />
@@ -45,10 +45,14 @@ const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
       </label>
       {weeklyAvailability.length ? <fieldset id="weekly-slots" data-error={booking.slotError}>
         <legend class="text-sm font-semibold">{booking.slots}</legend>
-        <div class="mt-2 grid gap-2 sm:grid-cols-2">
-          {weeklyAvailability.map(({ day, time }) => <label class="choice gap-2">
-            <input type="checkbox" name="slots" value={`${weekdays[lang][day - 1]} ${time}`} />
-            {weekdays[lang][day - 1]} {time}
+        <div class="mt-2 space-y-3">
+          {[0, 1, 2, 3].map(i => <label class="block text-sm font-semibold" data-slot-row={i} hidden={i > 0}>
+            {booking.slots} {i + 1}
+            <select name="slots" class="field" required disabled={i > 0}>
+              <option value="">{booking.slotPlaceholder}</option>
+              {weeklyAvailability.map(({ day, time }) => <option value={`${weekdays[lang][day - 1]} ${time}`}>{weekdays[lang][day - 1]} {time}</option>)}
+            </select>
+            <span class="error mt-1 block font-normal text-accent" aria-live="polite"></span>
           </label>)}
         </div>
         <p class="mt-2 text-sm text-accent" id="slot-error" role="alert"></p>
@@ -66,6 +70,11 @@ const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
     <button class="btn w-full disabled:!bg-[#51657a] disabled:!text-white disabled:!opacity-100" type="submit" disabled={!key || Boolean(booking)}>{booking ? booking.send : f.send}</button>
   </fieldset>
   <p id="form-failed" role="alert" class="mt-4 hidden font-semibold text-accent"></p>
+  {booking && <p class="mt-4 text-sm text-ink/70">
+    <a class="underline underline-offset-4" href={link(lang, 'legal/booking')}>{legal[lang].pages.booking.title}</a>
+    {' · '}
+    <a class="underline underline-offset-4" href={link(lang, 'legal/safeguarding')}>{legal[lang].pages.safeguarding.title}</a>
+  </p>}
   <p class="mt-4 text-xs text-ink/60"><a class="underline underline-offset-4" href={link(lang, 'legal/privacy')}>{legal[lang].pages.privacy.title}</a></p>
 </form>
 <p id="form-sent" role="status" tabindex="-1" class="card hidden text-center text-lg font-semibold">{f.sent}</p>
@@ -86,6 +95,13 @@ const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
     select('start').min = `${part('year')}-${part('month')}-${part('day')}`;
     form.addEventListener('change', () => {
       update();
+      const frequency = Number(select('frequency').value);
+      form.querySelectorAll<HTMLElement>('[data-slot-row]').forEach((row, index) => {
+        row.hidden = index >= frequency;
+        const control = row.querySelector('select')!;
+        control.disabled = row.hidden;
+        if (row.hidden) control.value = '';
+      });
       const error = document.getElementById('slot-error');
       if (error) error.textContent = '';
     });
@@ -100,7 +116,8 @@ const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
     form.noValidate = true;
     const fields = [...form.querySelectorAll<HTMLInputElement>('[required]')];
     const check = (el: HTMLInputElement) => {
-      const bad = !el.value.trim() ? form.dataset.required : !el.validity.valid ? (el.type === 'email' ? form.dataset.badEmail : form.dataset.required) : '';
+      const wrongDay = el.name === 'start' && el.value && new Date(el.value + 'T12:00:00Z').getUTCDay() !== 1;
+      const bad = wrongDay ? form.dataset.mondayError : !el.value.trim() ? form.dataset.required : !el.validity.valid ? (el.type === 'email' ? form.dataset.badEmail : form.dataset.required) : '';
       el.nextElementSibling!.textContent = bad || '';
       el.setAttribute('aria-invalid', String(Boolean(bad)));
       return !bad;
@@ -108,13 +125,16 @@ const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
     fields.forEach((el) => el.addEventListener('input', () => el.getAttribute('aria-invalid') === 'true' && check(el)));
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const invalid = fields.filter((el) => !check(el));
+      const invalid = fields.filter((el) => !el.disabled && !check(el));
       if (invalid.length) return invalid[0].focus();
       const slots = document.getElementById('weekly-slots');
-      if (slots && slots.querySelectorAll('input:checked').length !== Number((form.elements.namedItem('frequency') as HTMLSelectElement).value)) {
-        document.getElementById('slot-error')!.textContent = slots.dataset.error!;
-        slots.querySelector('input')?.focus();
-        return;
+      if (slots) {
+        const chosen = [...slots.querySelectorAll<HTMLSelectElement>('select:not(:disabled)')];
+        if (new Set(chosen.map(slot => slot.value)).size !== chosen.length) {
+          document.getElementById('slot-error')!.textContent = slots.dataset.error!;
+          chosen[0]?.focus();
+          return;
+        }
       }
       const button = form.querySelector('button')!;
       const label = button.textContent;
