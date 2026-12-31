@@ -1,0 +1,30 @@
+// Prices are in pence. Travel is calculated separately for each visit.
+export const pricing = Object.freeze({
+  version: 'time-volume-v2',
+  individualHourly: 4000,
+  siblingHourlyPerPupil: 3500,
+  durations: [30, 45, 60],
+  tiers: [{ visits: 8, percent: 10 }, { visits: 4, percent: 5 }],
+});
+
+export function quoteLessons({ kind, minutes, visits, version = pricing.version }) {
+  if (!['individual', 'siblings'].includes(kind) || !Number.isInteger(visits) || visits < 1 || visits > 48) return null;
+  const pupils = kind === 'siblings' ? 2 : 1;
+  if (version === 'legacy') {
+    const basePerVisit = kind === 'siblings' ? 5000 : 4000;
+    return { version, minutesPerPupil: kind === 'siblings' ? 30 : 60, duration: 60, pupils,
+      standardPerVisit: basePerVisit, siblingSavingPerVisit: 0, basePerVisit, percent: 0,
+      recurringSavingPerVisit: 0, perVisit: basePerVisit, total: basePerVisit * visits, visits };
+  }
+  if (version !== pricing.version || !pricing.durations.includes(minutes)) return null;
+  const standardPerVisit = pricing.individualHourly * minutes / 60 * pupils;
+  const basePerVisit = (kind === 'siblings' ? pricing.siblingHourlyPerPupil : pricing.individualHourly) * minutes / 60 * pupils;
+  const percent = pricing.tiers.find(t => visits >= t.visits)?.percent || 0;
+  const perVisit = Math.round(basePerVisit * (100 - percent) / 100);
+  return { version, minutesPerPupil: minutes, duration: minutes * pupils, pupils, standardPerVisit,
+    siblingSavingPerVisit: standardPerVisit - basePerVisit, basePerVisit, percent,
+    recurringSavingPerVisit: basePerVisit - perVisit, perVisit, total: perVisit * visits, visits };
+}
+export const money = pence => '£' + (pence / 100).toFixed(2);
+export const formatHour = hour => String(Math.floor(hour)).padStart(2, '0') + ':' +
+  String(Math.round((hour % 1) * 60)).padStart(2, '0');

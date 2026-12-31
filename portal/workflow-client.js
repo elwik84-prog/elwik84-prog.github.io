@@ -1,3 +1,4 @@
+import { pricing, quoteLessons, money, formatHour } from './pricing.mjs';
 const app = document.getElementById('app');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
 const page = document.body.dataset.page;
@@ -8,7 +9,7 @@ const words = {
     home:'Lesson portal', book:'Request lessons', owner:'Owner workspace', sample:'Try a sample signature',
     intro:'Choose a weekly pattern. Elwira will confirm the dates and travel before sending an agreement.',
     contact:'Parent or guardian name', email:'Contact email', area:'Town or postcode', kind:'Visit type',
-    individual:'Individual · 60 minutes · £40', siblings:'Two siblings · 30 minutes each · £50 total',
+    individual:'Individual', siblings:'Two siblings', length:'Minutes per pupil', count:'Number of visits', base:'Base lesson price per visit', siblingSaving:'Sibling saving per visit', recurring:'Recurring saving per visit', perVisit:'Lesson price per visit',
     pupil:'Pupil first name', start:'First week beginning (Monday)', weeks:'Number of weeks', frequency:'Visits per week',
     slot:'Weekly time', choose:'Choose a time', estimate:'Estimated lesson total', visits:'visits',
     travel:'Travel is extra at 50p per mile per visit, up to 30 miles. Elwira confirms the billable distance.',
@@ -41,7 +42,7 @@ const words = {
     home:'Portal lekcji', book:'Zapytaj o lekcje', owner:'Panel nauczyciela', sample:'Wypróbuj podpis',
     intro:'Wybierz cotygodniowe terminy. Elwira potwierdzi daty i dojazd przed wysłaniem umowy.',
     contact:'Imię i nazwisko rodzica lub opiekuna', email:'Adres e-mail', area:'Miejscowość lub kod pocztowy',
-    kind:'Rodzaj wizyty', individual:'Indywidualna · 60 minut · £40', siblings:'Dwoje rodzeństwa · po 30 minut · £50 łącznie',
+    kind:'Rodzaj wizyty', individual:'Indywidualna', siblings:'Dwoje rodzeństwa', length:'Minuty na ucznia', count:'Liczba wizyt', base:'Cena podstawowa za wizytę', siblingSaving:'Rabat dla rodzeństwa za wizytę', recurring:'Rabat za cykl za wizytę', perVisit:'Cena lekcji za wizytę',
     pupil:'Imię ucznia', start:'Pierwszy tydzień od poniedziałku', weeks:'Liczba tygodni', frequency:'Wizyty w tygodniu',
     slot:'Termin tygodniowy', choose:'Wybierz termin', estimate:'Szacowana cena lekcji', visits:'wizyt',
     travel:'Dojazd dodatkowo 50 pensów za milę na wizytę, do 30 mil. Elwira potwierdzi odległość.',
@@ -104,7 +105,7 @@ const ukDate = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-
 const nextMonday = () => { const d = new Date(ukDate()+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+((8-d.getUTCDay())%7 || 7)); return iso(d); };
 const weekStart = () => { const d = new Date(ukDate()+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7); return iso(d); };
 const dayNames = lang === 'pl' ? ['Poniedziałek','Wtorek','Środa','Czwartek','Piątek'] : ['Monday','Tuesday','Wednesday','Thursday','Friday'];
-const slotLabel = s => dayNames[s.day] + ' ' + String(s.hour).padStart(2,'0') + ':00';
+const slotLabel = s => dayNames[s.day] + ' ' + formatHour(s.hour);
 const home = () => {
   start(w.home);
   app.innerHTML += '<section><h2>' + w.book + '</h2><p>' + w.intro + '</p><a class="button" href="' + url('book') + '">' + w.book +
@@ -114,17 +115,24 @@ async function booking() {
   start(w.title);
   app.innerHTML += '<p>' + w.intro + '</p><form id="booking">' +
     select(w.kind,'kind',[['individual',w.individual],['siblings',w.siblings]]) +
+    select(w.length,'minutes',pricing.durations.map(n=>[n,n])) +
     field(w.contact,'customer') + field(w.email,'email','','email') + field(w.area,'area') +
     '<div id="pupils"></div><div class="grid">' + field(w.start,'start',nextMonday(),'date') +
-    select(w.weeks,'weeks',Array.from({length:12},(_,i)=>[i+1,i+1])) +
+    '<label>'+w.weeks+' · <output id="weeks-value">4</output><input name="weeks" type="range" min="1" max="12" step="1" value="4"></label>' +
     select(w.frequency,'frequency',[1,2,3,4].map(n=>[n,n])) + '</div><div id="slots"></div>' +
-    '<section aria-live="polite"><strong id="estimate"></strong><p>' + w.travel + '</p></section>' +
+    '<section aria-live="polite"><strong id="estimate"></strong><dl id="breakdown"></dl><p>' + w.travel + '</p></section>' +
     checked('consent',w.consent) + '<button type="submit">' + w.submit + '</button></form>';
   const form = document.getElementById('booking');
   let available = [], serial = 0;
   const updateEstimate = () => {
     const n = Number(form.elements.weeks.value)*Number(form.elements.frequency.value);
-    document.getElementById('estimate').textContent = w.estimate + ' · £' + n*(form.elements.kind.value === 'siblings' ? 50 : 40) + ' · ' + n + ' ' + w.visits;
+    const q=quoteLessons({kind:form.elements.kind.value,minutes:Number(form.elements.minutes.value),visits:n});
+    document.getElementById('weeks-value').value=form.elements.weeks.value;
+    document.getElementById('estimate').textContent=w.estimate+' · '+money(q.total)+' · '+n+' '+w.visits;
+    document.getElementById('breakdown').innerHTML=[
+      [w.base,money(q.standardPerVisit)], [w.siblingSaving,'−'+money(q.siblingSavingPerVisit)],
+      [w.recurring+' ('+q.percent+'%)','−'+money(q.recurringSavingPerVisit)], [w.perVisit,money(q.perVisit)]
+    ].map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('');
   };
   const pupils = () => {
     const n = form.elements.kind.value === 'siblings' ? 2 : 1;
@@ -138,11 +146,13 @@ async function booking() {
   const load = async () => {
     const current=++serial;
     available=[]; slots();
-    try { const r=await api('availability',{start:form.elements.start.value,weeks:Number(form.elements.weeks.value)}); if (current === serial) { available=r.available; slots(); } }
+    try { const r=await api('availability',{start:form.elements.start.value,weeks:Number(form.elements.weeks.value),kind:form.elements.kind.value,minutes:Number(form.elements.minutes.value)}); if (current === serial) { available=r.available; slots(); } }
     catch(e) { if (current === serial) error(e); }
   };
-  form.elements.kind.onchange=()=>{ pupils(); updateEstimate(); };
-  form.elements.weeks.onchange=()=>{updateEstimate();load();};
+  form.elements.kind.onchange=()=>{ pupils(); updateEstimate(); load(); };
+  form.elements.minutes.onchange=()=>{updateEstimate();load();};
+  form.elements.weeks.oninput=updateEstimate;
+  form.elements.weeks.onchange=load;
   form.elements.frequency.onchange=()=>{slots(); updateEstimate();};
   form.elements.start.onchange=load;
   const sample=new URLSearchParams(location.search).get('sample');
@@ -165,13 +175,14 @@ async function booking() {
     if (new Set(selected.map(s=>s.day+':'+s.hour)).size !== selected.length) throw new Error(w.invalid);
     const result=await api('request',{customer:data.customer,email:data.email,area:data.area,kind:data.kind,
       pupils:Array.from({length:n},(_,i)=>data['pupil'+i]),start:data.start,weeks:Number(data.weeks),
-      slots:selected,language:lang,consent:f.elements.consent.checked});
+      slots:selected,minutes:Number(data.minutes),language:lang,consent:f.elements.consent.checked});
     start(w.sent); app.innerHTML += '<section><p>' + w.pending + '</p><p class="muted">' + esc(result.id) + '</p><a href="' + url('') + '">' + w.back + '</a></section>';
   });
 }
 const agreementRows = s => [[w.tutor,s.tutor],[w.businessAddress,s.businessAddress],[w.businessEmail,s.businessEmail],
   [w.customer,s.customer],...(s.pupils?.length ? [[w.pupil,s.pupils.join(', ')]] : []),[w.location,s.location],[w.first,s.firstDate],[w.schedule,s.schedule],
-  [w.kind,s.kind==='siblings'?w.siblings:w.individual],[w.fee,'£'+s.fee],[w.travelFee,'£'+s.travel],[w.total,'£'+s.total],
+  [w.kind,s.kind==='siblings'?w.siblings:w.individual],...(s.minutesPerPupil?[[w.length,s.minutesPerPupil]]:[]),
+  ...(s.pricing?[[w.recurring,s.pricing.percent+'%']]:[]),[w.fee,'£'+s.fee],[w.travelFee,'£'+s.travel],[w.total,'£'+s.total],
   [w.payment,s.payment],[w.cancellation,s.cancellation],[w.supervision,s.supervision]];
 const download = record => {
   const s=record.snapshot, content=[w.agreement,...agreementRows(s).map(([k,v])=>k+': '+v),...s.terms,
@@ -219,7 +230,7 @@ function login() {
   if (messages[reason]) app.innerHTML+='<p role="alert" class="error">'+esc(messages[reason])+'</p>';
   app.innerHTML+='<section><a class="button" href="/auth/google">'+(lang==='pl'?'Zaloguj się przez Google':'Sign in with Google')+'</a></section>';
 }
-const scheduleText = b => b.visits.map(s=>s.date+' '+String(s.hour).padStart(2,'0')+':00').join(', ');
+const scheduleText = b => b.visits.map(s=>s.date+' '+formatHour(s.hour)).join(', ');
 async function owner() {
   let data, identity;
   try { identity=await api('whoami'); data=await api('booking-list'); } catch(e) { if(e.status===401) return login(); throw e; }
@@ -248,7 +259,7 @@ async function owner() {
   for (const b of data.bookings) {
     const card=document.createElement('article');
     card.innerHTML='<h3>'+esc(b.customer)+'</h3><p>'+esc(b.email)+' · '+esc(b.area)+'</p><p>'+esc(b.pupils.join(', '))+
-      ' · '+esc(b.kind==='siblings'?w.siblings:w.individual)+'</p><p class="muted">'+esc(scheduleText(b))+
+      ' · '+esc(b.kind==='siblings'?w.siblings:w.individual)+' · '+b.duration_per_pupil+' min</p><p class="muted">'+esc(scheduleText(b))+
       '</p><p>'+w.status+' · '+esc(({requested:lang==='pl'?'Oczekuje':'Requested',confirmed:lang==='pl'?'Potwierdzona':'Confirmed',declined:lang==='pl'?'Odrzucona':'Declined',cancelled:lang==='pl'?'Anulowana':'Cancelled'})[b.status]||b.status)+(b.signed_at?' · '+w.signed:'')+'</p>';
     requests.append(card);
     if (b.status==='requested') {
@@ -285,13 +296,13 @@ async function owner() {
   if (!choices.length) section.innerHTML+='<p>'+w.none+'</p>';
   else {
     const f=document.createElement('form');
-    f.innerHTML=select(w.select,'choice',[['',w.choose],...choices.map(({b,v},i)=>[i,b.customer+' · '+v.date+' '+v.hour+':00'])])+
+    f.innerHTML=select(w.select,'choice',[['',w.choose],...choices.map(({b,v},i)=>[i,b.customer+' · '+v.date+' '+formatHour(v.hour)])])+
       '<div id="pupil-fields"></div><button type="submit">'+w.save+'</button>';
     section.append(f);
     f.elements.choice.onchange=()=>{
       const c=choices[Number(f.elements.choice.value)];
       document.getElementById('pupil-fields').innerHTML=f.elements.choice.value===''?'':c.b.pupils.map((p,i)=>
-        '<fieldset><legend>'+esc(p)+'</legend>'+field(w.minutes,'minutes'+i,c.b.kind==='siblings'?'30':'60','number','min="0" max="60"')+
+        '<fieldset><legend>'+esc(p)+'</legend>'+field(w.minutes,'minutes'+i,String(c.b.duration_per_pupil),'number','min="0" max="'+c.b.duration_per_pupil+'"')+
         '<label>'+w.progress+'<textarea name="progress'+i+'" maxlength="1000"></textarea></label></fieldset>').join('');
     };
     f.onsubmit=async e=>{e.preventDefault();try {
@@ -304,7 +315,7 @@ async function owner() {
   if(!data.visits.length) hist.textContent=w.none;
   for(const v of data.visits) {
     const b=data.bookings.find(b=>b.id===v.booking_id), row=document.createElement('article');
-    row.textContent=v.visit_date+' '+v.hour+':00 · '+(b?.customer||'')+' · '+v.minutes+' min · '+
+    row.textContent=v.visit_date+' '+formatHour(v.hour)+' · '+(b?.customer||'')+' · '+v.minutes+' min · '+
       v.pupils.map(p=>(b?.pupils[p.pupil_index]||'')+': '+p.minutes+' min '+p.progress).join(' | ');
     hist.append(row);
   }

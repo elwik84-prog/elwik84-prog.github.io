@@ -13,7 +13,7 @@ const hash = value => createHash('sha256').update(value).digest('hex');
 const token = () => randomBytes(32).toString('hex');
 const clean = (value, max = 200) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const validEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png',
   '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.txt': 'text/plain; charset=utf-8',
   '.ico': 'image/x-icon', '.webm': 'video/webm' };
@@ -56,13 +56,13 @@ export async function createPortal({ databasePath, googleConfig, googleClient, o
       customer: clean(input.customer), email: clean(input.email), guardian: input.guardian === true,
       tutor: clean(input.tutor), businessAddress: clean(input.businessAddress, 500),
       businessEmail: clean(input.businessEmail), location: clean(input.location, 500),
-      firstDate: clean(input.firstDate, 10), schedule: clean(input.schedule, 500),
+      firstDate: clean(input.firstDate, 10), schedule: clean(input.schedule, 5000),
       duration: Number(input.duration), fee: Number(input.fee), travel: Number(input.travel),
       total: Number(input.total), payment: clean(input.payment, 500), cancellation: clean(input.cancellation, 500),
       supervision: clean(input.supervision, 500),
       language: input.language === 'pl' ? 'pl' : 'en', kind: input.kind || 'individual',
       pupils: Array.isArray(input.pupils) ? input.pupils : [], dates: Array.isArray(input.dates) ? input.dates : [],
-      billableMiles: input.billableMiles ?? null,
+      billableMiles: input.billableMiles ?? null, pricing: input.pricing || null, minutesPerPupil: input.minutesPerPupil || null,
       terms: input.language === 'pl' ? [
         'Lekcje będą prowadzone z należytą starannością. Zmiany terminów, miejsca i ceny wymagają pisemnej zgody.',
         'Rodzic lub opiekun organizuje lekcje dziecka. Uzgodniona osoba dorosła pozostaje na miejscu i jest dostępna. Lekcja odbywa się w widocznym miejscu. Kontakt odbywa się przez opiekuna. W razie zagrożenia lekcję należy przerwać.',
@@ -209,7 +209,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, o
         const name = route.endsWith('/sign') ? 'sign' : route.endsWith('/owner') ? 'owner' : route.endsWith('/book') ? 'book' : route.endsWith('/legacy') ? 'legacy' : 'home';
         return send(res, 200, page(name), 'text/html; charset=utf-8');
       }
-      if (['/portal/client.js', '/portal/workflow-client.js', '/portal/styles.css'].includes(route)) {
+      if (['/portal/client.js', '/portal/workflow-client.js', '/portal/pricing.mjs', '/portal/styles.css'].includes(route)) {
         return send(res, 200, await readFile(path.join(here, path.basename(route))), types[path.extname(route)]);
       }
       if (staticRoot && !route.startsWith('/portal/')) {

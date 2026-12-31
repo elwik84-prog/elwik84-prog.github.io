@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { pricing, quoteLessons, formatHour } from './pricing.mjs';
 
 const id = () => randomBytes(24).toString('hex');
 const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
@@ -8,11 +9,10 @@ const validDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') &&
   Number.isFinite(Date.parse(s + 'T00:00:00Z')) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
 const plusDays = (date, n) => new Date(Date.parse(date + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 const ukParts = (date = new Date()) => Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23'
+  timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
 }).formatToParts(date).map(p => [p.type, p.value]));
-const ukNow = clock => { const p = ukParts(clock()); return { date: p.year + '-' + p.month + '-' + p.day, hour: Number(p.hour) }; };
+const ukNow = clock => { const p = ukParts(clock()); return { date: p.year + '-' + p.month + '-' + p.day, hour: Number(p.hour) + Number(p.minute || 0) / 60 }; };
 const monday = date => new Date(date + 'T00:00:00Z').getUTCDay() === 1;
-const rates = { individual: 4000, siblings: 5000 };
 export function initBookings(db, makeAgreement, clock = () => new Date()) {
   const now = () => ukNow(clock);
   db.exec(`
@@ -35,16 +35,38 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
       minutes INTEGER NOT NULL, progress TEXT NOT NULL, PRIMARY KEY(visit_id, pupil_index)
     );
   `);
+  const columns = db.prepare('PRAGMA table_info(booking_requests)').all().map(c => c.name);
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if (!columns.includes('duration_per_pupil')) {
+      db.exec("ALTER TABLE booking_requests ADD COLUMN duration_per_pupil INTEGER NOT NULL DEFAULT 60");
+      db.exec("UPDATE booking_requests SET duration_per_pupil=30 WHERE kind='siblings'");
+    }
+    if (!columns.includes('pricing_version'))
+      db.exec("ALTER TABLE booking_requests ADD COLUMN pricing_version TEXT NOT NULL DEFAULT 'legacy'");
+    db.exec('CREATE TABLE IF NOT EXISTS portal_migrations (name TEXT PRIMARY KEY)');
+    if (!db.prepare("SELECT 1 FROM portal_migrations WHERE name='quarter-hour-reservations'").get()) {
+      for (const offset of [0.25, 0.5, 0.75])
+        db.prepare('INSERT OR IGNORE INTO reserved_slots SELECT visit_date,hour+?,booking_id FROM reserved_slots WHERE hour=CAST(hour AS INTEGER)').run(offset);
+      db.prepare('INSERT INTO portal_migrations VALUES (?)').run('quarter-hour-reservations');
+    }
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
   const request = key => db.prepare('SELECT * FROM booking_requests WHERE id=?').get(text(key, 64));
   const decode = r => ({ ...r, pupils: JSON.parse(r.pupils), slots: JSON.parse(r.slots) });
-  const slotsFor = (start, weeks, slots) => {
+  const slotsFor = (start, weeks, slots, duration = 60) => {
     if (!validDate(start) || !monday(start) || !Number.isInteger(weeks) || weeks < 1 || weeks > 12 ||
       !Array.isArray(slots) || slots.length < 1 || slots.length > 4) fail('Invalid schedule');
     const seen = new Set();
     for (const s of slots) {
       if (!s || !Number.isInteger(s.day) || s.day < 0 || s.day > 4 ||
-        !Number.isInteger(s.hour) || s.hour < 9 || s.hour > 16 || seen.has(s.day + ':' + s.hour)) fail('Invalid weekly slots');
-      seen.add(s.day + ':' + s.hour);
+        typeof s.hour !== 'number' || !Number.isInteger(s.hour * 4) || s.hour < 9 ||
+        s.hour + duration / 60 > 17) fail('Invalid weekly slots');
+      for (let q = 0; q < duration / 15; q++) {
+        const key = s.day + ':' + (s.hour + q / 4);
+        if (seen.has(key)) fail('Overlapping weekly slots');
+        seen.add(key);
+      }
     }
     const result = [];
     for (let w = 0; w < weeks; w++) for (const s of slots)
@@ -52,7 +74,15 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
     return result.sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);
   };
   const future = s => { const n = now(); return s.date > n.date || (s.date === n.date && s.hour > n.hour); };
-  const occupied = s => Boolean(db.prepare('SELECT 1 FROM reserved_slots WHERE visit_date=? AND hour=?').get(s.date, s.hour));
+  const quarters = (s, duration) => Array.from({length:duration / 15}, (_, q) => ({ date:s.date, hour:s.hour + q / 4 }));
+  const occupied = (s, duration) => quarters(s, duration).some(q =>
+    Boolean(db.prepare('SELECT 1 FROM reserved_slots WHERE visit_date=? AND hour=?').get(q.date, q.hour)));
+  const visitDuration = (kind, minutes) => {
+    const quote = quoteLessons({kind, minutes, visits:1});
+    if (!quote) fail('Choose a lesson length and type');
+    return quote.duration;
+  };
+  const durationFor = r => Number(r.duration_per_pupil) * (r.kind === 'siblings' ? 2 : 1);
   const transaction = fn => {
     db.exec('BEGIN IMMEDIATE');
     try { const result = fn(); db.exec('COMMIT'); return result; }
@@ -63,10 +93,14 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
       if (!validDate(b.start) || !monday(b.start)) fail('Choose a Monday');
       const weeks = b.weeks == null ? 1 : Number(b.weeks);
       if (!Number.isInteger(weeks) || weeks < 1 || weeks > 12) fail('Invalid number of weeks');
+      const duration = visitDuration(b.kind || 'individual', Number(b.minutes || 60));
       const available = [];
-      for (let day = 0; day < 5; day++) for (let hour = 9; hour <= 16; hour++) {
+      for (let day = 0; day < 5; day++) for (let quarter = 36; quarter < 68; quarter++) {
+        const hour = quarter / 4;
+        if (hour + duration / 60 > 17) continue;
         const s = { date: plusDays(b.start, day), hour };
-        if (Array.from({length: weeks}, (_, w) => ({date: plusDays(s.date, w * 7), hour})).every(v => future(v) && !occupied(v))) available.push({ day, hour });
+        if (Array.from({length: weeks}, (_, w) => ({date: plusDays(s.date, w * 7), hour}))
+          .every(v => future(v) && !occupied(v, duration))) available.push({ day, hour });
       }
       return { available };
     }
@@ -75,21 +109,23 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
     const kind = text(b.kind), language = b.language === 'pl' ? 'pl' : 'en';
     const pupils = Array.isArray(b.pupils) ? b.pupils.map(p => text(p, 80)) : [];
     const weeks = Number(b.weeks), slots = b.slots;
-    if (!customer || !email(contact) || !area || !Object.hasOwn(rates, kind) ||
+    if (!customer || !email(contact) || !area || !['individual', 'siblings'].includes(kind) ||
       pupils.length !== (kind === 'siblings' ? 2 : 1) || pupils.some(p => !p) ||
       new Set(pupils.map(p => p.toLowerCase())).size !== pupils.length || b.consent !== true) fail('Complete the request details');
-    const visits = slotsFor(b.start, weeks, slots);
-    if (visits.some(s => !future(s) || occupied(s))) fail('A selected time is no longer available', 409);
+    const minutes = Number(b.minutes ?? (kind === 'siblings' ? 30 : 60));
+    const duration = visitDuration(kind, minutes);
+    const visits = slotsFor(b.start, weeks, slots, duration);
+    if (visits.some(s => !future(s) || occupied(s, duration))) fail('A selected time is no longer available', 409);
     if (b.start > plusDays(now().date, 365)) fail('Choose a start within one year');
     const key = id();
-    db.prepare('INSERT INTO booking_requests (id,customer,email,area,pupils,kind,language,start_week,weeks,slots,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(key, customer, contact, area, JSON.stringify(pupils), kind, language, b.start, weeks, JSON.stringify(slots), 'requested', new Date().toISOString());
-    return { id: key, visits: visits.length, lessonTotal: rates[kind] * visits.length / 100 };
+    db.prepare('INSERT INTO booking_requests (id,customer,email,area,pupils,kind,language,start_week,weeks,slots,status,created_at,duration_per_pupil,pricing_version) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(key, customer, contact, area, JSON.stringify(pupils), kind, language, b.start, weeks, JSON.stringify(slots), 'requested', new Date().toISOString(), minutes, pricing.version);
+    return { id: key, visits: visits.length, lessonTotal: quoteLessons({kind, minutes, visits:visits.length}).total / 100 };
   };
   const ownerAction = (action, b) => {
     if (action === 'booking-list') {
       const bookings = db.prepare('SELECT b.*, a.signed_at FROM booking_requests b LEFT JOIN agreements a ON a.id=b.agreement_id ORDER BY b.created_at DESC').all().map(r => {
-        const item = decode(r); return { ...item, visits: slotsFor(r.start_week, r.weeks, item.slots) };
+        const item = decode(r); return { ...item, visits: slotsFor(r.start_week, r.weeks, item.slots, durationFor(r)) };
       });
       const visits = db.prepare('SELECT * FROM teaching_visits ORDER BY visit_date DESC').all().map(v => ({
         ...v, pupils: db.prepare('SELECT * FROM pupil_progress WHERE visit_id=? ORDER BY pupil_index').all(v.id)
@@ -100,7 +136,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
     return transaction(() => {
       const r = request(b.id);
       if (!r) fail('Booking not found', 404);
-      const item = decode(r), dates = slotsFor(r.start_week, r.weeks, item.slots);
+      const item = decode(r), duration = durationFor(r), dates = slotsFor(r.start_week, r.weeks, item.slots, duration);
       if (action === 'decline-booking') {
         if (r.status !== 'requested') fail('Request is no longer pending', 409);
         db.prepare("UPDATE booking_requests SET status='declined' WHERE id=?").run(r.id);
@@ -114,24 +150,26 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
         return { ok: true };
       }
       if (action === 'confirm-booking') {
-        if (r.status !== 'requested' || dates.some(s => !future(s) || occupied(s))) fail('Booking conflicts with a reserved or past time', 409);
+        if (r.status !== 'requested' || dates.some(s => !future(s) || occupied(s, duration))) fail('Booking conflicts with a reserved or past time', 409);
         const miles = Number(b.miles);
         if (b.miles == null || b.miles === '' || !Number.isFinite(miles) || miles < 0 || miles > 30 || Math.abs(miles * 100 - Math.round(miles * 100)) > 0.00001)
           fail('Enter billable miles from 0 to 30');
-        const travelPence = Math.round(miles * 50), feePence = rates[r.kind];
-        const schedule = dates.map(s => s.date + ' ' + String(s.hour).padStart(2, '0') + ':00 UK').join('\n');
+        const quote = quoteLessons({kind:r.kind, minutes:r.duration_per_pupil, visits:dates.length, version:r.pricing_version});
+        if (!quote) fail('Invalid saved pricing');
+        const travelPence = Math.round(miles * 50), feePence = quote.perVisit;
+        const schedule = dates.map(s => s.date + ' ' + formatHour(s.hour) + ' UK').join('\n');
         const input = {
           customer: r.customer, email: r.email, guardian: b.guardian === true, tutor: text(b.tutor),
           businessAddress: text(b.businessAddress, 500), businessEmail: text(b.businessEmail),
           location: text(b.location, 500), firstDate: dates[0].date, schedule,
-          duration: 60, fee: feePence / 100, travel: travelPence / 100,
+          duration, pricing: quote, minutesPerPupil:r.duration_per_pupil, fee: feePence / 100, travel: travelPence / 100,
           total: (feePence + travelPence) * dates.length / 100,
           payment: text(b.payment, 500), cancellation: text(b.cancellation, 500), supervision: text(b.supervision, 500),
           language: r.language, kind: r.kind, pupils: item.pupils, dates, billableMiles: miles,
         };
         if (!input.guardian) fail('Confirm the parent or guardian arrangement');
         const agreement = makeAgreement(input);
-        for (const s of dates) db.prepare('INSERT INTO reserved_slots VALUES (?,?,?)').run(s.date, s.hour, r.id);
+        for (const s of dates) for (const q of quarters(s, duration)) db.prepare('INSERT INTO reserved_slots VALUES (?,?,?)').run(q.date, q.hour, r.id);
         db.prepare("UPDATE booking_requests SET status='confirmed', agreement_id=?, agreement_input=? WHERE id=?")
           .run(agreement.id, JSON.stringify(input), r.id);
         return { ...agreement, total: input.total };
@@ -149,14 +187,14 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
         fail('A confirmed, signed booking is required');
       const date = text(b.date, 10), hour = Number(b.hour);
       if (!validDate(date) || date > now().date || !dates.some(s => s.date === date && s.hour === hour) ||
-        (date === now().date && hour + 1 > now().hour)) fail('Choose a scheduled date that has taken place');
+        (date === now().date && hour + duration / 60 > now().hour)) fail('Choose a scheduled date that has taken place');
       if (db.prepare('SELECT 1 FROM teaching_visits WHERE booking_id=? AND visit_date=? AND hour=?').get(r.id, date, hour)) fail('Visit already recorded', 409);
       if (!Array.isArray(b.pupils) || b.pupils.length !== item.pupils.length) fail('Enter each pupil’s attendance');
       const entries = b.pupils.map(p => ({ minutes: Number(p.minutes), progress: text(p.progress, 1000) }));
-      if (entries.some(p => !Number.isInteger(p.minutes) || p.minutes < 0 || p.minutes > 60 || (p.minutes > 0 && !p.progress)))
+      if (entries.some(p => !Number.isInteger(p.minutes) || p.minutes < 0 || p.minutes > r.duration_per_pupil || (p.minutes > 0 && !p.progress)))
         fail('Enter valid minutes and progress');
       const minutes = entries.reduce((n, p) => n + p.minutes, 0);
-      if (minutes < 1 || minutes > 60) fail('Total teaching time must be between 1 and 60 minutes');
+      if (minutes < 1 || minutes > duration) fail('Teaching time exceeds the booked duration');
       const key = id();
       db.prepare('INSERT INTO teaching_visits VALUES (?,?,?,?,?,?)').run(key, r.id, date, hour, minutes, new Date().toISOString());
       entries.forEach((p, i) => db.prepare('INSERT INTO pupil_progress VALUES (?,?,?,?)').run(key, i, p.minutes, p.progress));

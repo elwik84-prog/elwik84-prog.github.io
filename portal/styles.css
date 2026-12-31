@@ -39,3 +39,7 @@ legend { font-weight: 600; padding: 0 .3rem; }
 button:hover, .button:hover { background: #34536d; }
 article { overflow-wrap: anywhere; }
 #requests article { margin-top: 1rem; }
+input[type=range] { padding: .45rem 0; border: 0; accent-color: #34536d; }
+#breakdown { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem 1rem; }
+#breakdown dt, #breakdown dd { margin: 0; }
+#breakdown dd { text-align: right; }

@@ -1,3 +1,4 @@
+import { quoteLessons } from '../portal/pricing.mjs';
 // Elwira's stated availability, 09:00–17:00 UK time Monday to Friday.
 // Each slot is one hour. Requests still need confirmation for travel and existing bookings.
 export const weeklyAvailability = Array.from({ length: 5 }, (_, day) =>
@@ -9,18 +10,11 @@ export const weekdays = {
   pl: ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'],
 };
 
-export const lessonRates = {
-  individual: 40,
-  siblings: 50,
-};
-
-// Each visit is one hour, shared equally for the sibling option.
+// The enquiry form uses 60-minute individual or 30-minute sibling lessons.
 export function lessonEstimate(type, lessonsPerWeek, weeks) {
-  const rate = Object.hasOwn(lessonRates, type) ? lessonRates[type] : null;
-  if (!rate || !Number.isInteger(lessonsPerWeek) || lessonsPerWeek < 1 || lessonsPerWeek > 4
-    || !Number.isInteger(weeks) || weeks < 1 || weeks > 12) {
-    return null;
-  }
+  if (!Number.isInteger(lessonsPerWeek) || lessonsPerWeek < 1 || lessonsPerWeek > 4
+    || !Number.isInteger(weeks) || weeks < 1 || weeks > 12) return null;
   const visits = lessonsPerWeek * weeks;
-  return { visits, total: rate * visits };
+  const quote = quoteLessons({kind:type, minutes:type === 'siblings' ? 30 : 60, visits});
+  return quote ? {visits, total:quote.total / 100} : null;
 }
