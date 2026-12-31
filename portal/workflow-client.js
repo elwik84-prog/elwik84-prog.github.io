@@ -118,7 +118,7 @@ async function booking() {
     select(w.length,'minutes',pricing.durations.map(n=>[n,n])) +
     field(w.contact,'customer') + field(w.email,'email','','email') + field(w.area,'area') +
     '<div id="pupils"></div><div class="grid">' + field(w.start,'start',nextMonday(),'date') +
-    '<label>'+w.weeks+' · <output id="weeks-value">4</output><input name="weeks" type="range" min="1" max="12" step="1" value="4"></label>' +
+    '<label>'+w.count+' · <output id="visits-value">4</output><input name="visitCount" type="range" min="1" max="12" step="1" value="4"></label><input name="weeks" type="hidden" value="4"><p id="weeks-value"></p>' +
     select(w.frequency,'frequency',[1,2,3,4].map(n=>[n,n])) + '</div><div id="slots"></div>' +
     '<section aria-live="polite"><strong id="estimate"></strong><dl id="breakdown"></dl><p>' + w.travel + '</p></section>' +
     checked('consent',w.consent) + '<button type="submit">' + w.submit + '</button></form>';
@@ -127,7 +127,8 @@ async function booking() {
   const updateEstimate = () => {
     const n = Number(form.elements.weeks.value)*Number(form.elements.frequency.value);
     const q=quoteLessons({kind:form.elements.kind.value,minutes:Number(form.elements.minutes.value),visits:n});
-    document.getElementById('weeks-value').value=form.elements.weeks.value;
+    document.getElementById('visits-value').value=n;
+    document.getElementById('weeks-value').textContent=w.weeks+' · '+form.elements.weeks.value;
     document.getElementById('estimate').textContent=w.estimate+' · '+money(q.total)+' · '+n+' '+w.visits;
     document.getElementById('breakdown').innerHTML=[
       [w.base,money(q.standardPerVisit)], [w.siblingSaving,'−'+money(q.siblingSavingPerVisit)],
@@ -151,15 +152,23 @@ async function booking() {
   };
   form.elements.kind.onchange=()=>{ pupils(); updateEstimate(); load(); };
   form.elements.minutes.onchange=()=>{updateEstimate();load();};
-  form.elements.weeks.oninput=updateEstimate;
-  form.elements.weeks.onchange=load;
-  form.elements.frequency.onchange=()=>{slots(); updateEstimate();};
+  form.elements.visitCount.oninput=()=>{
+    form.elements.weeks.value=Number(form.elements.visitCount.value)/Number(form.elements.frequency.value);
+    updateEstimate();
+  };
+  form.elements.visitCount.onchange=load;
+  form.elements.frequency.onchange=()=>{
+    const frequency=Number(form.elements.frequency.value);
+    Object.assign(form.elements.visitCount,{min:String(frequency),max:String(12*frequency),step:String(frequency),
+      value:String(Number(form.elements.weeks.value)*frequency)});
+    slots(); updateEstimate();
+  };
   form.elements.start.onchange=load;
   const sample=new URLSearchParams(location.search).get('sample');
   if (sample==='individual' || sample==='siblings') {
     form.elements.kind.value=sample; form.elements.customer.value='Demo Parent';
     form.elements.email.value='parent@example.invalid'; form.elements.area.value='Demo town';
-    form.elements.weeks.value='4';
+    form.elements.weeks.value='4'; form.elements.visitCount.value='4';
   }
   pupils();
   if (sample==='individual' || sample==='siblings') {
