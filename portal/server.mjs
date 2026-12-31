@@ -1,7 +1,8 @@
 import http from 'node:http';
 import { initBookings } from './bookings.mjs';
+import { createGoogleAuth } from './google-auth.mjs';
 import { DatabaseSync } from 'node:sqlite';
-import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 import { readFile, stat, mkdir, chmod } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import path from 'node:path';
@@ -10,7 +11,6 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const hash = value => createHash('sha256').update(value).digest('hex');
 const token = () => randomBytes(32).toString('hex');
-const equal = (a, b) => timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b)));
 const clean = (value, max = 200) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const validEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -24,8 +24,7 @@ const page = name => `<!doctype html><html lang="en"><head><meta charset="utf-8"
 <header><a href="/">Elwira Kitala</a><span>Development preview · demo data only</span></header>
 <main id="app" aria-live="polite"></main></body></html>`;
 
-export async function createPortal({ databasePath, ownerKey, origin, staticRoot, bookingClock }) {
-  if (!ownerKey || ownerKey.length < 32) throw new Error('A private owner key of at least 32 characters is required');
+export async function createPortal({ databasePath, googleConfig, googleClient, origin, staticRoot, bookingClock }) {
   if (!databasePath || !origin) throw new Error('Database path and exact origin are required');
   const allowedOrigin = new URL(origin).origin;
   await mkdir(path.dirname(databasePath), { recursive: true, mode: 0o700 });
@@ -43,6 +42,7 @@ export async function createPortal({ databasePath, ownerKey, origin, staticRoot,
       progress TEXT NOT NULL, created_at TEXT NOT NULL
     );`);
   const sessions = new Map();
+  const auth = createGoogleAuth({ db, origin: allowedOrigin, config: googleConfig, googleClient, sessions });
   const attempts = new Map();
   const now = () => new Date().toISOString();
   const lookup = raw => {
@@ -101,11 +101,6 @@ export async function createPortal({ databasePath, ownerKey, origin, staticRoot,
       ...(!staticFile ? { 'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" } : {}) });
     res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
   };
-  const session = req => {
-    const cookie = (req.headers.cookie || '').split(';').map(s => s.trim()).find(s => s.startsWith('piano_session='))?.slice(14);
-    const expires = cookie && sessions.get(hash(cookie));
-    return Boolean(expires && expires > Date.now());
-  };
   const limited = (key, max, interval) => {
     const time = Date.now();
     for (const [k, v] of attempts) if (v.until <= time) attempts.delete(k);
@@ -126,6 +121,7 @@ export async function createPortal({ databasePath, ownerKey, origin, staticRoot,
     try {
       const url = new URL(req.url, allowedOrigin);
       const route = url.pathname;
+      if (await auth.handle(req, res, route)) return;
       if (route.startsWith('/portal/api/')) {
         if (req.method !== 'POST') return send(res, 405, { error: 'POST required' });
         if (req.headers.origin !== allowedOrigin || !String(req.headers['content-type'] || '').startsWith('application/json')) {
@@ -137,14 +133,6 @@ export async function createPortal({ databasePath, ownerKey, origin, staticRoot,
         if (action === 'availability' || action === 'request') {
           if (limited('booking:' + action + ':' + remote, action === 'request' ? 30 : 300, 3600000)) return send(res, 429, { error: 'Try again later' });
           return send(res, action === 'request' ? 201 : 200, bookings.publicAction(action, body));
-        }
-        if (action === 'login') {
-          if (limited('login:' + remote, 10, 60000)) return send(res, 429, { error: 'Try again later' });
-          if (!equal(clean(body.key, 500), ownerKey)) return send(res, 401, { error: 'Invalid access key' });
-          for (const [key, expires] of sessions) if (expires <= Date.now()) sessions.delete(key);
-          const sid = token(); sessions.set(hash(sid), Date.now() + 3600000);
-          res.setHeader('Set-Cookie', `piano_session=${sid}; HttpOnly; SameSite=Strict; Path=/portal; Max-Age=3600${allowedOrigin.startsWith('https:') ? '; Secure' : ''}`);
-          return send(res, 200, { ok: true });
         }
         if (action === 'demo-invite') {
           if (limited('demo:' + remote, 30, 3600000)) return send(res, 429, { error: 'Try again later' });
@@ -176,13 +164,13 @@ export async function createPortal({ databasePath, ownerKey, origin, staticRoot,
             signedAt: row.signed_at, signer: row.signer, earlyStart: Boolean(row.early_start),
             requiresEarlyStart: Date.parse(JSON.parse(row.snapshot).firstDate + 'T00:00:00Z') < Date.now() + 14 * 86400000 });
         }
-        if (!session(req)) return send(res, 401, { error: 'Owner sign-in required' });
+        const owner = auth.ownerSession(req);
+        if (!owner) return send(res, 401, { error: 'Owner sign-in required' });
+        if (action === 'whoami') return send(res, 200, owner);
         const bookingResult = bookings.ownerAction(action, body);
         if (bookingResult !== null) return send(res, 200, bookingResult);
         if (action === 'logout') {
-          const sid = (req.headers.cookie || '').split(';').map(s => s.trim()).find(s => s.startsWith('piano_session='))?.slice(14);
-          if (sid) sessions.delete(hash(sid));
-          res.setHeader('Set-Cookie', 'piano_session=; HttpOnly; SameSite=Strict; Path=/portal; Max-Age=0');
+          res.setHeader('Set-Cookie', auth.logout(req));
           return send(res, 200, { ok: true });
         }
         if (action === 'create') return send(res, 201, makeAgreement(body));
@@ -255,8 +243,9 @@ export async function createPortal({ databasePath, ownerKey, origin, staticRoot,
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const key = process.env.PIANO_PORTAL_KEY_FILE && (await readFile(process.env.PIANO_PORTAL_KEY_FILE, 'utf8')).trim();
-  const portal = await createPortal({ databasePath: process.env.PIANO_PORTAL_DB, ownerKey: key,
+  const googleConfig = process.env.PIANO_GOOGLE_CONFIG_FILE
+    ? JSON.parse(await readFile(process.env.PIANO_GOOGLE_CONFIG_FILE, 'utf8')) : null;
+  const portal = await createPortal({ databasePath: process.env.PIANO_PORTAL_DB, googleConfig,
     origin: process.env.PIANO_PORTAL_ORIGIN, staticRoot: process.env.PIANO_PORTAL_STATIC });
   portal.server.listen(Number(process.env.PIANO_PORTAL_PORT || 8132), '127.0.0.1');
 }

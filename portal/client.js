@@ -100,14 +100,8 @@ const renderSign = async () => {
   } catch (e) { showError(e); }
 };
 const login = () => {
-  app.innerHTML = '<h1>Owner sign-in</h1>' + note + '<form id="login">' +
-    field('Private owner access key', 'key', '', 'password', 'autocomplete="current-password"') +
-    '<button>Sign in</button></form>';
-  document.getElementById('login').onsubmit = async event => {
-    event.preventDefault();
-    try { await api('login', { key: new FormData(event.target).get('key') }); await owner(); }
-    catch (e) { showError(e); }
-  };
+  app.innerHTML = '<h1>Owner sign-in</h1>' + note +
+    '<a class="button" href="/portal/owner">Continue to Google sign in</a>';
 };
 const owner = async () => {
   let data;

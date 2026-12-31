@@ -208,15 +208,23 @@ async function sign() {
 }
 function login() {
   start(w.login);
-  app.innerHTML+='<form id="login">'+field(w.key,'key','','password','autocomplete="current-password"')+
-    '<button type="submit">'+w.signin+'</button></form>';
-  submit('#login',async f=>{await api('login',formData(f)); await owner();});
+  const reason=new URLSearchParams(location.search).get('auth');
+  const messages=lang==='pl' ? {
+    denied:'To konto nie ma dostępu do panelu.', cancelled:'Logowanie anulowane.',
+    failed:'Nie udało się zalogować. Spróbuj ponownie.', unavailable:'Logowanie Google jest chwilowo niedostępne.'
+  } : {
+    denied:'This Google account does not have owner access.', cancelled:'Google sign in was cancelled.',
+    failed:'Sign in failed. Please try again.', unavailable:'Google sign in is currently unavailable.'
+  };
+  if (messages[reason]) app.innerHTML+='<p role="alert" class="error">'+esc(messages[reason])+'</p>';
+  app.innerHTML+='<section><a class="button" href="/auth/google">'+(lang==='pl'?'Zaloguj się przez Google':'Sign in with Google')+'</a></section>';
 }
 const scheduleText = b => b.visits.map(s=>s.date+' '+String(s.hour).padStart(2,'0')+':00').join(', ');
 async function owner() {
-  let data;
-  try { data=await api('booking-list'); } catch(e) { if(e.status===401) return login(); throw e; }
+  let data, identity;
+  try { identity=await api('whoami'); data=await api('booking-list'); } catch(e) { if(e.status===401) return login(); throw e; }
   start(w.owner);
+  app.innerHTML+='<p>'+esc(identity.name)+' · '+esc(identity.email)+'</p>';
   const minutes=data.visits.reduce((n,v)=>n+v.minutes,0), today=ukDate();
   const weekMinutes=data.visits.filter(v=>v.visit_date>=weekStart() && v.visit_date<=today).reduce((n,v)=>n+v.minutes,0);
   const monthMinutes=data.visits.filter(v=>v.visit_date.startsWith(today.slice(0,7))).reduce((n,v)=>n+v.minutes,0);

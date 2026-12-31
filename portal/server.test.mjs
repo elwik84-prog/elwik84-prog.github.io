@@ -4,12 +4,13 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createPortal } from './server.mjs';
+import { fakeGoogle, testConfig, testLogin } from './test-google.mjs';
 
 test('private invitations, signing and teaching records', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'piano-portal-test-'));
-  const key = 'unit-test-owner-access-key-only-for-tests';
+  const google = fakeGoogle();
   const origin = 'https://preview.example';
-  const portal = await createPortal({ databasePath: path.join(dir, 'test.sqlite'), ownerKey: key, origin });
+  const portal = await createPortal({ databasePath: path.join(dir, 'test.sqlite'), googleConfig: testConfig, googleClient: google, origin });
   await new Promise(resolve => portal.server.listen(0, '127.0.0.1', resolve));
   const base = 'http://127.0.0.1:' + portal.server.address().port;
   const post = (action, body = {}, cookie = '', from = origin) => fetch(base + '/portal/api/' + action, {
@@ -18,12 +19,11 @@ test('private invitations, signing and teaching records', async () => {
   });
   try {
     assert.equal((await post('list')).status, 401);
-    assert.equal((await post('login', { key }, '', 'https://other.example')).status, 403);
-    assert.equal((await post('login', { key: 'wrong' })).status, 401);
-    const login = await post('login', { key });
-    assert.equal(login.status, 200);
-    const cookie = login.headers.get('set-cookie').split(';')[0];
-    assert.match(login.headers.get('set-cookie'), /HttpOnly.*SameSite=Strict.*Secure/);
+    assert.equal((await post('login', {key:'old-key'})).status, 401);
+    const login = await testLogin(base, google);
+    assert.equal(login.location, '/portal/owner');
+    assert.match(login.cookies.find(c => c.startsWith('piano_session=')), /HttpOnly.*SameSite=Strict.*Secure/);
+    const cookie = login.session;
     const data = { customer: 'Demo Parent', email: 'parent@example.invalid', guardian: true,
       tutor: 'Demo Tutor', businessAddress: 'Demo address', businessEmail: 'tutor@example.invalid',
       location: 'Demo room', firstDate: new Date(Date.now() + 30 * 86400000).toISOString().slice(0,10),

@@ -4,12 +4,13 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createPortal } from './server.mjs';
+import { fakeGoogle, testConfig, testLogin } from './test-google.mjs';
 
 test('booking series, sibling signing, conflicts and per-pupil teaching records persist', async () => {
   const dir=await mkdtemp(path.join(tmpdir(),'piano-bookings-'));
-  const key='unit-test-owner-key-with-at-least-32-characters', origin='https://preview.example';
+  const google=fakeGoogle(), origin='https://preview.example';
   let clock=new Date('2030-01-01T08:00:00Z');
-  const options={databasePath:path.join(dir,'test.sqlite'),ownerKey:key,origin,bookingClock:()=>clock};
+  const options={databasePath:path.join(dir,'test.sqlite'),googleConfig:testConfig,googleClient:google,origin,bookingClock:()=>clock};
   let portal=await createPortal(options);
   const listen=async()=>{await new Promise(r=>portal.server.listen(0,'127.0.0.1',r));};
   const stop=async()=>{await new Promise(r=>portal.server.close(r));portal.close();};
@@ -20,8 +21,9 @@ test('booking series, sibling signing, conflicts and per-pupil teaching records 
     });
     return {status:r.status,body:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]};
   };
+  const base=()=> 'http://127.0.0.1:'+portal.server.address().port;
   try {
-    const login=await post('login',{key}); const cookie=login.cookie;
+    const login=await testLogin(base(),google); const cookie=login.session;
     assert.equal((await post('booking-list')).status,401);
     const req={customer:'Demo Parent',email:'parent@example.invalid',area:'Demo town',pupils:['A'],kind:'individual',
       language:'en',start:'2030-01-07',weeks:4,slots:[{day:0,hour:10}],consent:true};
@@ -60,8 +62,8 @@ test('booking series, sibling signing, conflicts and per-pupil teaching records 
     assert.equal(list.body.visits[0].pupils.length,2);
     assert.equal((await post('cancel-booking',{id:a.body.id},cookie)).status,200);
     await stop(); portal=await createPortal(options); await listen();
-    const again=await post('login',{key});
-    const persisted=await post('booking-list',{},again.cookie);
+    const again=await testLogin(base(),google);
+    const persisted=await post('booking-list',{},again.session);
     assert.equal(persisted.body.visits[0].minutes,60);
     assert.equal(persisted.body.bookings.find(x=>x.id===a.body.id).status,'cancelled');
     assert.ok(persisted.body.bookings.find(x=>x.id===a.body.id).signed_at);
