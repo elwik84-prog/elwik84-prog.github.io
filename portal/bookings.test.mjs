@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { createPortal } from './server.mjs';
+
+test('booking series, sibling signing, conflicts and per-pupil teaching records persist', async () => {
+  const dir=await mkdtemp(path.join(tmpdir(),'piano-bookings-'));
+  const key='unit-test-owner-key-with-at-least-32-characters', origin='https://preview.example';
+  let clock=new Date('2030-01-01T08:00:00Z');
+  const options={databasePath:path.join(dir,'test.sqlite'),ownerKey:key,origin,bookingClock:()=>clock};
+  let portal=await createPortal(options);
+  const listen=async()=>{await new Promise(r=>portal.server.listen(0,'127.0.0.1',r));};
+  const stop=async()=>{await new Promise(r=>portal.server.close(r));portal.close();};
+  await listen();
+  const post=async(action,body={},cookie='')=>{
+    const r=await fetch('http://127.0.0.1:'+portal.server.address().port+'/portal/api/'+action,{
+      method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(body)
+    });
+    return {status:r.status,body:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]};
+  };
+  try {
+    const login=await post('login',{key}); const cookie=login.cookie;
+    assert.equal((await post('booking-list')).status,401);
+    const req={customer:'Demo Parent',email:'parent@example.invalid',area:'Demo town',pupils:['A'],kind:'individual',
+      language:'en',start:'2030-01-07',weeks:4,slots:[{day:0,hour:10}],consent:true};
+    assert.equal((await post('request',{...req,start:'2030-01-08'})).status,400);
+    assert.equal((await post('request',{...req,slots:[{day:0,hour:10},{day:0,hour:10}]})).status,400);
+    const a=await post('request',req), overlap=await post('request',req);
+    const b=await post('request',{...req,customer:'Demo Guardian',pupils:['B','C'],kind:'siblings',
+      language:'pl',slots:[{day:1,hour:11}]});
+    assert.equal(a.body.lessonTotal,160); assert.equal(b.body.lessonTotal,200);
+    const details={guardian:true,tutor:'Demo Tutor',businessAddress:'Demo address',businessEmail:'tutor@example.invalid',
+      location:'Demo room',miles:2,payment:'Per visit',cancellation:'Contact tutor',supervision:'Parent present'};
+    assert.equal((await post('confirm-booking',{...details,id:a.body.id})).status,401);
+    const confirmed=await post('confirm-booking',{...details,id:a.body.id},cookie);
+    assert.equal(confirmed.body.total,164);
+    assert.equal((await post('confirm-booking',{...details,id:overlap.body.id},cookie)).status,409);
+    const available=await post('availability',{start:'2030-01-07',weeks:4});
+    assert.ok(!available.body.available.some(s=>s.day===0&&s.hour===10));
+    const replacement=await post('replace-invite',{id:a.body.id},cookie);
+    assert.equal((await post('read',{token:confirmed.body.invite})).status,404);
+    const sign=async invite=>post('sign',{token:invite,signer:'Demo Parent',accept:true,authority:true,earlyStart:true});
+    assert.equal((await sign(replacement.body.invite)).status,200);
+    assert.equal((await sign(replacement.body.invite)).status,409);
+    assert.equal((await post('replace-invite',{id:a.body.id},cookie)).status,409);
+    const sibling=await post('confirm-booking',{...details,id:b.body.id,miles:0},cookie);
+    assert.equal(sibling.body.total,200);
+    const read=await post('read',{token:sibling.body.invite});
+    assert.equal(read.body.snapshot.language,'pl'); assert.equal(read.body.snapshot.pupils.length,2);
+    assert.equal((await post('sign',{token:sibling.body.invite,signer:'Demo Guardian',accept:true,authority:true,earlyStart:true})).status,200);
+    clock=new Date('2030-01-09T16:00:00Z');
+    const visit={id:b.body.id,date:'2030-01-08',hour:11,pupils:[{minutes:30,progress:'Scales'},{minutes:30,progress:'Rhythm'}]};
+    assert.equal((await post('record-visit',{...visit,pupils:[{minutes:60,progress:'A'},{minutes:30,progress:'B'}]},cookie)).status,400);
+    assert.equal((await post('record-visit',visit,cookie)).status,200);
+    assert.equal((await post('record-visit',visit,cookie)).status,409);
+    const list=await post('booking-list',{},cookie);
+    assert.equal(list.body.visits[0].minutes,60);
+    assert.equal(list.body.visits[0].pupils.length,2);
+    assert.equal((await post('cancel-booking',{id:a.body.id},cookie)).status,200);
+    await stop(); portal=await createPortal(options); await listen();
+    const again=await post('login',{key});
+    const persisted=await post('booking-list',{},again.cookie);
+    assert.equal(persisted.body.visits[0].minutes,60);
+    assert.equal(persisted.body.bookings.find(x=>x.id===a.body.id).status,'cancelled');
+    assert.ok(persisted.body.bookings.find(x=>x.id===a.body.id).signed_at);
+  } finally {await stop(); await rm(dir,{recursive:true,force:true});}
+});

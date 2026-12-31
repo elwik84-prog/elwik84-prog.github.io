@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { initBookings } from './bookings.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import { readFile, stat, mkdir, chmod } from 'node:fs/promises';
@@ -19,11 +20,11 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 const page = name => `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>Piano lesson portal</title><link rel="stylesheet" href="/portal/styles.css">
-<script defer src="/portal/client.js"></script></head><body data-page="${name}">
+<script type="module" src="/portal/workflow-client.js"></script></head><body data-page="${name}">
 <header><a href="/">Elwira Kitala</a><span>Development preview · demo data only</span></header>
 <main id="app" aria-live="polite"></main></body></html>`;
 
-export async function createPortal({ databasePath, ownerKey, origin, staticRoot }) {
+export async function createPortal({ databasePath, ownerKey, origin, staticRoot, bookingClock }) {
   if (!ownerKey || ownerKey.length < 32) throw new Error('A private owner key of at least 32 characters is required');
   if (!databasePath || !origin) throw new Error('Database path and exact origin are required');
   const allowedOrigin = new URL(origin).origin;
@@ -59,7 +60,17 @@ export async function createPortal({ databasePath, ownerKey, origin, staticRoot 
       duration: Number(input.duration), fee: Number(input.fee), travel: Number(input.travel),
       total: Number(input.total), payment: clean(input.payment, 500), cancellation: clean(input.cancellation, 500),
       supervision: clean(input.supervision, 500),
-      terms: [
+      language: input.language === 'pl' ? 'pl' : 'en', kind: input.kind || 'individual',
+      pupils: Array.isArray(input.pupils) ? input.pupils : [], dates: Array.isArray(input.dates) ? input.dates : [],
+      billableMiles: input.billableMiles ?? null,
+      terms: input.language === 'pl' ? [
+        'Lekcje będą prowadzone z należytą starannością. Zmiany terminów, miejsca i ceny wymagają pisemnej zgody.',
+        'Rodzic lub opiekun organizuje lekcje dziecka. Uzgodniona osoba dorosła pozostaje na miejscu i jest dostępna. Lekcja odbywa się w widocznym miejscu. Kontakt odbywa się przez opiekuna. W razie zagrożenia lekcję należy przerwać.',
+        'Nauczyciel może opuścić niebezpieczne miejsce. Pomoc fizyczna wymaga wyjaśnienia i swobodnej zgody. Nauczyciel nie przewozi uczniów ani nie zapewnia opieki poza lekcją.',
+        'Nauczyciel zapisuje obecność i krótkie notatki o postępach. Zdjęcia i nagrania wymagają osobnej zgody. W nagłym zagrożeniu dzwoń pod 999.',
+        'Jeśli mają zastosowanie ustawowe prawa odstąpienia, klient ma zwykle 14 dni od dnia po zawarciu umowy na zgłoszenie odstąpienia na adres kontaktowy firmy. Wyraźnie zamówiona wcześniejsza realizacja może wiązać się z proporcjonalną opłatą, gdy prawo na to pozwala. Po pełnym wykonaniu prawo może wygasnąć po spełnieniu warunków prawnych.',
+        'Jeśli nauczyciel odwoła lekcję, zaproponuje termin zastępczy lub zwrot za niewykonane usługi. Prawa ustawowe pozostają bez zmian.'
+      ] : [
         'Piano tuition will be provided with reasonable care and skill. Dates, location and price changes must be agreed in writing.',
         'For children, a parent or guardian arranges lessons and an agreed adult remains on the premises and available. Use a visible teaching space and communicate through the parent or guardian. Pause if arrangements are unsafe.',
         'The tutor may leave an unsafe environment. Physical guidance must be explained and freely agreed to. No pupil transport or childcare outside the lesson.',
@@ -83,6 +94,7 @@ export async function createPortal({ databasePath, ownerKey, origin, staticRoot 
       .run(id, hash(invite), expires, json, hash(json), created);
     return { id, invite, expires };
   };
+  const bookings = initBookings(db, makeAgreement, bookingClock);
   const send = (res, status, body, type = 'application/json; charset=utf-8', staticFile = false) => {
     res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
@@ -122,6 +134,10 @@ export async function createPortal({ databasePath, ownerKey, origin, staticRoot 
         const body = await readBody(req);
         const remote = req.socket.remoteAddress || 'local';
         const action = route.slice('/portal/api/'.length);
+        if (action === 'availability' || action === 'request') {
+          if (limited('booking:' + action + ':' + remote, action === 'request' ? 30 : 300, 3600000)) return send(res, 429, { error: 'Try again later' });
+          return send(res, action === 'request' ? 201 : 200, bookings.publicAction(action, body));
+        }
         if (action === 'login') {
           if (limited('login:' + remote, 10, 60000)) return send(res, 429, { error: 'Try again later' });
           if (!equal(clean(body.key, 500), ownerKey)) return send(res, 401, { error: 'Invalid access key' });
@@ -161,6 +177,8 @@ export async function createPortal({ databasePath, ownerKey, origin, staticRoot 
             requiresEarlyStart: Date.parse(JSON.parse(row.snapshot).firstDate + 'T00:00:00Z') < Date.now() + 14 * 86400000 });
         }
         if (!session(req)) return send(res, 401, { error: 'Owner sign-in required' });
+        const bookingResult = bookings.ownerAction(action, body);
+        if (bookingResult !== null) return send(res, 200, bookingResult);
         if (action === 'logout') {
           const sid = (req.headers.cookie || '').split(';').map(s => s.trim()).find(s => s.startsWith('piano_session='))?.slice(14);
           if (sid) sessions.delete(hash(sid));
@@ -199,11 +217,11 @@ export async function createPortal({ databasePath, ownerKey, origin, staticRoot 
         return send(res, 404, { error: 'Not found' });
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'Method not allowed' });
-      if (route === '/portal' || route === '/portal/' || route === '/portal/sign' || route === '/portal/owner') {
-        const name = route.endsWith('/sign') ? 'sign' : route.endsWith('/owner') ? 'owner' : 'home';
+      if (route === '/portal' || route === '/portal/' || route === '/portal/sign' || route === '/portal/owner' || route === '/portal/book' || route === '/portal/legacy') {
+        const name = route.endsWith('/sign') ? 'sign' : route.endsWith('/owner') ? 'owner' : route.endsWith('/book') ? 'book' : route.endsWith('/legacy') ? 'legacy' : 'home';
         return send(res, 200, page(name), 'text/html; charset=utf-8');
       }
-      if (route === '/portal/client.js' || route === '/portal/styles.css') {
+      if (['/portal/client.js', '/portal/workflow-client.js', '/portal/styles.css'].includes(route)) {
         return send(res, 200, await readFile(path.join(here, path.basename(route))), types[path.extname(route)]);
       }
       if (staticRoot && !route.startsWith('/portal/')) {

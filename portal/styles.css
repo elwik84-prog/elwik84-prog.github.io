@@ -25,3 +25,17 @@ dt { font-weight: 600; margin-top: .7rem; }
 dd { margin: .2rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 article { border-top: 1px solid #d8dfe5; padding: .8rem 0; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+.portal-nav { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+.portal-nav a { font-weight: 600; text-underline-offset: .2em; }
+body { background: #fff; }
+main { max-width: 64rem; }
+section, form { background: #fff; box-shadow: 0 2px 12px #243b530b; }
+fieldset { min-width: 0; border: 1px solid #d8dfe5; border-radius: .5rem; margin: 1rem 0; padding: .8rem; }
+legend { font-weight: 600; padding: 0 .3rem; }
+.check { display: flex; align-items: flex-start; gap: .5rem; font-weight: 500; }
+.check input { flex: none; margin-top: .3rem; }
+#result { border-color: #b38439; }
+[hidden] { display: none !important; }
+button:hover, .button:hover { background: #34536d; }
+article { overflow-wrap: anywhere; }
+#requests article { margin-top: 1rem; }

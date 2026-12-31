@@ -28,9 +28,14 @@ const copy = lang === 'pl' ? {
   <section class="wrap max-w-3xl py-8">
     <h1 class="text-4xl font-semibold sm:text-5xl">{copy.title}</h1>
     <p class="mb-6 mt-4 text-lg text-ink/70">{copy.intro}</p>
-    <EnquiryForm lang={lang} booking={copy} />
+    {import.meta.env.PUBLIC_PORTAL_PREVIEW === '1' ? (
+      <div class="card">
+        <p class="mb-4">{lang === 'pl' ? 'Wybierz plan i terminy w portalu rezerwacji.' : 'Choose your plan and weekly times in the booking portal.'}</p>
+        <a class="btn" href={'/portal/book?lang=' + lang}>{lang === 'pl' ? 'Przejdź do rezerwacji' : 'Open booking portal'}</a>
+      </div>
+    ) : <EnquiryForm lang={lang} booking={copy} />}
     {import.meta.env.PUBLIC_PORTAL_PREVIEW === '1' && <p class="mt-5">
-      <a class="font-semibold underline" href="/portal/">{lang === 'pl' ? 'Wypróbuj podpis i rejestr lekcji' : 'Try signing and lesson records'}</a>
+      <a class="font-semibold underline" href={'/portal/?lang=' + lang}>{lang === 'pl' ? 'Wypróbuj podpis i rejestr lekcji' : 'Try signing and lesson records'}</a>
     </p>}
     <a class="mt-5 inline-block text-sm font-semibold underline underline-offset-4" href={link(lang) + '#prices'}>{c.pricesTitle}</a>
   </section>

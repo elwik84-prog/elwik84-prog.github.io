@@ -1,0 +1,314 @@
+const app = document.getElementById('app');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+const page = document.body.dataset.page;
+const lang = new URLSearchParams(location.search).get('lang') === 'pl' ? 'pl' : 'en';
+const words = {
+  en: {
+    title:'Request piano lessons', notice:'Private development preview · Use fictional information only.',
+    home:'Lesson portal', book:'Request lessons', owner:'Owner workspace', sample:'Try a sample signature',
+    intro:'Choose a weekly pattern. Elwira will confirm the dates and travel before sending an agreement.',
+    contact:'Parent or guardian name', email:'Contact email', area:'Town or postcode', kind:'Visit type',
+    individual:'Individual · 60 minutes · £40', siblings:'Two siblings · 30 minutes each · £50 total',
+    pupil:'Pupil first name', start:'First week beginning (Monday)', weeks:'Number of weeks', frequency:'Visits per week',
+    slot:'Weekly time', choose:'Choose a time', estimate:'Estimated lesson total', visits:'visits',
+    travel:'Travel is extra at 50p per mile per visit, up to 30 miles. Elwira confirms the billable distance.',
+    consent:'I am the parent or guardian and agree to submit this request.', submit:'Send request',
+    sent:'Request saved. Keep this reference for your records.', pending:'This is a request, not a confirmed booking.',
+    login:'Owner sign-in', key:'Private owner access key', signin:'Sign in', signout:'Sign out',
+    requests:'Booking requests', none:'No records yet.', status:'Status', confirm:'Confirm booking and create invitation',
+    decline:'Decline request', cancel:'Cancel booking', replace:'Replace unsigned invitation',
+    tutor:'Tutor or business name', businessAddress:'Business address', businessEmail:'Business email',
+    location:'Agreed lesson location', miles:'Billable miles per visit', payment:'Payment terms',
+    cancellation:'Cancellation arrangements', supervision:'Supervision and handover', total:'Agreed total',
+    invite:'Private invitation — copy and share manually', copy:'Copy link', copied:'Copied',
+    agreement:'Agreement', download:'Download copy', review:'Review your agreement', details:'Lesson details',
+    schedule:'Schedule (UK time)', fee:'Lesson fee per visit', travelFee:'Travel per visit', first:'First lesson',
+    customer:'Customer', terms:'Terms', sign:'Electronic signature', fullname:'Type your full name',
+    accept:'I intend to sign and accept this agreement.', authority:'I am the parent or guardian and have authority to agree.',
+    early:'I expressly request an early start and understand the cancellation consequences described in the terms.',
+    signed:'Agreement signed', at:'Signed at (UTC)', signButton:'Sign agreement',
+    teaching:'Teaching summary', hours:'teaching hours', week:'This week', month:'This month', family:'By family',
+    record:'Record a completed visit', select:'Select a signed visit', minutes:'Minutes taught', progress:'Progress and next steps',
+    save:'Save visit', history:'Visit history', legacy:'Earlier agreements and records', back:'Back',
+    confirmCheck:'I have checked travel, availability and the safeguarding arrangements.',
+    noSlots:'No available times', error:'Something went wrong. Check the details or try again.',
+    conflict:'A selected time is no longer available. Choose another time.',
+    invalid:'Please check all required details and try again.', confirmAction:'Confirm this action?',
+    sampleTitle:'Sample agreement', preview:'Fictional sample', examples:'Try a fictional booking', language:'Polski'
+  },
+  pl: {
+    title:'Zapytaj o lekcje fortepianu', notice:'Prywatny podgląd testowy · Używaj wyłącznie fikcyjnych danych.',
+    home:'Portal lekcji', book:'Zapytaj o lekcje', owner:'Panel nauczyciela', sample:'Wypróbuj podpis',
+    intro:'Wybierz cotygodniowe terminy. Elwira potwierdzi daty i dojazd przed wysłaniem umowy.',
+    contact:'Imię i nazwisko rodzica lub opiekuna', email:'Adres e-mail', area:'Miejscowość lub kod pocztowy',
+    kind:'Rodzaj wizyty', individual:'Indywidualna · 60 minut · £40', siblings:'Dwoje rodzeństwa · po 30 minut · £50 łącznie',
+    pupil:'Imię ucznia', start:'Pierwszy tydzień od poniedziałku', weeks:'Liczba tygodni', frequency:'Wizyty w tygodniu',
+    slot:'Termin tygodniowy', choose:'Wybierz termin', estimate:'Szacowana cena lekcji', visits:'wizyt',
+    travel:'Dojazd dodatkowo 50 pensów za milę na wizytę, do 30 mil. Elwira potwierdzi odległość.',
+    consent:'Jestem rodzicem lub opiekunem i zgadzam się wysłać zapytanie.', submit:'Wyślij zapytanie',
+    sent:'Zapytanie zapisane. Zachowaj numer zgłoszenia.', pending:'To zapytanie. Rezerwacja wymaga potwierdzenia.',
+    login:'Logowanie nauczyciela', key:'Prywatny klucz dostępu', signin:'Zaloguj się', signout:'Wyloguj się',
+    requests:'Zapytania o lekcje', none:'Brak zapisów.', status:'Status', confirm:'Potwierdź i utwórz zaproszenie',
+    decline:'Odrzuć zapytanie', cancel:'Anuluj rezerwację', replace:'Zastąp niepodpisane zaproszenie',
+    tutor:'Nauczyciel lub firma', businessAddress:'Adres firmy', businessEmail:'E-mail firmy',
+    location:'Uzgodnione miejsce lekcji', miles:'Mile dojazdu na wizytę', payment:'Warunki płatności',
+    cancellation:'Zasady odwołania', supervision:'Nadzór i przekazanie dziecka', total:'Uzgodniona kwota',
+    invite:'Prywatny link — skopiuj i przekaż samodzielnie', copy:'Kopiuj link', copied:'Skopiowano',
+    agreement:'Umowa', download:'Pobierz kopię', review:'Sprawdź umowę', details:'Szczegóły lekcji',
+    schedule:'Terminy (czas UK)', fee:'Cena lekcji za wizytę', travelFee:'Dojazd za wizytę', first:'Pierwsza lekcja',
+    customer:'Klient', terms:'Warunki', sign:'Podpis elektroniczny', fullname:'Wpisz imię i nazwisko',
+    accept:'Chcę podpisać i akceptuję tę umowę.', authority:'Jestem rodzicem lub opiekunem i mam uprawnienia do zawarcia umowy.',
+    early:'Wyraźnie proszę o wcześniejsze rozpoczęcie i rozumiem skutki odstąpienia opisane w warunkach.',
+    signed:'Umowa podpisana', at:'Podpisano (UTC)', signButton:'Podpisz umowę',
+    teaching:'Podsumowanie nauczania', hours:'godzin nauczania', week:'Ten tydzień', month:'Ten miesiąc', family:'Według rodziny',
+    record:'Zapisz odbytą wizytę', select:'Wybierz podpisaną wizytę', minutes:'Minuty nauki', progress:'Postępy i dalsze kroki',
+    save:'Zapisz wizytę', history:'Historia wizyt', legacy:'Wcześniejsze umowy i zapisy', back:'Wróć',
+    confirmCheck:'Sprawdzono dojazd, dostępność i zasady bezpieczeństwa.',
+    noSlots:'Brak wolnych terminów', error:'Wystąpił błąd. Sprawdź dane lub spróbuj ponownie.',
+    conflict:'Wybrany termin jest już niedostępny. Wybierz inny.',
+    invalid:'Sprawdź wymagane dane i spróbuj ponownie.', confirmAction:'Potwierdzić tę czynność?',
+    sampleTitle:'Przykładowa umowa', preview:'Fikcyjny przykład', examples:'Wypróbuj fikcyjną rezerwację', language:'English'
+  }
+};
+let w = words[lang];
+const api = async (action, data={}) => {
+  const r = await fetch('/portal/api/' + action, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data), credentials:'same-origin' });
+  const result = await r.json();
+  if (!r.ok) throw Object.assign(new Error(result.error), { status:r.status });
+  return result;
+};
+const notice = () => '<p class="notice">' + w.notice + '</p>';
+const url = p => '/portal/' + p + '?lang=' + lang;
+const nav = () => '<nav class="portal-nav"><a href="/portal/?lang=' + lang + '">' + w.home + '</a><a href="' +
+  location.pathname + '?lang=' + (lang === 'en' ? 'pl' : 'en') + '">' + w.language + '</a></nav>';
+const start = title => { document.documentElement.lang = lang; app.innerHTML = nav() + '<h1>' + title + '</h1>' + notice(); };
+const error = e => {
+  let p = document.getElementById('portal-error');
+  if (!p) { p = document.createElement('p'); p.id='portal-error'; p.className='error'; p.setAttribute('role','alert'); app.append(p); }
+  p.textContent = e.status === 409 ? w.conflict : lang === 'en' ? (e.message || w.error) : w.invalid;
+  p.scrollIntoView({block:'nearest'});
+};
+const field = (label, name, value='', type='text', extra='') => '<label>' + esc(label) +
+  '<input name="' + name + '" type="' + type + '" value="' + esc(value) + '" required ' + extra + '></label>';
+const select = (label, name, options) => '<label>' + esc(label) + '<select name="' + name + '" required>' +
+  options.map(([v,l]) => '<option value="' + esc(v) + '">' + esc(l) + '</option>').join('') + '</select></label>';
+const checked = (name, label) => '<label class="check"><input type="checkbox" required name="' + name + '">' + esc(label) + '</label>';
+const formData = f => Object.fromEntries(new FormData(f));
+const bind = (selector, fn) => { const el = document.querySelector(selector); if (el) el.onclick = async () => { try { await fn(); } catch(e) { error(e); } }; };
+const submit = (selector, fn) => { const el = document.querySelector(selector); el.onsubmit = async e => {
+  e.preventDefault(); const button = el.querySelector('button[type=submit]'); if (button) button.disabled=true;
+  try { await fn(el); } catch(err) { error(err); } finally { if (button) button.disabled=false; }
+}; };
+const iso = d => d.toISOString().slice(0,10);
+const ukDate = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone:'Europe/London', year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value])); return p.year+'-'+p.month+'-'+p.day; };
+const nextMonday = () => { const d = new Date(ukDate()+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+((8-d.getUTCDay())%7 || 7)); return iso(d); };
+const weekStart = () => { const d = new Date(ukDate()+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7); return iso(d); };
+const dayNames = lang === 'pl' ? ['Poniedziałek','Wtorek','Środa','Czwartek','Piątek'] : ['Monday','Tuesday','Wednesday','Thursday','Friday'];
+const slotLabel = s => dayNames[s.day] + ' ' + String(s.hour).padStart(2,'0') + ':00';
+const home = () => {
+  start(w.home);
+  app.innerHTML += '<section><h2>' + w.book + '</h2><p>' + w.intro + '</p><a class="button" href="' + url('book') + '">' + w.book +
+    '</a><p>' + w.examples + '</p><a class="button" href="' + url('book') + '&sample=individual">' + w.individual + '</a><a class="button" href="' + url('book') + '&sample=siblings">' + w.siblings + '</a></section><section><a class="button" href="' + url('owner') + '">' + w.owner + '</a></section>';
+};
+async function booking() {
+  start(w.title);
+  app.innerHTML += '<p>' + w.intro + '</p><form id="booking">' +
+    select(w.kind,'kind',[['individual',w.individual],['siblings',w.siblings]]) +
+    field(w.contact,'customer') + field(w.email,'email','','email') + field(w.area,'area') +
+    '<div id="pupils"></div><div class="grid">' + field(w.start,'start',nextMonday(),'date') +
+    select(w.weeks,'weeks',Array.from({length:12},(_,i)=>[i+1,i+1])) +
+    select(w.frequency,'frequency',[1,2,3,4].map(n=>[n,n])) + '</div><div id="slots"></div>' +
+    '<section aria-live="polite"><strong id="estimate"></strong><p>' + w.travel + '</p></section>' +
+    checked('consent',w.consent) + '<button type="submit">' + w.submit + '</button></form>';
+  const form = document.getElementById('booking');
+  let available = [], serial = 0;
+  const updateEstimate = () => {
+    const n = Number(form.elements.weeks.value)*Number(form.elements.frequency.value);
+    document.getElementById('estimate').textContent = w.estimate + ' · £' + n*(form.elements.kind.value === 'siblings' ? 50 : 40) + ' · ' + n + ' ' + w.visits;
+  };
+  const pupils = () => {
+    const n = form.elements.kind.value === 'siblings' ? 2 : 1;
+    document.getElementById('pupils').innerHTML = Array.from({length:n},(_,i)=>field(w.pupil+' '+(i+1),'pupil'+i)).join('');
+  };
+  const slots = () => {
+    const count = Number(form.elements.frequency.value);
+    document.getElementById('slots').innerHTML = Array.from({length:count},(_,i)=>
+      select(w.slot+' '+(i+1),'slot'+i,[['',available.length ? w.choose : w.noSlots], ...available.map(s=>[s.day+':'+s.hour,slotLabel(s)])])).join('');
+  };
+  const load = async () => {
+    const current=++serial;
+    available=[]; slots();
+    try { const r=await api('availability',{start:form.elements.start.value,weeks:Number(form.elements.weeks.value)}); if (current === serial) { available=r.available; slots(); } }
+    catch(e) { if (current === serial) error(e); }
+  };
+  form.elements.kind.onchange=()=>{ pupils(); updateEstimate(); };
+  form.elements.weeks.onchange=()=>{updateEstimate();load();};
+  form.elements.frequency.onchange=()=>{slots(); updateEstimate();};
+  form.elements.start.onchange=load;
+  const sample=new URLSearchParams(location.search).get('sample');
+  if (sample==='individual' || sample==='siblings') {
+    form.elements.kind.value=sample; form.elements.customer.value='Demo Parent';
+    form.elements.email.value='parent@example.invalid'; form.elements.area.value='Demo town';
+    form.elements.weeks.value='4';
+  }
+  pupils();
+  if (sample==='individual' || sample==='siblings') {
+    form.elements.pupil0.value='Demo Pupil A';
+    if (sample==='siblings') form.elements.pupil1.value='Demo Pupil B';
+  }
+  updateEstimate(); await load();
+  submit('#booking',async f=>{
+    const data=formData(f), n=data.kind==='siblings' ? 2 : 1;
+    const selected=Array.from({length:Number(data.frequency)},(_,i)=>{
+      const [day,hour]=String(data['slot'+i]||'').split(':').map(Number); return {day,hour};
+    });
+    if (new Set(selected.map(s=>s.day+':'+s.hour)).size !== selected.length) throw new Error(w.invalid);
+    const result=await api('request',{customer:data.customer,email:data.email,area:data.area,kind:data.kind,
+      pupils:Array.from({length:n},(_,i)=>data['pupil'+i]),start:data.start,weeks:Number(data.weeks),
+      slots:selected,language:lang,consent:f.elements.consent.checked});
+    start(w.sent); app.innerHTML += '<section><p>' + w.pending + '</p><p class="muted">' + esc(result.id) + '</p><a href="' + url('') + '">' + w.back + '</a></section>';
+  });
+}
+const agreementRows = s => [[w.tutor,s.tutor],[w.businessAddress,s.businessAddress],[w.businessEmail,s.businessEmail],
+  [w.customer,s.customer],...(s.pupils?.length ? [[w.pupil,s.pupils.join(', ')]] : []),[w.location,s.location],[w.first,s.firstDate],[w.schedule,s.schedule],
+  [w.kind,s.kind==='siblings'?w.siblings:w.individual],[w.fee,'£'+s.fee],[w.travelFee,'£'+s.travel],[w.total,'£'+s.total],
+  [w.payment,s.payment],[w.cancellation,s.cancellation],[w.supervision,s.supervision]];
+const download = record => {
+  const s=record.snapshot, content=[w.agreement,...agreementRows(s).map(([k,v])=>k+': '+v),...s.terms,
+    w.at+': '+(record.signedAt||''),w.fullname+': '+(record.signer||''), 'Early start: '+(record.earlyStart?'Yes':'No'), 'Version: '+s.version, 'SHA-256: '+record.hash].join('\n\n');
+  const object=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));
+  const a=document.createElement('a'); a.href=object; a.download='piano-lesson-agreement.txt'; a.click(); setTimeout(()=>URL.revokeObjectURL(object),1000);
+};
+async function sign() {
+  const invite=new URLSearchParams(location.hash.slice(1)).get('token');
+  history.replaceState(null,'','/portal/sign');
+  start(w.review);
+  if (!invite) throw new Error(w.invalid);
+  let record=await api('read',{token:invite});
+  const s=record.snapshot;
+  w=words[s.language] || words.en; document.documentElement.lang=s.language || 'en';
+  app.innerHTML='<h1>'+w.review+'</h1>'+notice()+'<section><h2>'+w.details+'</h2><dl>'+
+    agreementRows(s).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+
+    '</dl><h2>'+w.terms+'</h2>'+s.terms.map(t=>'<p>'+esc(t)+'</p>').join('')+
+    '<p class="muted">'+esc(s.version)+' · SHA-256 '+esc(record.hash)+'</p></section>';
+  const finish=()=>{
+    document.getElementById('sign-form')?.remove();
+    app.innerHTML += '<section><h2>'+w.signed+'</h2><p>'+esc(record.signer)+' · '+esc(record.signedAt)+
+      '</p><button id="download">'+w.download+'</button></section>';
+    bind('#download',()=>download(record));
+  };
+  if (record.signedAt) return finish();
+  app.innerHTML += '<form id="sign-form"><h2>'+w.sign+'</h2>'+field(w.fullname,'signer')+
+    checked('accept',w.accept)+(s.guardian?checked('authority',w.authority):'')+
+    (record.requiresEarlyStart?checked('early',w.early):'')+'<button type="submit">'+w.signButton+'</button></form>';
+  submit('#sign-form',async f=>{
+    record=await api('sign',{token:invite,signer:f.elements.signer.value,accept:f.elements.accept.checked,
+      authority:!!f.elements.authority?.checked,earlyStart:!!f.elements.early?.checked}); finish();
+  });
+}
+function login() {
+  start(w.login);
+  app.innerHTML+='<form id="login">'+field(w.key,'key','','password','autocomplete="current-password"')+
+    '<button type="submit">'+w.signin+'</button></form>';
+  submit('#login',async f=>{await api('login',formData(f)); await owner();});
+}
+const scheduleText = b => b.visits.map(s=>s.date+' '+String(s.hour).padStart(2,'0')+':00').join(', ');
+async function owner() {
+  let data;
+  try { data=await api('booking-list'); } catch(e) { if(e.status===401) return login(); throw e; }
+  start(w.owner);
+  const minutes=data.visits.reduce((n,v)=>n+v.minutes,0), today=ukDate();
+  const weekMinutes=data.visits.filter(v=>v.visit_date>=weekStart() && v.visit_date<=today).reduce((n,v)=>n+v.minutes,0);
+  const monthMinutes=data.visits.filter(v=>v.visit_date.startsWith(today.slice(0,7))).reduce((n,v)=>n+v.minutes,0);
+  const families=data.bookings.map(b=>[b.customer,data.visits.filter(v=>v.booking_id===b.id).reduce((n,v)=>n+v.minutes,0)]).filter(([,m])=>m);
+  app.innerHTML+='<section><h2>'+w.teaching+'</h2><p>'+ (minutes/60).toFixed(2)+' '+w.hours+'</p><p>'+w.week+' · '+(weekMinutes/60).toFixed(2)+
+    ' | '+w.month+' · '+(monthMinutes/60).toFixed(2)+'</p><h3>'+w.family+'</h3>'+families.map(([n,m])=>'<p>'+esc(n)+' · '+(m/60).toFixed(2)+'</p>').join('')+
+    '</section><section id="result" hidden></section><section><h2>'+w.requests+'</h2><div id="requests"></div></section>'+
+    '<section id="record-section"></section><section><h2>'+w.history+'</h2><div id="history"></div></section>'+
+    '<p><a href="/portal/legacy">'+w.legacy+'</a></p><button id="logout">'+w.signout+'</button>';
+  const result=(r)=>{
+    const box=document.getElementById('result'); box.hidden=false;
+    const link=location.origin+'/portal/sign#token='+r.invite;
+    box.innerHTML='<h2>'+w.invite+'</h2><input readonly id="private-link" aria-label="Invitation link"><button id="copy-link">'+w.copy+'</button>';
+    box.querySelector('input').value=link;
+    bind('#copy-link',async()=>{await navigator.clipboard.writeText(link); document.getElementById('copy-link').textContent=w.copied;});
+    box.scrollIntoView({block:'start'});
+  };
+  const refresh=async r=>{await owner(); if(r?.invite) result(r);};
+  const requests=document.getElementById('requests');
+  if(!data.bookings.length) requests.textContent=w.none;
+  for (const b of data.bookings) {
+    const card=document.createElement('article');
+    card.innerHTML='<h3>'+esc(b.customer)+'</h3><p>'+esc(b.email)+' · '+esc(b.area)+'</p><p>'+esc(b.pupils.join(', '))+
+      ' · '+esc(b.kind==='siblings'?w.siblings:w.individual)+'</p><p class="muted">'+esc(scheduleText(b))+
+      '</p><p>'+w.status+' · '+esc(({requested:lang==='pl'?'Oczekuje':'Requested',confirmed:lang==='pl'?'Potwierdzona':'Confirmed',declined:lang==='pl'?'Odrzucona':'Declined',cancelled:lang==='pl'?'Anulowana':'Cancelled'})[b.status]||b.status)+(b.signed_at?' · '+w.signed:'')+'</p>';
+    requests.append(card);
+    if (b.status==='requested') {
+      const f=document.createElement('form');
+      f.innerHTML='<div class="grid">'+field(w.tutor,'tutor','Demo Piano Tutor')+
+        field(w.businessAddress,'businessAddress','Demo business address')+field(w.businessEmail,'businessEmail','tutor@example.invalid','email')+
+        field(w.location,'location','Demo teaching room')+field(w.miles,'miles','0','number','min="0" max="30" step="0.01"')+
+        field(w.payment,'payment',lang==='pl'?'Płatność po każdej wizycie':'Pay after each visit')+
+        field(w.cancellation,'cancellation',lang==='pl'?'Powiadom nauczyciela jak najszybciej':'Contact tutor as soon as possible')+
+        field(w.supervision,'supervision',lang==='pl'?'Opiekun pozostaje na miejscu':'Parent remains on premises')+
+        '</div>'+checked('checked',w.confirmCheck)+'<button type="submit">'+w.confirm+'</button>';
+      card.append(f);
+      f.onsubmit=async e=>{e.preventDefault(); const btn=f.querySelector('button');btn.disabled=true;
+        try {await refresh(await api('confirm-booking',{...formData(f),id:b.id,guardian:true}));} catch(err){error(err);btn.disabled=false;}};
+      actionButton(card,w.decline,'decline-booking',b.id,()=>refresh());
+    } else if (b.status==='confirmed') {
+      if (!b.signed_at) actionButton(card,w.replace,'replace-invite',b.id,refresh);
+      actionButton(card,w.cancel,'cancel-booking',b.id,()=>refresh());
+      if (b.agreement_id) {
+        const btn=document.createElement('button');btn.textContent=w.download;card.append(btn);
+        btn.onclick=async()=>{try {const r=await api('detail',{id:b.agreement_id});download(r);}catch(e){error(e);}};
+      }
+    }
+  }
+  const choices=[];
+  for (const b of data.bookings.filter(b=>b.status==='confirmed' && b.signed_at)) {
+    for (const v of b.visits) {
+      if (v.date>today || data.visits.some(x=>x.booking_id===b.id && x.visit_date===v.date && x.hour===v.hour)) continue;
+      choices.push({b,v});
+    }
+  }
+  const section=document.getElementById('record-section');
+  section.innerHTML='<h2>'+w.record+'</h2>';
+  if (!choices.length) section.innerHTML+='<p>'+w.none+'</p>';
+  else {
+    const f=document.createElement('form');
+    f.innerHTML=select(w.select,'choice',[['',w.choose],...choices.map(({b,v},i)=>[i,b.customer+' · '+v.date+' '+v.hour+':00'])])+
+      '<div id="pupil-fields"></div><button type="submit">'+w.save+'</button>';
+    section.append(f);
+    f.elements.choice.onchange=()=>{
+      const c=choices[Number(f.elements.choice.value)];
+      document.getElementById('pupil-fields').innerHTML=f.elements.choice.value===''?'':c.b.pupils.map((p,i)=>
+        '<fieldset><legend>'+esc(p)+'</legend>'+field(w.minutes,'minutes'+i,c.b.kind==='siblings'?'30':'60','number','min="0" max="60"')+
+        '<label>'+w.progress+'<textarea name="progress'+i+'" maxlength="1000"></textarea></label></fieldset>').join('');
+    };
+    f.onsubmit=async e=>{e.preventDefault();try {
+      const {b,v}=choices[Number(f.elements.choice.value)], d=formData(f);
+      await api('record-visit',{id:b.id,date:v.date,hour:v.hour,pupils:b.pupils.map((_,i)=>({minutes:Number(d['minutes'+i]),progress:d['progress'+i]}))});
+      await owner();
+    } catch(err){error(err);} };
+  }
+  const hist=document.getElementById('history');
+  if(!data.visits.length) hist.textContent=w.none;
+  for(const v of data.visits) {
+    const b=data.bookings.find(b=>b.id===v.booking_id), row=document.createElement('article');
+    row.textContent=v.visit_date+' '+v.hour+':00 · '+(b?.customer||'')+' · '+v.minutes+' min · '+
+      v.pupils.map(p=>(b?.pupils[p.pupil_index]||'')+': '+p.minutes+' min '+p.progress).join(' | ');
+    hist.append(row);
+  }
+  bind('#logout',async()=>{await api('logout');login();});
+}
+function actionButton(card,label,action,id,done) {
+  const button=document.createElement('button');button.textContent=label;card.append(button);
+  button.onclick=async()=>{if(!confirm(w.confirmAction)) return; button.disabled=true;
+    try {await done(await api(action,{id}));} catch(e){error(e);button.disabled=false;}};
+}
+if(page==='legacy') { import('/portal/client.js').catch(error); }
+else if(page==='book') booking().catch(error);
+else if(page==='owner') owner().catch(error);
+else if(page==='sign') sign().catch(error);
+else home();

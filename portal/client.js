@@ -189,5 +189,5 @@ const owner = async () => {
 };
 const page = document.body.dataset.page;
 if (page === 'sign') renderSign();
-else if (page === 'owner') owner().catch(showError);
+else if (page === 'legacy') owner().catch(showError);
 else home();
