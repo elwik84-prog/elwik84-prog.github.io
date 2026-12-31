@@ -1,8 +1,8 @@
 // Prices are in pence. Travel is calculated separately for each visit.
 export const pricing = Object.freeze({
-  version: 'time-volume-v2',
+  version: 'time-volume-v3',
   individualHourly: 4000,
-  siblingHourlyPerPupil: 3500,
+  siblingHourlyPerPupil: 3000,
   durations: [30, 45, 60],
   tiers: [{ visits: 8, percent: 10 }, { visits: 4, percent: 5 }],
 });
@@ -16,9 +16,10 @@ export function quoteLessons({ kind, minutes, visits, version = pricing.version 
       standardPerVisit: basePerVisit, siblingSavingPerVisit: 0, basePerVisit, percent: 0,
       recurringSavingPerVisit: 0, perVisit: basePerVisit, total: basePerVisit * visits, visits };
   }
-  if (version !== pricing.version || !pricing.durations.includes(minutes)) return null;
+  if (![pricing.version, 'time-volume-v2'].includes(version) || !pricing.durations.includes(minutes)) return null;
+  const siblingHourly = version === 'time-volume-v2' ? 3500 : pricing.siblingHourlyPerPupil;
   const standardPerVisit = pricing.individualHourly * minutes / 60 * pupils;
-  const basePerVisit = (kind === 'siblings' ? pricing.siblingHourlyPerPupil : pricing.individualHourly) * minutes / 60 * pupils;
+  const basePerVisit = (kind === 'siblings' ? siblingHourly : pricing.individualHourly) * minutes / 60 * pupils;
   const percent = pricing.tiers.find(t => visits >= t.visits)?.percent || 0;
   const perVisit = Math.round(basePerVisit * (100 - percent) / 100);
   return { version, minutesPerPupil: minutes, duration: minutes * pupils, pupils, standardPerVisit,
