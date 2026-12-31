@@ -138,7 +138,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
         fail('Membership details do not match');
     }
     const key = id();
-    db.prepare('INSERT INTO booking_requests (id,customer,email,area,pupils,kind,language,start_week,weeks,slots,status,created_at,duration_per_pupil,pricing_version,learner_type,membership_id,visit_count) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    db.prepare('INSERT INTO booking_requests (id,customer,email,area,pupils,kind,language,start_week,weeks,slots,status,created_at,duration_per_pupil,pricing_version,learner_type,membership_id,visit_count) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .run(key, customer, contact, area, JSON.stringify(pupils), kind, language, b.start, weeks, JSON.stringify(slots), 'requested', new Date().toISOString(), minutes, member?.pricing_version || pricing.version, learnerType, member?.id || null, visitCount);
     return { id: key, visits: visits.length, lessonTotal: member ? 0 : quoteLessons({kind, minutes, visits:visits.length}).total / 100 };
   };
