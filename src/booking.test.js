@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { lessonEstimate, weeklyAvailability } from './booking.js';
 
 test('estimates visits and lesson costs for both rates', () => {
-  assert.deepEqual(lessonEstimate('individual', 1, 4), { visits: 4, total: 160 });
-  assert.deepEqual(lessonEstimate('siblings', 2, 6), { visits: 12, total: 600 });
+  assert.deepEqual(lessonEstimate('individual', 1, 4), { visits: 4, total: 108 });
+  assert.deepEqual(lessonEstimate('siblings', 2, 6), { visits: 12, total: 240 });
 });
 
 test('rejects unsupported rates and quantities', () => {

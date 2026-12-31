@@ -13,7 +13,7 @@ const ukParts = (date = new Date()) => Object.fromEntries(new Intl.DateTimeForma
 }).formatToParts(date).map(p => [p.type, p.value]));
 const ukNow = clock => { const p = ukParts(clock()); return { date: p.year + '-' + p.month + '-' + p.day, hour: Number(p.hour) + Number(p.minute || 0) / 60 }; };
 const monday = date => new Date(date + 'T00:00:00Z').getUTCDay() === 1;
-export function initBookings(db, makeAgreement, clock = () => new Date()) {
+export function initBookings(db, makeAgreement, clock = () => new Date(), memberships = null) {
   const now = () => ukNow(clock);
   db.exec(`
     CREATE TABLE IF NOT EXISTS booking_requests (
@@ -42,6 +42,9 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
       db.exec("ALTER TABLE booking_requests ADD COLUMN duration_per_pupil INTEGER NOT NULL DEFAULT 60");
       db.exec("UPDATE booking_requests SET duration_per_pupil=30 WHERE kind='siblings'");
     }
+    if (!columns.includes('visit_count')) db.exec('ALTER TABLE booking_requests ADD COLUMN visit_count INTEGER');
+    if (!columns.includes('learner_type')) db.exec("ALTER TABLE booking_requests ADD COLUMN learner_type TEXT NOT NULL DEFAULT 'guardian'");
+    if (!columns.includes('membership_id')) db.exec('ALTER TABLE booking_requests ADD COLUMN membership_id TEXT REFERENCES memberships(id)');
     if (!columns.includes('pricing_version'))
       db.exec("ALTER TABLE booking_requests ADD COLUMN pricing_version TEXT NOT NULL DEFAULT 'legacy'");
     db.exec('CREATE TABLE IF NOT EXISTS portal_migrations (name TEXT PRIMARY KEY)');
@@ -54,7 +57,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
   } catch (e) { db.exec('ROLLBACK'); throw e; }
   const request = key => db.prepare('SELECT * FROM booking_requests WHERE id=?').get(text(key, 64));
   const decode = r => ({ ...r, pupils: JSON.parse(r.pupils), slots: JSON.parse(r.slots) });
-  const slotsFor = (start, weeks, slots, duration = 60) => {
+  const slotsFor = (start, weeks, slots, duration = 60, visitCount = null) => {
     if (!validDate(start) || !monday(start) || !Number.isInteger(weeks) || weeks < 1 || weeks > 12 ||
       !Array.isArray(slots) || slots.length < 1 || slots.length > 4) fail('Invalid schedule');
     const seen = new Set();
@@ -71,7 +74,13 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
     const result = [];
     for (let w = 0; w < weeks; w++) for (const s of slots)
       result.push({ date: plusDays(start, w * 7 + s.day), hour: s.hour });
-    return result.sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);
+    result.sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);
+    if (visitCount != null) {
+      if (!Number.isInteger(visitCount) || visitCount <= (weeks-1)*slots.length || visitCount > result.length)
+        fail('Invalid number of visits');
+      return result.slice(0,visitCount);
+    }
+    return result;
   };
   const future = s => { const n = now(); return s.date > n.date || (s.date === n.date && s.hour > n.hour); };
   const quarters = (s, duration) => Array.from({length:duration / 15}, (_, q) => ({ date:s.date, hour:s.hour + q / 4 }));
@@ -107,25 +116,36 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
     if (action !== 'request') return null;
     const customer = text(b.customer), contact = text(b.email), area = text(b.area, 100);
     const kind = text(b.kind), language = b.language === 'pl' ? 'pl' : 'en';
-    const pupils = Array.isArray(b.pupils) ? b.pupils.map(p => text(p, 80)) : [];
+    const learnerType = b.learnerType === 'adult' && kind === 'individual' ? 'adult' : 'guardian';
+    const pupils = learnerType === 'adult' ? [customer] : Array.isArray(b.pupils) ? b.pupils.map(p => text(p, 80)) : [];
     const weeks = Number(b.weeks), slots = b.slots;
     if (!customer || !email(contact) || !area || !['individual', 'siblings'].includes(kind) ||
       pupils.length !== (kind === 'siblings' ? 2 : 1) || pupils.some(p => !p) ||
       new Set(pupils.map(p => p.toLowerCase())).size !== pupils.length || b.consent !== true) fail('Complete the request details');
     const minutes = Number(b.minutes ?? (kind === 'siblings' ? 30 : 60));
     const duration = visitDuration(kind, minutes);
-    const visits = slotsFor(b.start, weeks, slots, duration);
+    const visitCount=b.visitCount == null ? null : Number(b.visitCount);
+    const visits = slotsFor(b.start, weeks, slots, duration, visitCount);
     if (visits.some(s => !future(s) || occupied(s, duration))) fail('A selected time is no longer available', 409);
     if (b.start > plusDays(now().date, 365)) fail('Choose a start within one year');
+    let member=null;
+    if (b.membershipToken) {
+      if (!memberships || visits.length!==1) fail('Membership credits book one visit at a time');
+      const redemption=memberships.prepareRedemption(b.membershipToken,visits[0].date);
+      member=redemption.member;
+      if (member.customer!==customer || member.email!==contact || member.area!==area || member.kind!==kind ||
+        member.minutes!==minutes || member.learner_type!==learnerType || member.pupils!==JSON.stringify(pupils))
+        fail('Membership details do not match');
+    }
     const key = id();
-    db.prepare('INSERT INTO booking_requests (id,customer,email,area,pupils,kind,language,start_week,weeks,slots,status,created_at,duration_per_pupil,pricing_version) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(key, customer, contact, area, JSON.stringify(pupils), kind, language, b.start, weeks, JSON.stringify(slots), 'requested', new Date().toISOString(), minutes, pricing.version);
-    return { id: key, visits: visits.length, lessonTotal: quoteLessons({kind, minutes, visits:visits.length}).total / 100 };
+    db.prepare('INSERT INTO booking_requests (id,customer,email,area,pupils,kind,language,start_week,weeks,slots,status,created_at,duration_per_pupil,pricing_version,learner_type,membership_id,visit_count) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(key, customer, contact, area, JSON.stringify(pupils), kind, language, b.start, weeks, JSON.stringify(slots), 'requested', new Date().toISOString(), minutes, member?.pricing_version || pricing.version, learnerType, member?.id || null, visitCount);
+    return { id: key, visits: visits.length, lessonTotal: member ? 0 : quoteLessons({kind, minutes, visits:visits.length}).total / 100 };
   };
   const ownerAction = (action, b) => {
     if (action === 'booking-list') {
       const bookings = db.prepare('SELECT b.*, a.signed_at FROM booking_requests b LEFT JOIN agreements a ON a.id=b.agreement_id ORDER BY b.created_at DESC').all().map(r => {
-        const item = decode(r); return { ...item, visits: slotsFor(r.start_week, r.weeks, item.slots, durationFor(r)) };
+        const item = decode(r); return { ...item, visits: slotsFor(r.start_week, r.weeks, item.slots, durationFor(r), r.visit_count) };
       });
       const visits = db.prepare('SELECT * FROM teaching_visits ORDER BY visit_date DESC').all().map(v => ({
         ...v, pupils: db.prepare('SELECT * FROM pupil_progress WHERE visit_id=? ORDER BY pupil_index').all(v.id)
@@ -136,7 +156,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
     return transaction(() => {
       const r = request(b.id);
       if (!r) fail('Booking not found', 404);
-      const item = decode(r), duration = durationFor(r), dates = slotsFor(r.start_week, r.weeks, item.slots, duration);
+      const item = decode(r), duration = durationFor(r), dates = slotsFor(r.start_week, r.weeks, item.slots, duration, r.visit_count);
       if (action === 'decline-booking') {
         if (r.status !== 'requested') fail('Request is no longer pending', 409);
         db.prepare("UPDATE booking_requests SET status='declined' WHERE id=?").run(r.id);
@@ -144,6 +164,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
       }
       if (action === 'cancel-booking') {
         if (r.status !== 'confirmed') fail('Booking is not confirmed', 409);
+        if (r.membership_id && dates.every(future)) memberships.restore(r.id);
         db.prepare("UPDATE booking_requests SET status='cancelled' WHERE id=?").run(r.id);
         db.prepare('DELETE FROM reserved_slots WHERE booking_id=?').run(r.id);
         db.prepare('UPDATE agreements SET revoked_at=? WHERE id=? AND signed_at IS NULL').run(new Date().toISOString(), r.agreement_id);
@@ -154,20 +175,21 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
         const miles = Number(b.miles);
         if (b.miles == null || b.miles === '' || !Number.isFinite(miles) || miles < 0 || miles > 30 || Math.abs(miles * 100 - Math.round(miles * 100)) > 0.00001)
           fail('Enter billable miles from 0 to 30');
-        const quote = quoteLessons({kind:r.kind, minutes:r.duration_per_pupil, visits:dates.length, version:r.pricing_version});
+        const quote = quoteLessons({kind:r.kind, minutes:r.duration_per_pupil, visits:r.membership_id ? 4 : dates.length, version:r.pricing_version});
         if (!quote) fail('Invalid saved pricing');
-        const travelPence = Math.round(miles * 50), feePence = quote.perVisit;
+        const travelPence = Math.round(miles * 50), feePence = r.membership_id ? 0 : quote.perVisit;
+        if (r.membership_id) memberships.consume(r.membership_id,r.id,dates[0].date);
         const schedule = dates.map(s => s.date + ' ' + formatHour(s.hour) + ' UK').join('\n');
         const input = {
-          customer: r.customer, email: r.email, guardian: b.guardian === true, tutor: text(b.tutor),
+          customer: r.customer, email: r.email, guardian: r.learner_type !== 'adult', tutor: text(b.tutor),
           businessAddress: text(b.businessAddress, 500), businessEmail: text(b.businessEmail),
           location: text(b.location, 500), firstDate: dates[0].date, schedule,
-          duration, pricing: quote, minutesPerPupil:r.duration_per_pupil, fee: feePence / 100, travel: travelPence / 100,
+          duration, pricing: quote, prepaid:r.membership_id ? {amount:quote.perVisit/100} : null, minutesPerPupil:r.duration_per_pupil, fee: feePence / 100, travel: travelPence / 100,
           total: (feePence + travelPence) * dates.length / 100,
           payment: text(b.payment, 500), cancellation: text(b.cancellation, 500), supervision: text(b.supervision, 500),
           language: r.language, kind: r.kind, pupils: item.pupils, dates, billableMiles: miles,
         };
-        if (!input.guardian) fail('Confirm the parent or guardian arrangement');
+        if (input.guardian && b.guardian !== true) fail('Confirm the parent or guardian arrangement');
         const agreement = makeAgreement(input);
         for (const s of dates) for (const q of quarters(s, duration)) db.prepare('INSERT INTO reserved_slots VALUES (?,?,?)').run(q.date, q.hour, r.id);
         db.prepare("UPDATE booking_requests SET status='confirmed', agreement_id=?, agreement_input=? WHERE id=?")

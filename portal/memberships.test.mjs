@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { createPortal } from './server.mjs';
+import { fakeGoogle, testConfig, testLogin } from './test-google.mjs';
+import { quoteLessons } from './pricing.mjs';
+
+test('bundle boundaries and historical prices', () => {
+  const quote=(kind,minutes,visits,version)=>quoteLessons({kind,minutes,visits,version});
+  for (const [n,p] of [[1,0],[2,0],[3,5],[4,10],[7,10],[8,15],[12,20],[16,25],[48,25]]) {
+    assert.equal(quote('individual',60,n).percent,p);
+  }
+  assert.equal(quote('individual',60,3).total,8550);
+  assert.equal(quote('siblings',30,3).total,7125);
+  assert.equal(quote('siblings',60,4).total,18000);
+  assert.equal(quote('siblings',45,3).perVisit,3563);
+  assert.equal(quote('siblings',30,3,'time-volume-v6').total,7500);
+  assert.equal(quote('individual',60,4,'time-volume-v4').total,14400);
+});
+
+test('manual membership activation, credit redemption, cancellation and renewal', async () => {
+  const dir=await mkdtemp(path.join(tmpdir(),'piano-member-'));
+  const google=fakeGoogle(), origin='https://preview.example';
+  let clock=new Date('2030-01-01T08:00:00Z');
+  const portal=await createPortal({databasePath:path.join(dir,'test.sqlite'),googleConfig:testConfig,
+    googleClient:google,origin,bookingClock:()=>clock});
+  await new Promise(r=>portal.server.listen(0,'127.0.0.1',r));
+  const base='http://127.0.0.1:'+portal.server.address().port;
+  const post=async(action,body={},cookie='')=>{
+    const r=await fetch(base+'/portal/api/'+action,{method:'POST',headers:{Origin:origin,
+      'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(body)});
+    return {status:r.status,body:await r.json()};
+  };
+  try {
+    const {session}=await testLogin(base,google);
+    const person={customer:'Demo Adult',email:'adult@example.invalid',area:'Demo town',
+      kind:'individual',minutes:60,learnerType:'adult',consent:true};
+    const request=await post('membership-request',person);
+    assert.equal(request.status,201); assert.equal(request.body.price,108);
+    const id=request.body.id;
+    assert.equal((await post('membership-activate',{id,paid:true})).status,401);
+    assert.equal((await post('membership-activate',{id},session)).status,400);
+    assert.equal((await post('membership-activate',{id,paid:true},session)).status,200);
+    assert.equal((await post('membership-activate',{id,paid:true},session)).status,409);
+    const token=(await post('membership-link',{id},session)).body.token;
+    const read=()=>post('membership-read',{token});
+    assert.equal((await read()).body.periods[0].remaining,4);
+    assert.equal((await read()).body.periods[0].ends,'2030-02-01');
+    const book=day=>post('request',{...person,start:'2030-01-07',weeks:1,visitCount:1,
+      slots:[{day,hour:10}],membershipToken:token});
+    const details={tutor:'Demo Tutor',businessAddress:'Demo address',businessEmail:'tutor@example.invalid',
+      location:'Demo room',miles:2,payment:'Prepaid',cancellation:'Contact tutor',supervision:'Adult learner'};
+    const ids=[];
+    for(let day=0;day<4;day++) {
+      const req=await book(day); assert.equal(req.status,201); ids.push(req.body.id);
+      const confirmed=await post('confirm-booking',{...details,id:req.body.id},session);
+      assert.equal(confirmed.status,200); assert.equal(confirmed.body.total,1);
+      const snap=(await post('read',{token:confirmed.body.invite})).body.snapshot;
+      assert.equal(snap.prepaid.amount,27); assert.equal(snap.guardian,false);
+    }
+    assert.equal((await read()).body.periods[0].remaining,0);
+    assert.equal((await book(4)).status,409);
+    assert.equal((await post('cancel-booking',{id:ids[0]},session)).status,200);
+    assert.equal((await read()).body.periods[0].remaining,1);
+    assert.equal((await post('cancel-booking',{id:ids[0]},session)).status,409);
+    clock=new Date('2030-02-01T08:00:00Z');
+    assert.equal((await post('membership-renew',{id,paid:true},session)).status,200);
+    const periods=(await read()).body.periods;
+    assert.equal(periods.length,2); assert.equal(periods[1].remaining,4);
+    const rotated=(await post('membership-link',{id},session)).body.token;
+    assert.notEqual(rotated,token); assert.equal((await read()).status,404);
+  } finally {
+    await new Promise(r=>portal.server.close(r)); portal.close(); await rm(dir,{recursive:true,force:true});
+  }
+});

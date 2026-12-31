@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { initBookings } from './bookings.mjs';
+import { initMemberships } from './memberships.mjs';
 import { createGoogleAuth } from './google-auth.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, createHash } from 'node:crypto';
@@ -62,7 +63,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, o
       supervision: clean(input.supervision, 500),
       language: input.language === 'pl' ? 'pl' : 'en', kind: input.kind || 'individual',
       pupils: Array.isArray(input.pupils) ? input.pupils : [], dates: Array.isArray(input.dates) ? input.dates : [],
-      billableMiles: input.billableMiles ?? null, pricing: input.pricing || null, minutesPerPupil: input.minutesPerPupil || null,
+      prepaid: input.prepaid ?? null, billableMiles: input.billableMiles ?? null, pricing: input.pricing || null, minutesPerPupil: input.minutesPerPupil || null,
       terms: input.language === 'pl' ? [
         'Lekcje będą prowadzone z należytą starannością. Zmiany terminów, miejsca i ceny wymagają pisemnej zgody.',
         'Rodzic lub opiekun organizuje lekcje dziecka. Uzgodniona osoba dorosła pozostaje na miejscu i jest dostępna. Lekcja odbywa się w widocznym miejscu. Kontakt odbywa się przez opiekuna. W razie zagrożenia lekcję należy przerwać.',
@@ -94,7 +95,8 @@ export async function createPortal({ databasePath, googleConfig, googleClient, o
       .run(id, hash(invite), expires, json, hash(json), created);
     return { id, invite, expires };
   };
-  const bookings = initBookings(db, makeAgreement, bookingClock);
+  const memberships = initMemberships(db, bookingClock);
+  const bookings = initBookings(db, makeAgreement, bookingClock, memberships);
   const send = (res, status, body, type = 'application/json; charset=utf-8', staticFile = false) => {
     res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
@@ -130,9 +132,10 @@ export async function createPortal({ databasePath, googleConfig, googleClient, o
         const body = await readBody(req);
         const remote = req.socket.remoteAddress || 'local';
         const action = route.slice('/portal/api/'.length);
-        if (action === 'availability' || action === 'request') {
-          if (limited('booking:' + action + ':' + remote, action === 'request' ? 30 : 300, 3600000)) return send(res, 429, { error: 'Try again later' });
-          return send(res, action === 'request' ? 201 : 200, bookings.publicAction(action, body));
+        if (['availability','request','membership-request','membership-read'].includes(action)) {
+          if (limited('booking:' + action + ':' + remote, ['request','membership-request'].includes(action) ? 30 : 300, 3600000)) return send(res, 429, { error: 'Try again later' });
+          const result = memberships.publicAction(action, body) ?? bookings.publicAction(action, body);
+          return send(res, ['request','membership-request'].includes(action) ? 201 : 200, result);
         }
         if (action === 'demo-invite') {
           if (limited('demo:' + remote, 30, 3600000)) return send(res, 429, { error: 'Try again later' });
@@ -167,6 +170,8 @@ export async function createPortal({ databasePath, googleConfig, googleClient, o
         const owner = auth.ownerSession(req);
         if (!owner) return send(res, 401, { error: 'Owner sign-in required' });
         if (action === 'whoami') return send(res, 200, owner);
+        const membershipResult = memberships.ownerAction(action, body);
+        if (membershipResult !== null) return send(res, 200, membershipResult);
         const bookingResult = bookings.ownerAction(action, body);
         if (bookingResult !== null) return send(res, 200, bookingResult);
         if (action === 'logout') {
@@ -205,8 +210,8 @@ export async function createPortal({ databasePath, googleConfig, googleClient, o
         return send(res, 404, { error: 'Not found' });
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'Method not allowed' });
-      if (route === '/portal' || route === '/portal/' || route === '/portal/sign' || route === '/portal/owner' || route === '/portal/book' || route === '/portal/legacy') {
-        const name = route.endsWith('/sign') ? 'sign' : route.endsWith('/owner') ? 'owner' : route.endsWith('/book') ? 'book' : route.endsWith('/legacy') ? 'legacy' : 'home';
+      if (route === '/portal' || route === '/portal/' || route === '/portal/sign' || route === '/portal/owner' || route === '/portal/book' || route === '/portal/member' || route === '/portal/legacy') {
+        const name = route.endsWith('/sign') ? 'sign' : route.endsWith('/owner') ? 'owner' : route.endsWith('/book') ? 'book' : route.endsWith('/member') ? 'member' : route.endsWith('/legacy') ? 'legacy' : 'home';
         return send(res, 200, page(name), 'text/html; charset=utf-8');
       }
       if (['/portal/client.js', '/portal/workflow-client.js', '/portal/pricing.mjs', '/portal/styles.css'].includes(route)) {

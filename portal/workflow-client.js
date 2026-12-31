@@ -113,85 +113,152 @@ const home = () => {
 };
 async function booking() {
   start(w.title);
-  app.innerHTML += '<p>' + w.intro + '</p><form id="booking">' +
-    select(w.kind,'kind',[['individual',w.individual],['siblings',w.siblings]]) +
-    select(w.length,'minutes',pricing.durations.map(n=>[n,n])) +
-    field(w.contact,'customer') + field(w.email,'email','','email') + field(w.area,'area') +
-    '<div id="pupils"></div><div class="grid">' + field(w.start,'start',nextMonday(),'date') +
-    '<label>'+w.count+' · <output id="visits-value">4</output><input name="visitCount" type="range" min="1" max="12" step="1" value="4"></label><input name="weeks" type="hidden" value="4"><p id="weeks-value"></p>' +
-    select(w.frequency,'frequency',[1,2,3,4].map(n=>[n,n])) + '</div><div id="slots"></div>' +
-    '<section aria-live="polite"><strong id="estimate"></strong><dl id="breakdown"></dl><p>' + w.travel + '</p><h3>'+w.tierLabel+'</h3><ul>'+pricing.tiers.slice().reverse().map((t,i)=>'<li>'+t.visits+(i<3?'–'+(pricing.tiers.slice().reverse()[i+1].visits-1):'+')+' '+w.visitUnit+' · '+t.percent+'%</li>').join('')+'</ul></section>' +
-    checked('consent',w.consent) + '<button type="submit">' + w.submit + '</button></form>';
-  const form = document.getElementById('booking');
-  let available = [], serial = 0;
-  const updateEstimate = () => {
-    const n = Number(form.elements.weeks.value)*Number(form.elements.frequency.value);
-    const q=quoteLessons({kind:form.elements.kind.value,minutes:Number(form.elements.minutes.value),visits:n});
-    document.getElementById('visits-value').value=n;
-    document.getElementById('weeks-value').textContent=w.weeks+' · '+form.elements.weeks.value;
-    document.getElementById('estimate').textContent=w.estimate+' · '+money(q.total)+' · '+n+' '+w.visits;
+  const params=new URLSearchParams(location.hash.slice(1)), memberToken=params.get('member');
+  let member=null;
+  if(memberToken) {
+    history.replaceState(null,'',location.pathname+'?lang='+lang);
+    member=await api('membership-read',{token:memberToken});
+  }
+  const extra=lang==='pl' ? {
+    plan:'Sposób rezerwacji', single:'Płatność za wizytę', bundle:'Pakiet lekcji', membership:'Członkostwo miesięczne',
+    redeem:'Wykorzystaj kredyt', learner:'Uczeń', adult:'Uczę się samodzielnie jako osoba dorosła', guardian:'Rodzic lub opiekun',
+    adultName:'Imię i nazwisko', membershipInfo:'Cztery wizyty w ciągu miesiąca od aktywacji. Niewykorzystane kredyty wygasają. Odnowienie ręczne. Dojazd dodatkowo.',
+    memberConsent:'Rozumiem zasady członkostwa i proszę o jego aktywację po potwierdzeniu płatności.',
+    adultConsent:'Potwierdzam dane i proszę o rezerwację.', prepaid:'Wykorzystano opłacony kredyt', memberTitle:'Członkostwo',
+    remaining:'Pozostałe kredyty', expires:'Wygasa', redeemLink:'Zarezerwuj wizytę z kredytu'
+  } : {
+    plan:'Booking option', single:'Pay as you go', bundle:'Lesson bundle', membership:'Monthly membership',
+    redeem:'Redeem a credit', learner:'Learner', adult:'I am an adult learning for myself', guardian:'Parent or guardian',
+    adultName:'Your full name', membershipInfo:'Four visits within one month of activation. Unused credits expire. Renew manually. Travel is extra.',
+    memberConsent:'I understand the membership terms and request activation after payment is confirmed.',
+    adultConsent:'I confirm these details and request a booking.', prepaid:'Prepaid credit used', memberTitle:'Membership',
+    remaining:'Remaining credits', expires:'Expires', redeemLink:'Book a prepaid visit'
+  };
+  app.innerHTML += '<p>'+w.intro+'</p><form id="booking">'+
+    select(extra.plan,'plan',member ? [['redeem',extra.redeem]] : [['single',extra.single],['bundle',extra.bundle],['membership',extra.membership]])+
+    select(w.kind,'kind',[['individual',w.individual],['siblings',w.siblings]])+
+    select(extra.learner,'learnerType',[['guardian',extra.guardian],['adult',extra.adult]])+
+    select(w.length,'minutes',pricing.durations.map(n=>[n,n]))+
+    '<div id="contact-label"></div>'+field(w.email,'email','','email')+field(w.area,'area')+
+    '<div id="pupils"></div><div id="schedule"></div>'+
+    '<section aria-live="polite"><strong id="estimate"></strong><dl id="breakdown"></dl><p>'+w.travel+'</p>'+
+    '<h3>'+w.tierLabel+'</h3><ul>'+pricing.tiers.slice().reverse().map((t,i,a)=>
+      '<li>'+t.visits+(i===a.length-1?'+':a[i+1].visits===t.visits+1?'':'–'+(a[i+1].visits-1))+' '+w.visitUnit+' · '+t.percent+'%</li>').join('')+'</ul></section>'+
+    '<div id="consent"></div><button type="submit">'+w.submit+'</button></form>';
+  const f=document.getElementById('booking'), e=f.elements;
+  let available=[], serial=0;
+  if(member) {
+    e.kind.value=member.kind; e.minutes.value=String(member.minutes); e.learnerType.value=member.learnerType;
+    e.email.value=member.email; e.area.value=member.area;
+    for(const el of [e.kind,e.minutes,e.learnerType,e.email,e.area]) el.disabled=true;
+  }
+  const isAdult=()=>e.kind.value==='individual' && e.learnerType.value==='adult';
+  const count=()=>e.plan.value==='membership'?4:e.plan.value==='redeem'?1:Number(e.visitCount?.value || 1);
+  const updateEstimate=()=>{
+    const q=quoteLessons({kind:e.kind.value,minutes:Number(e.minutes.value),visits:count(),version:member?.pricingVersion || pricing.version});
+    const prepaid=e.plan.value==='redeem';
+    const shown=prepaid ? quoteLessons({kind:e.kind.value,minutes:Number(e.minutes.value),visits:4,version:member.pricingVersion}) : q;
+    document.getElementById('estimate').textContent=prepaid?extra.prepaid+' · '+money(shown.perVisit):
+      w.estimate+' · '+money(q.total)+' · '+count()+' '+w.visits;
     document.getElementById('breakdown').innerHTML=[
-      [w.base,money(q.standardPerVisit)], [w.siblingSaving,'−'+money(q.siblingSavingPerVisit)],
-      [w.recurring+' ('+q.percent+'%)','−'+money(q.recurringSavingPerVisit)], [w.perVisit,money(q.perVisit)]
+      [w.base,money(shown.standardPerVisit)],[w.siblingSaving,'−'+money(shown.siblingSavingPerVisit)],
+      [w.recurring+' ('+shown.percent+'%)','−'+money(shown.recurringSavingPerVisit)],[w.perVisit,money(shown.perVisit)]
     ].map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('');
+    if(e.visitCount) document.getElementById('visits-value').value=e.visitCount.value;
+    if(e.visitCount) document.getElementById('weeks-value').textContent=w.weeks+' · '+Math.ceil(count()/Number(e.frequency.value));
   };
-  const pupils = () => {
-    const n = form.elements.kind.value === 'siblings' ? 2 : 1;
-    document.getElementById('pupils').innerHTML = Array.from({length:n},(_,i)=>field(w.pupil+' '+(i+1),'pupil'+i)).join('');
+  const people=()=>{
+    if(e.kind.value==='siblings' && e.learnerType.value==='adult') e.learnerType.value='guardian';
+    e.learnerType.closest('label').hidden=e.kind.value==='siblings';
+    e.learnerType.disabled=!!member || e.kind.value==='siblings';
+    const old=e.customer?.value || member?.customer || '';
+    document.getElementById('contact-label').innerHTML=field(isAdult()?extra.adultName:w.contact,'customer',old);
+    if(member) e.customer.readOnly=true;
+    const n=e.kind.value==='siblings'?2:1;
+    document.getElementById('pupils').innerHTML=isAdult()?'':Array.from({length:n},(_,i)=>
+      field(w.pupil+' '+(i+1),'pupil'+i,member?.pupils[i] || '', 'text', member?'readonly':'')).join('');
+    document.getElementById('consent').innerHTML=checked('consent',e.plan.value==='membership'?extra.memberConsent:isAdult()?extra.adultConsent:w.consent);
   };
-  const slots = () => {
-    const count = Number(form.elements.frequency.value);
-    document.getElementById('slots').innerHTML = Array.from({length:count},(_,i)=>
-      select(w.slot+' '+(i+1),'slot'+i,[['',available.length ? w.choose : w.noSlots], ...available.map(s=>[s.day+':'+s.hour,slotLabel(s)])])).join('');
+  const slots=()=>{
+    const target=document.getElementById('slots'); if(!target) return;
+    target.innerHTML=Array.from({length:Number(e.frequency.value)},(_,i)=>
+      select(w.slot+' '+(i+1),'slot'+i,[['',available.length?w.choose:w.noSlots],...available.map(s=>[s.day+':'+s.hour,slotLabel(s)])])).join('');
   };
-  const load = async () => {
-    const current=++serial;
-    available=[]; slots();
-    try { const r=await api('availability',{start:form.elements.start.value,weeks:Number(form.elements.weeks.value),kind:form.elements.kind.value,minutes:Number(form.elements.minutes.value)}); if (current === serial) { available=r.available; slots(); } }
-    catch(e) { if (current === serial) error(e); }
+  const load=async()=>{
+    const current=++serial; available=[]; slots();
+    if(e.plan.value==='membership') return;
+    try {
+      const weeks=Math.ceil(count()/Number(e.frequency.value));
+      const r=await api('availability',{start:e.start.value,weeks,kind:e.kind.value,minutes:Number(e.minutes.value)});
+      if(current===serial) {available=r.available;slots();}
+    } catch(err) {if(current===serial) error(err);}
   };
-  form.elements.kind.onchange=()=>{ pupils(); updateEstimate(); load(); };
-  form.elements.minutes.onchange=()=>{updateEstimate();load();};
-  form.elements.visitCount.oninput=()=>{
-    form.elements.weeks.value=Number(form.elements.visitCount.value)/Number(form.elements.frequency.value);
-    updateEstimate();
+  const schedule=()=>{
+    const box=document.getElementById('schedule'), mode=e.plan.value;
+    if(mode==='membership') { box.innerHTML='<p>'+extra.membershipInfo+'</p>'; return; }
+    const min=mode==='bundle'?3:1, max=mode==='bundle'?12:mode==='redeem'?1:2, initial=mode==='bundle'?3:1;
+    box.innerHTML='<div class="grid">'+field(w.start,'start',weekStart(),'date')+
+      '<label>'+w.count+' · <output id="visits-value">'+initial+'</output><input name="visitCount" type="range" min="'+min+'" max="'+max+'" value="'+initial+'"></label>'+
+      select(w.frequency,'frequency',(mode==='bundle'?[1,2,3,4]:[1]).map(n=>[n,n]))+'<p id="weeks-value"></p></div><div id="slots"></div>';
+    e.visitCount.oninput=()=>{
+      if(count()<Number(e.frequency.value)) e.visitCount.value=e.frequency.value;
+      if(Math.ceil(count()/Number(e.frequency.value))>12) e.visitCount.value=String(12*Number(e.frequency.value));
+      updateEstimate();
+    };
+    e.visitCount.onchange=load; e.start.onchange=load;
+    e.frequency.onchange=()=>{
+      e.visitCount.max=String(Math.min(48,12*Number(e.frequency.value)));
+      if(count()<Number(e.frequency.value)) e.visitCount.value=e.frequency.value;
+      if(Math.ceil(count()/Number(e.frequency.value))>12) e.visitCount.value=e.visitCount.max;
+      updateEstimate();load();
+    };
   };
-  form.elements.visitCount.onchange=load;
-  form.elements.frequency.onchange=()=>{
-    const frequency=Number(form.elements.frequency.value);
-    Object.assign(form.elements.visitCount,{min:String(frequency),max:String(12*frequency),step:String(frequency),
-      value:String(Number(form.elements.weeks.value)*frequency)});
-    slots(); updateEstimate();
-  };
-  form.elements.start.onchange=load;
-  const sample=new URLSearchParams(location.search).get('sample');
-  if (sample==='individual' || sample==='siblings') {
-    form.elements.kind.value=sample; form.elements.customer.value='Demo Parent';
-    form.elements.email.value='parent@example.invalid'; form.elements.area.value='Demo town';
-    form.elements.weeks.value='4'; form.elements.visitCount.value='4';
+  e.plan.onchange=()=>{schedule();people();updateEstimate();load();};
+  e.kind.onchange=()=>{people();updateEstimate();load();};
+  e.learnerType.onchange=people;
+  e.minutes.onchange=()=>{updateEstimate();load();};
+  const sample=params.get('sample');
+  if(!member && ['individual','siblings'].includes(sample)) {
+    e.kind.value=sample; e.plan.value='bundle'; e.email.value='parent@example.invalid'; e.area.value='Demo town';
   }
-  pupils();
-  if (sample==='individual' || sample==='siblings') {
-    form.elements.pupil0.value='Demo Pupil A';
-    if (sample==='siblings') form.elements.pupil1.value='Demo Pupil B';
+  schedule();people();
+  if(!member && ['individual','siblings'].includes(sample)) {
+    e.customer.value='Demo Parent'; e.pupil0.value='Demo Pupil A';
+    if(sample==='siblings') e.pupil1.value='Demo Pupil B';
   }
-  updateEstimate(); await load();
-  submit('#booking',async f=>{
-    const data=formData(f), n=data.kind==='siblings' ? 2 : 1;
-    const selected=Array.from({length:Number(data.frequency)},(_,i)=>{
-      const [day,hour]=String(data['slot'+i]||'').split(':').map(Number); return {day,hour};
-    });
-    if (new Set(selected.map(s=>s.day+':'+s.hour)).size !== selected.length) throw new Error(w.invalid);
-    const result=await api('request',{customer:data.customer,email:data.email,area:data.area,kind:data.kind,
-      pupils:Array.from({length:n},(_,i)=>data['pupil'+i]),start:data.start,weeks:Number(data.weeks),
-      slots:selected,minutes:Number(data.minutes),language:lang,consent:f.elements.consent.checked});
-    start(w.sent); app.innerHTML += '<section><p>' + w.pending + '</p><p class="muted">' + esc(result.id) + '</p><a href="' + url('') + '">' + w.back + '</a></section>';
+  updateEstimate();await load();
+  submit('#booking',async()=>{
+    const data={customer:e.customer.value,email:e.email.value,area:e.area.value,kind:e.kind.value,
+      minutes:Number(e.minutes.value),learnerType:isAdult()?'adult':'guardian',language:lang,consent:e.consent.checked,
+      pupils:isAdult()?[e.customer.value]:Array.from({length:e.kind.value==='siblings'?2:1},(_,i)=>e['pupil'+i].value)};
+    let result;
+    if(e.plan.value==='membership') result=await api('membership-request',data);
+    else {
+      const selected=Array.from({length:Number(e.frequency.value)},(_,i)=>{
+        const [day,hour]=String(e['slot'+i].value||'').split(':').map(Number); return {day,hour};
+      });
+      if(new Set(selected.map(s=>s.day+':'+s.hour)).size!==selected.length) throw new Error(w.invalid);
+      result=await api('request',{...data,start:e.start.value,weeks:Math.ceil(count()/Number(e.frequency.value)),
+        slots:selected,visitCount:count(),membershipToken:memberToken});
+    }
+    start(w.sent); app.innerHTML+='<section><p>'+w.pending+'</p><p class="muted">'+esc(result.id)+'</p><a href="'+url('')+'">'+w.back+'</a></section>';
   });
+}
+async function memberPage() {
+  const token=new URLSearchParams(location.hash.slice(1)).get('token');
+  history.replaceState(null,'',location.pathname+'?lang='+lang);
+  if(!token) throw new Error(w.invalid);
+  const m=await api('membership-read',{token});
+  const labels=lang==='pl'?['Członkostwo','Pozostałe kredyty','Wygasa','Zarezerwuj wizytę']:['Membership','Remaining credits','Expires','Book a prepaid visit'];
+  start(labels[0]);
+  app.innerHTML+='<section><p>'+esc(m.customer)+' · '+esc(m.kind==='siblings'?w.siblings:w.individual)+' · '+m.minutes+' min</p>'+
+    m.periods.map(p=>'<p>'+labels[1]+' · '+p.remaining+'/4 · '+labels[2]+' '+esc(p.ends)+'</p>').join('')+
+    '<a class="button" href="/portal/book?lang='+lang+'#member='+token+'">'+labels[3]+'</a></section>';
 }
 const agreementRows = s => [[w.tutor,s.tutor],[w.businessAddress,s.businessAddress],[w.businessEmail,s.businessEmail],
   [w.customer,s.customer],...(s.pupils?.length ? [[w.pupil,s.pupils.join(', ')]] : []),[w.location,s.location],[w.first,s.firstDate],[w.schedule,s.schedule],
   [w.kind,s.kind==='siblings'?w.siblings:w.individual],...(s.minutesPerPupil?[[w.length,s.minutesPerPupil]]:[]),
-  ...(s.pricing?[[w.recurring,s.pricing.percent+'%']]:[]),[w.fee,'£'+s.fee],[w.travelFee,'£'+s.travel],[w.total,'£'+s.total],
+  ...(s.pricing?[[w.recurring,s.pricing.percent+'%']]:[]),...(s.prepaid?[[lang==='pl'?'Opłacony kredyt':'Prepaid credit','£'+s.prepaid.amount]]:[]),[w.fee,'£'+s.fee],[w.travelFee,'£'+s.travel],[w.total,'£'+s.total],
   [w.payment,s.payment],[w.cancellation,s.cancellation],[w.supervision,s.supervision]];
 const download = record => {
   const s=record.snapshot, content=[w.agreement,...agreementRows(s).map(([k,v])=>k+': '+v),...s.terms,
@@ -251,9 +318,10 @@ async function owner() {
   const families=data.bookings.map(b=>[b.customer,data.visits.filter(v=>v.booking_id===b.id).reduce((n,v)=>n+v.minutes,0)]).filter(([,m])=>m);
   app.innerHTML+='<section><h2>'+w.teaching+'</h2><p>'+ (minutes/60).toFixed(2)+' '+w.hours+'</p><p>'+w.week+' · '+(weekMinutes/60).toFixed(2)+
     ' | '+w.month+' · '+(monthMinutes/60).toFixed(2)+'</p><h3>'+w.family+'</h3>'+families.map(([n,m])=>'<p>'+esc(n)+' · '+(m/60).toFixed(2)+'</p>').join('')+
-    '</section><section id="result" hidden></section><section><h2>'+w.requests+'</h2><div id="requests"></div></section>'+
+    '</section><section id="result" hidden></section><section id="memberships"></section><section><h2>'+w.requests+'</h2><div id="requests"></div></section>'+
     '<section id="record-section"></section><section><h2>'+w.history+'</h2><div id="history"></div></section>'+
     '<p><a href="/portal/legacy">'+w.legacy+'</a></p><button id="logout">'+w.signout+'</button>';
+  await ownerMemberships(document.getElementById('memberships'));
   const result=(r)=>{
     const box=document.getElementById('result'); box.hidden=false;
     const link=location.origin+'/portal/sign#token='+r.invite;
@@ -282,7 +350,7 @@ async function owner() {
         '</div>'+checked('checked',w.confirmCheck)+'<button type="submit">'+w.confirm+'</button>';
       card.append(f);
       f.onsubmit=async e=>{e.preventDefault(); const btn=f.querySelector('button');btn.disabled=true;
-        try {await refresh(await api('confirm-booking',{...formData(f),id:b.id,guardian:true}));} catch(err){error(err);btn.disabled=false;}};
+        try {await refresh(await api('confirm-booking',{...formData(f),id:b.id,guardian:b.learner_type!=='adult'}));} catch(err){error(err);btn.disabled=false;}};
       actionButton(card,w.decline,'decline-booking',b.id,()=>refresh());
     } else if (b.status==='confirmed') {
       if (!b.signed_at) actionButton(card,w.replace,'replace-invite',b.id,refresh);
@@ -330,6 +398,51 @@ async function owner() {
   }
   bind('#logout',async()=>{await api('logout');login();});
 }
+async function ownerMemberships(section) {
+  const l=lang==='pl'?{
+    title:'Członkostwa',none:'Brak członkostw',activate:'Aktywuj',renew:'Odnów',paid:'Potwierdzam otrzymanie płatności',
+    link:'Utwórz nowy prywatny link',warning:'Nowy link unieważnia poprzedni.',remaining:'Pozostałe kredyty',expires:'Wygasa',
+    copy:'Kopiuj link',private:'Prywatny link członkostwa'
+  }:{
+    title:'Memberships',none:'No memberships yet.',activate:'Activate',renew:'Renew',paid:'I confirm payment was received',
+    link:'Generate a new private link',warning:'A new link invalidates the previous link.',remaining:'Remaining credits',expires:'Expires',
+    copy:'Copy link',private:'Private membership link'
+  };
+  const {memberships}=await api('membership-list');
+  section.innerHTML='<h2>'+l.title+'</h2>'+(memberships.length?'':'<p>'+l.none+'</p>');
+  for(const m of memberships) {
+    const card=document.createElement('article');
+    card.innerHTML='<h3>'+esc(m.customer)+'</h3><p>'+esc(m.email)+' · '+esc(m.kind==='siblings'?w.siblings:w.individual)+
+      ' · '+m.minutes+' min · '+money(m.price)+'</p><p>'+w.status+' · '+esc(m.status)+'</p>'+
+      m.periods.map(p=>'<p>'+l.remaining+' · '+p.remaining+'/4 · '+l.expires+' '+esc(p.ends)+'</p>').join('');
+    const f=document.createElement('form');
+    f.innerHTML=checked('paid',l.paid)+'<button type="submit">'+(m.status==='requested'?l.activate:l.renew)+'</button>';
+    card.append(f);
+    f.onsubmit=async e=>{
+      e.preventDefault(); const btn=f.querySelector('button');btn.disabled=true;
+      try {await api(m.status==='requested'?'membership-activate':'membership-renew',{id:m.id,paid:f.elements.paid.checked});await owner();}
+      catch(err){error(err);btn.disabled=false;}
+    };
+    if(m.status==='active') {
+      const btn=document.createElement('button');btn.textContent=l.link;card.append(btn);
+      const note=document.createElement('p');note.textContent=l.warning;card.append(note);
+      btn.onclick=async()=>{
+        if(!confirm(l.warning)) return;
+        try {
+          const r=await api('membership-link',{id:m.id});
+          const box=document.getElementById('result'); box.hidden=false;
+          box.innerHTML='<h2>'+l.private+'</h2><input readonly aria-label="Membership link"><button id="copy-member">'+l.copy+'</button>';
+          const link=location.origin+'/portal/member?lang='+lang+'#token='+r.token;
+          box.querySelector('input').value=link;
+          bind('#copy-member',async()=>{await navigator.clipboard.writeText(link);});
+          box.scrollIntoView({block:'start'});
+        }catch(err){error(err);}
+      };
+    }
+    section.append(card);
+  }
+}
+
 function actionButton(card,label,action,id,done) {
   const button=document.createElement('button');button.textContent=label;card.append(button);
   button.onclick=async()=>{if(!confirm(w.confirmAction)) return; button.disabled=true;
@@ -337,6 +450,7 @@ function actionButton(card,label,action,id,done) {
 }
 if(page==='legacy') { import('/portal/client.js').catch(error); }
 else if(page==='book') booking().catch(error);
+else if(page==='member') memberPage().catch(error);
 else if(page==='owner') owner().catch(error);
 else if(page==='sign') sign().catch(error);
 else home();

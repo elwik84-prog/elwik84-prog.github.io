@@ -32,12 +32,12 @@ test('booking series, sibling signing, conflicts and per-pupil teaching records 
     const a=await post('request',req), overlap=await post('request',req);
     const b=await post('request',{...req,customer:'Demo Guardian',pupils:['B','C'],kind:'siblings',
       language:'pl',slots:[{day:1,hour:11}]});
-    assert.equal(a.body.lessonTotal,160); assert.equal(b.body.lessonTotal,200);
+    assert.equal(a.body.lessonTotal,108); assert.equal(b.body.lessonTotal,90);
     const details={guardian:true,tutor:'Demo Tutor',businessAddress:'Demo address',businessEmail:'tutor@example.invalid',
       location:'Demo room',miles:2,payment:'Per visit',cancellation:'Contact tutor',supervision:'Parent present'};
     assert.equal((await post('confirm-booking',{...details,id:a.body.id})).status,401);
     const confirmed=await post('confirm-booking',{...details,id:a.body.id},cookie);
-    assert.equal(confirmed.body.total,164);
+    assert.equal(confirmed.body.total,112);
     assert.equal((await post('confirm-booking',{...details,id:overlap.body.id},cookie)).status,409);
     const available=await post('availability',{start:'2030-01-07',weeks:4});
     assert.ok(!available.body.available.some(s=>s.day===0&&s.hour===10));
@@ -48,7 +48,7 @@ test('booking series, sibling signing, conflicts and per-pupil teaching records 
     assert.equal((await sign(replacement.body.invite)).status,409);
     assert.equal((await post('replace-invite',{id:a.body.id},cookie)).status,409);
     const sibling=await post('confirm-booking',{...details,id:b.body.id,miles:0},cookie);
-    assert.equal(sibling.body.total,200);
+    assert.equal(sibling.body.total,90);
     const read=await post('read',{token:sibling.body.invite});
     assert.equal(read.body.snapshot.language,'pl'); assert.equal(read.body.snapshot.pupils.length,2);
     assert.equal((await post('sign',{token:sibling.body.invite,signer:'Demo Guardian',accept:true,authority:true,earlyStart:true})).status,200);
