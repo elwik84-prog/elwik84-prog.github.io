@@ -9,7 +9,7 @@ const words = {
     home:'Lesson portal', book:'Request lessons', owner:'Owner workspace', sample:'Try a sample signature',
     intro:'Choose a weekly pattern. Elwira will confirm the dates and travel before sending an agreement.',
     contact:'Parent or guardian name', email:'Contact email', area:'Town or postcode', kind:'Visit type',
-    individual:'Individual', siblings:'Two siblings', length:'Minutes per pupil', count:'Number of visits', base:'Base lesson price per visit', siblingSaving:'Sibling saving per visit', recurring:'Recurring saving per visit', perVisit:'Lesson price per visit',
+    individual:'Individual', siblings:'Two siblings', length:'Minutes per pupil', count:'Number of visits', tierLabel:'Recurring lesson discounts', visitUnit:'visits', base:'Base lesson price per visit', siblingSaving:'Sibling saving per visit', recurring:'Recurring saving per visit', perVisit:'Lesson price per visit',
     pupil:'Pupil first name', start:'First week beginning (Monday)', weeks:'Number of weeks', frequency:'Visits per week',
     slot:'Weekly time', choose:'Choose a time', estimate:'Estimated lesson total', visits:'visits',
     travel:'Travel is extra at 50p per mile per visit, up to 30 miles. Elwira confirms the billable distance.',
@@ -42,7 +42,7 @@ const words = {
     home:'Portal lekcji', book:'Zapytaj o lekcje', owner:'Panel nauczyciela', sample:'Wypróbuj podpis',
     intro:'Wybierz cotygodniowe terminy. Elwira potwierdzi daty i dojazd przed wysłaniem umowy.',
     contact:'Imię i nazwisko rodzica lub opiekuna', email:'Adres e-mail', area:'Miejscowość lub kod pocztowy',
-    kind:'Rodzaj wizyty', individual:'Indywidualna', siblings:'Dwoje rodzeństwa', length:'Minuty na ucznia', count:'Liczba wizyt', base:'Cena podstawowa za wizytę', siblingSaving:'Rabat dla rodzeństwa za wizytę', recurring:'Rabat za cykl za wizytę', perVisit:'Cena lekcji za wizytę',
+    kind:'Rodzaj wizyty', individual:'Indywidualna', siblings:'Dwoje rodzeństwa', length:'Minuty na ucznia', count:'Liczba wizyt', tierLabel:'Rabaty za cykl lekcji', visitUnit:'wizyt', base:'Cena podstawowa za wizytę', siblingSaving:'Rabat dla rodzeństwa za wizytę', recurring:'Rabat za cykl za wizytę', perVisit:'Cena lekcji za wizytę',
     pupil:'Imię ucznia', start:'Pierwszy tydzień od poniedziałku', weeks:'Liczba tygodni', frequency:'Wizyty w tygodniu',
     slot:'Termin tygodniowy', choose:'Wybierz termin', estimate:'Szacowana cena lekcji', visits:'wizyt',
     travel:'Dojazd dodatkowo 50 pensów za milę na wizytę, do 30 mil. Elwira potwierdzi odległość.',
@@ -120,7 +120,7 @@ async function booking() {
     '<div id="pupils"></div><div class="grid">' + field(w.start,'start',nextMonday(),'date') +
     '<label>'+w.count+' · <output id="visits-value">4</output><input name="visitCount" type="range" min="1" max="12" step="1" value="4"></label><input name="weeks" type="hidden" value="4"><p id="weeks-value"></p>' +
     select(w.frequency,'frequency',[1,2,3,4].map(n=>[n,n])) + '</div><div id="slots"></div>' +
-    '<section aria-live="polite"><strong id="estimate"></strong><dl id="breakdown"></dl><p>' + w.travel + '</p></section>' +
+    '<section aria-live="polite"><strong id="estimate"></strong><dl id="breakdown"></dl><p>' + w.travel + '</p><h3>'+w.tierLabel+'</h3><ul>'+pricing.tiers.slice().reverse().map((t,i)=>'<li>'+t.visits+(i<3?'–'+(pricing.tiers.slice().reverse()[i+1].visits-1):'+')+' '+w.visitUnit+' · '+t.percent+'%</li>').join('')+'</ul></section>' +
     checked('consent',w.consent) + '<button type="submit">' + w.submit + '</button></form>';
   const form = document.getElementById('booking');
   let available = [], serial = 0;
