@@ -72,9 +72,13 @@ const title = `Elwira Kitala – ${c.title}`;
               <span class="sr-only menu-open-label">{c.nav.menu}</span>
               <span class="sr-only menu-close-label">{lang === 'pl' ? 'Zamknij menu' : 'Close menu'}</span>
             </summary>
-            <nav class="site-menu-panel" aria-label={lang === 'pl' ? 'Nawigacja główna' : 'Main navigation'}>
-              <div class="wrap site-menu-links">
-                {nav.map(([href, label, p]) => <a href={href} aria-current={p && p === page ? 'page' : undefined}>{label}</a>)}
+            <nav class="site-menu-panel" data-lenis-prevent aria-label={lang === 'pl' ? 'Nawigacja główna' : 'Main navigation'}>
+              <div class="site-menu-links">
+                {nav.map(([href, label, p], index) => <a href={href} aria-current={p && p === page ? 'page' : undefined}>
+                  <span class="site-menu-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                  <span>{label}</span>
+                  <svg class="site-menu-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12" /></svg>
+                </a>)}
               </div>
             </nav>
           </details>

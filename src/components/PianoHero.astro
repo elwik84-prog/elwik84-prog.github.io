@@ -6,14 +6,12 @@ const asset = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}videos/`;
 const poster = `${asset}piano-playing-poster.jpg`;
 ---
 
-<section id="top" class="piano-hero" aria-labelledby="piano-hero-title" data-home-parallax>
-  <div class="piano-hero-media" data-parallax aria-hidden="true" style={`--piano-poster: url("${poster}")`}>
-    <video autoplay muted loop playsinline preload="metadata" poster={`${asset}piano-playing-poster.jpg`}>
-      <source src={`${asset}piano-playing.mp4`} type="video/mp4" />
-    </video>
+<section id="top" class="piano-hero" aria-labelledby="piano-hero-title">
+  <div class="piano-hero-media" aria-hidden="true" style={`--piano-poster: url("${poster}")`}>
+    <video muted loop playsinline preload="none" data-src={`${asset}piano-playing.mp4`} poster={poster}></video>
   </div>
   <div class="piano-hero-shade" aria-hidden="true"></div>
-  <div class="piano-hero-content" data-parallax-content>
+  <div class="piano-hero-content">
     <p class="piano-hero-eyebrow"><span aria-hidden="true"></span>{c.area}</p>
     <h1 id="piano-hero-title">{c.title}</h1>
     <p class="piano-hero-lead">{c.intro}</p>
@@ -22,10 +20,59 @@ const poster = `${asset}piano-playing-poster.jpg`;
       <a class="piano-hero-about" href="#about">{c.nav.about}</a>
     </div>
   </div>
-  <div class="piano-hero-scroll-holder" data-parallax-content>
+  <div class="piano-hero-scroll-holder">
     <a class="piano-hero-scroll" href="#lessons" aria-label={lang === 'pl' ? 'Przewiń do lekcji' : 'Scroll to lessons'}>
       <span>{lang === 'pl' ? 'PRZEWIŃ' : 'SCROLL'}</span>
       <span class="piano-hero-scroll-icon" aria-hidden="true">↓</span>
     </a>
   </div>
+  <button type="button" class="piano-video-control" hidden
+    data-pause={lang === 'pl' ? 'Wstrzymaj film' : 'Pause video'}
+    data-play={lang === 'pl' ? 'Odtwórz film' : 'Play video'}></button>
 </section>
+
+<script>
+  const hero = document.querySelector<HTMLElement>('.piano-hero');
+  const video = hero?.querySelector<HTMLVideoElement>('video');
+  const control = hero?.querySelector<HTMLButtonElement>('.piano-video-control');
+  const menu = document.querySelector<HTMLDetailsElement>('#menu');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; addEventListener?: (type: string, listener: () => void) => void } }).connection;
+  if (hero && video && control) {
+    let visible = false;
+    let userPaused = false;
+    const updateControl = () => {
+      control.textContent = video.paused ? control.dataset.play! : control.dataset.pause!;
+    };
+    const sync = () => {
+      const enabled = !motion.matches && !connection?.saveData;
+      control.hidden = !enabled;
+      if (!enabled || !visible || document.hidden || menu?.open || userPaused) {
+        video.pause();
+        return;
+      }
+      if (!video.src && video.dataset.src) video.src = video.dataset.src;
+      video.muted = true;
+      void video.play().catch(updateControl);
+    };
+    video.addEventListener('play', updateControl);
+    video.addEventListener('pause', updateControl);
+    video.addEventListener('error', () => { control.hidden = true; });
+    control.addEventListener('click', () => {
+      userPaused = !video.paused;
+      if (userPaused) video.pause();
+      else sync();
+      updateControl();
+    });
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(hero);
+    document.addEventListener('visibilitychange', sync);
+    menu?.addEventListener('toggle', sync);
+    motion.addEventListener('change', sync);
+    connection?.addEventListener?.('change', sync);
+    updateControl();
+  }
+</script>
