@@ -9,7 +9,9 @@
   --color-ink: #171717;
   --color-primary: #000000;
   --color-accent: #000000;
-  --color-secondary: #d4d4d4;
+  --color-secondary: #b38a38;
+  --color-gold-ink: #80601d;
+  --color-gold-light: #d6ae58;
   --color-surface: #f5f5f5;
 }
 @layer base {
@@ -266,18 +268,17 @@ html:has(.site-menu[open]) { overflow: hidden; }
   }
 }
 
-/* Monochrome public header and imagery. */
+/* White surfaces and gold accents. */
 header { --header-surface: #ffffff; }
 body > header { background-color: var(--header-surface); }
-body > header .wrap > a { color: var(--color-accent); }
+body > header .wrap > a { color: var(--color-gold-ink); }
 .home .faq-item { background: var(--color-surface); }
-main img, .language-pill img { filter: grayscale(1); }
 .piano-hero :focus-visible { outline: 2px solid white; outline-offset: 3px; }
 .btn:focus-visible, .site-menu-toggle:focus-visible, .language-pill:focus-visible {
   outline: 2px solid var(--color-accent); outline-offset: 3px;
 }
 
-/* Keep the opening section white, with the monochrome film alongside the text. */
+/* Keep the opening section white, with the film alongside the text. */
 .piano-hero { background: white; color: var(--color-ink); }
 .piano-hero-media { inset: 0 0 0 50%; }
 .piano-hero-shade { display: none; }
@@ -300,3 +301,18 @@ main img, .language-pill img { filter: grayscale(1); }
   .piano-hero-content { width: 100%; padding: 2rem 1.25rem 3rem; }
   .piano-hero h1 { font-size: clamp(2.5rem, 10vw, 4rem); }
 }
+
+/* Gold is reserved for accents. Primary actions remain black with white text. */
+.site-menu-toggle, .service-icon svg, .site-menu-arrow, .faq-plus,
+.enquire-points li::before { color: var(--color-gold-ink); }
+.service-icon { background: white; border: 1px solid var(--color-secondary); }
+.site-menu-number, .timeline-year { color: var(--color-gold-ink); }
+.step-num { color: var(--color-gold-light); }
+.piano-hero-eyebrow > span { background: var(--color-secondary); }
+.piano-hero-about {
+  color: var(--color-gold-ink); text-decoration: none;
+  border: 1px solid var(--color-secondary); border-radius: 999px; padding-inline: 1.25rem;
+}
+.piano-hero-about:hover { background: var(--color-secondary); color: #171717; }
+.piano-hero-scroll-icon { color: var(--color-gold-ink); border-color: var(--color-secondary); }
+.piano-hero .piano-hero-primary { border-color: var(--color-secondary); }
