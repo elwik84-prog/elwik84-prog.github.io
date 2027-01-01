@@ -91,7 +91,7 @@ const base = link(lang, 'book');
       const list = root.querySelector<HTMLElement>('[data-calc-breakdown]')!;
       const rows = [
         [root.dataset.lessonLabel, money(q.total)],
-        [root.dataset.discount, q.percent + '%'],
+        [root.dataset.discountLabel, q.percent + '%'],
         [root.dataset.travelLabel, s.miles == null ? root.dataset.unknown : money(q.travelTotal)],
         [root.dataset.per, money(q.perVisit + q.travelPerVisit)]
       ];
