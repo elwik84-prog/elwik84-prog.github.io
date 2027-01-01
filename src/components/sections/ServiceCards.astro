@@ -1,6 +1,5 @@
 ---
 import PhotoCarousel from './PhotoCarousel.astro';
-import { link } from '../../content.js';
 const { c, lang = 'en' } = Astro.props;
 const pl = lang === 'pl';
 const slides = [
@@ -10,8 +9,3 @@ const slides = [
 ];
 ---
 <PhotoCarousel id="lessons" heading={c.servicesTitle} slides={slides} lang={lang} />
-<nav class="wrap service-links" aria-label={pl ? 'Zapytania o usługi' : 'Service enquiries'}>
-  <a href={link(lang, 'book')}>{c.book} <span aria-hidden="true">→</span></a>
-  <a href={link(lang, 'contact') + '?topic=accompaniment'}>{pl ? 'Zapytaj o akompaniament' : 'Enquire about accompaniment'} <span aria-hidden="true">→</span></a>
-  <a href={link(lang, 'contact')}>{pl ? 'Skontaktuj się' : 'Get in touch'} <span aria-hidden="true">→</span></a>
-</nav>
