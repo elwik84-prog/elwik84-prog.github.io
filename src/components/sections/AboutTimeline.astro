@@ -6,7 +6,7 @@ const { c, lang = 'en' } = Astro.props;
 ---
 <section id="about" class="wrap home-about">
   <div class="portrait-frame">
-    <Image src={portrait} alt={c.photoAlt} widths={[480, 800, 1200]} sizes="(min-width: 768px) 40vw, 100vw" class="aspect-[4/5] w-full rounded-md object-cover object-[45%_30%]" />
+    <Image src={portrait} alt={c.photoAlt} widths={[480, 800, 1200]} sizes="(min-width: 768px) 48vw, 100vw" class="w-full object-cover" />
   </div>
   <div class="home-about-copy">
     <h2 class="text-3xl font-semibold">{c.aboutTitle}</h2>

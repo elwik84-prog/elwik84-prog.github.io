@@ -5,7 +5,7 @@ const { c, lang = 'en' } = Astro.props;
 const pl = lang === 'pl';
 const slides = [
   { key: 'lessons', title: c.services[0][0], text: c.services[0][1], wide: [960, 1536] },
-  { key: 'accompaniment', title: c.services[1][0], text: c.services[1][1], wide: [960, 1536, 2200] },
+  { key: 'accompaniment', title: c.services[1][0], text: c.services[1][1], wide: [960, 1536] },
   { key: 'visits', title: pl ? 'Lekcje na miejscu' : 'In-person visits', text: pl ? 'Chelmsford i okolice. Szczegóły dojazdu i terminu ustalamy przed wizytą.' : 'Based in Chelmsford and travelling to surrounding areas. We agree travel and timing before the visit.', wide: [960, 1536] },
 ];
 ---

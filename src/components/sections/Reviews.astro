@@ -5,7 +5,6 @@ const pl = lang === 'pl';
 <section class="wrap home-reviews" data-public-reviews hidden>
   <span class="price-rule" aria-hidden="true"></span>
   <h2>{pl ? 'Opinie o lekcjach' : 'Lesson reviews'}</h2>
-  <p data-review-empty>{pl ? 'Tu pojawią się opinie zweryfikowanych klientów.' : 'Reviews from verified lesson customers will appear here.'}</p>
   <div class="review-cards" data-review-cards></div>
 </section>
 <script>
@@ -14,6 +13,7 @@ const pl = lang === 'pl';
     fetch('/portal/api/reviews-public', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'})
       .then(r => { if (!r.ok) throw new Error('Unavailable'); return r.json(); })
       .then(({reviews}) => {
+        if (!Array.isArray(reviews) || reviews.length === 0) return;
         const pl = document.documentElement.lang === 'pl';
         const cards = section.querySelector<HTMLElement>('[data-review-cards]')!;
         for (const review of reviews) {
@@ -28,7 +28,6 @@ const pl = lang === 'pl';
           card.append(heading, badge, comment);
           cards.append(card);
         }
-        section.querySelector<HTMLElement>('[data-review-empty]')!.hidden = reviews.length > 0;
         section.hidden = false;
       }).catch(() => {});
   }

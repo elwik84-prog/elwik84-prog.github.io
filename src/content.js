@@ -28,7 +28,7 @@ export const t = {
     cta: 'Get in touch', more: 'About me',
     services: [
       ['Piano lessons', 'In-person, one-to-one, for all levels. Including preparation for ABRSM exams.'],
-      ['Accompaniment', 'Piano accompaniment for violinists, violists, singers and choirs, including graded examinations, Grades 1–8.'],
+      ['Accompaniment', 'Piano accompaniment for singers, instrumentalists, choirs and ensembles, for rehearsals, performances and graded examinations.'],
       ['Travel', 'Based in Chelmsford. Up to 30 miles, at 50p per mile. Travel is added to the lesson price.'],
     ],
     watch: 'Listen',
@@ -82,7 +82,7 @@ export const t = {
     cta: 'Napisz do mnie', more: 'O mnie',
     services: [
       ['Lekcje fortepianu', 'Indywidualne, na żywo, dla każdego poziomu. Także przygotowanie do egzaminów ABRSM.'],
-      ['Akompaniament', 'Akompaniament fortepianowy dla skrzypków, altowiolistów, wokalistów i chórów, także na egzaminy stopni 1–8.'],
+      ['Akompaniament', 'Akompaniament fortepianowy dla wokalistów, instrumentalistów, chórów i zespołów podczas prób, występów i egzaminów.'],
       ['Dojazd', 'Chelmsford. Dojazd do 30 mil, 50 pensów za milę. Koszt dojazdu jest doliczany do ceny lekcji.'],
     ],
     watch: 'Posłuchaj',
