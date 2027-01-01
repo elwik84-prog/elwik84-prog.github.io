@@ -412,6 +412,15 @@ body > header .wrap > a { color: var(--color-gold-ink); }
 }
 .is-carousel .service-panel:first-child { opacity: var(--slide-opacity, 1); }
 .is-carousel .service-panel[aria-hidden="true"] { pointer-events: none; }
+.service-progress[hidden] { display: none; }
+.service-progress {
+  position: absolute; z-index: 3; inset: auto 0 0; height: 3px;
+  background: rgb(214 174 88 / .28); pointer-events: none;
+}
+.service-progress span {
+  display: block; width: 100%; height: 100%; background: var(--color-gold-light);
+  transform: scaleX(var(--progress, .3333)); transform-origin: left center;
+}
 .is-carousel .service-panel-content { padding-block: calc(var(--showcase-header) + 2rem) 6rem; }
 .service-links { display: flex; flex-wrap: wrap; gap: .75rem 2rem; padding-block: 1.25rem; }
 .service-links a { text-decoration: underline; text-underline-offset: .2em; }
@@ -449,3 +458,15 @@ body > header .wrap > a { color: var(--color-gold-ink); }
 .review-cards article { border: 1px solid #dedede; padding: 1.5rem; border-radius: .75rem; }
 .review-cards h3 { font-size: 1.3rem; font-weight: 600; }
 .review-verified { color: var(--color-gold-ink); font-weight: 600; margin-block: .4rem .8rem; }
+
+@media (max-width: 767px) {
+  .home .piano-hero-content, .home .service-panel-content, .home-about-copy,
+  .home .home-contact, .home-reviews { text-align: center; }
+  .home .piano-hero-actions { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; }
+  .home .service-panel-copy, .home .service-panel-description { margin-inline: auto; }
+  .home .service-controls { justify-content: center; gap: 1rem; }
+  .home .service-links, .home .home-contact { justify-content: center; }
+  .home-about-copy { width: 100%; }
+  .home-reviews .price-rule, .home-contact .price-rule { margin-inline: auto; }
+  .home .review-cards article { text-align: left; }
+}

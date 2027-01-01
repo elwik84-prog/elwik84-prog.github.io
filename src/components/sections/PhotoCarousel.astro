@@ -42,10 +42,15 @@ const headingId = id + '-heading';
       </div>
       <span class="sr-only" data-carousel-status aria-live="polite" aria-atomic="true"></span>
     </div>
+    <div class="service-progress" data-carousel-progress hidden role="progressbar"
+      aria-label={pl ? 'Postęp karuzeli' : 'Carousel progress'} aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <span aria-hidden="true"></span>
+    </div>
   </div>
 </section>
 
 <script>
+  import { carouselFrame } from '../../carousel-frame.js';
   document.querySelectorAll<HTMLElement>('[data-photo-carousel]').forEach(track => {
   const stage = track.querySelector<HTMLElement>('[data-carousel-stage]');
   const controls = track?.querySelector<HTMLElement>('[data-carousel-controls]');
@@ -55,6 +60,7 @@ const headingId = id + '-heading';
     const prev = controls.querySelector<HTMLButtonElement>('[data-slide-prev]')!;
     const next = controls.querySelector<HTMLButtonElement>('[data-slide-next]')!;
     const status = controls.querySelector<HTMLElement>('[data-carousel-status]')!;
+    const progressBar = track.querySelector<HTMLElement>('[data-carousel-progress]')!;
     const header = document.querySelector<HTMLElement>('body > header');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const room = matchMedia('(min-height: 501px)');
@@ -69,16 +75,13 @@ const headingId = id + '-heading';
       const height = stage.getBoundingClientRect().height;
       if (!height) return;
       const progress = Math.max(0, Math.min(slides.length - 1, -track.getBoundingClientRect().top / height));
-      const selected = Math.round(progress);
+      const { selected, opacities, percent } = carouselFrame(progress, slides.length, reduced.matches);
       slides.forEach((slide, index) => {
-        const lower = Math.floor(progress);
-        const fraction = progress - lower;
-        // Keep the lower image opaque while the next one fades over it.
-        const blend = fraction * fraction * (3 - 2 * fraction);
-        const opacity = reduced.matches ? Number(index === selected)
-          : index === lower ? 1 : index === lower + 1 ? blend : 0;
-        slide.style.setProperty('--slide-opacity', String(opacity));
+        slide.style.setProperty('--slide-opacity', String(opacities[index]));
       });
+      progressBar.style.setProperty('--progress', String(percent / 100));
+      if (progressBar.getAttribute('aria-valuenow') !== String(Math.round(percent)))
+        progressBar.setAttribute('aria-valuenow', String(Math.round(percent)));
       if (selected !== current) {
         current = selected;
         slides.forEach((slide, index) => {
@@ -112,6 +115,7 @@ const headingId = id + '-heading';
         enabled = shouldEnable;
         track.classList.toggle('is-carousel', enabled);
         controls.hidden = !enabled;
+        progressBar.hidden = !enabled;
         if (enabled) {
           stage.tabIndex = 0;
           stage.setAttribute('role', 'region');
