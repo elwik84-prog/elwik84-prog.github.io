@@ -204,3 +204,38 @@
 .sky-hero.hero-full { font-family: var(--font-sans); }
 .sky-hero.hero-full .sky-hero-title { font-family: var(--font-display); letter-spacing: -0.02em; 
 }
+
+/* The navigation opens over the page from the sticky header. */
+.site-menu-toggle {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border: 1px solid rgb(31 44 58 / .18); border-radius: 9999px;
+  background: white; color: var(--color-ink); cursor: pointer; list-style: none;
+}
+.site-menu-toggle::-webkit-details-marker { display: none; }
+.site-menu-toggle:hover, .site-menu[open] .site-menu-toggle { background: #f7f3ea; }
+.site-menu-toggle svg { width: 23px; height: 23px; }
+.site-menu .menu-close-icon, .site-menu .menu-close-label,
+.site-menu[open] .menu-open-icon, .site-menu[open] .menu-open-label { display: none; }
+.site-menu[open] .menu-close-icon { display: block; }
+.site-menu[open] .menu-close-label { display: block; }
+.site-menu-panel {
+  position: absolute; inset: 100% 0 auto; z-index: 1;
+  max-height: calc(100dvh - 5rem); overflow: auto; overscroll-behavior: contain;
+  background: white; color: var(--color-ink); border-bottom: 1px solid #d9d5cc;
+  box-shadow: 0 18px 35px rgb(31 44 58 / .16);
+}
+.site-menu-links { display: grid; grid-template-columns: 1fr; gap: .5rem 1.5rem; padding-block: 1.25rem; }
+.site-menu-links a {
+  display: flex; align-items: center; min-height: 48px; padding: .65rem .9rem;
+  border-radius: .75rem; font-weight: 600; text-decoration: none;
+}
+.site-menu-links a:hover, .site-menu-links a[aria-current=page] { background: #f7f3ea; color: var(--color-accent); }
+@media (min-width: 640px) { .site-menu-links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .site-menu-links { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block: 1.75rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  .site-menu[open] .site-menu-panel { animation: reveal-site-menu .32s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes reveal-site-menu {
+    from { clip-path: inset(0 0 0 100%); transform: translateY(14px); opacity: .75; }
+    to { clip-path: inset(0); transform: translateY(0); opacity: 1; }
+  }
+}
