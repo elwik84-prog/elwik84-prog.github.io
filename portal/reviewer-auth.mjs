@@ -19,7 +19,7 @@ export function createReviewerAuth({origin, googleConfig, providers = {}, fetche
   const configs = {google:googleConfig, microsoft:providers.microsoft, facebook:providers.facebook, x:providers.x};
   const enabled = name => Boolean(configs[name]?.clientId && configs[name]?.clientSecret &&
     (name !== 'facebook' || /^v\d+\.\d+$/.test(configs[name].graphVersion || '')));
-  const flowCookie = (v,age) => 'review_flow='+v+'; HttpOnly; SameSite=Lax; Path=/auth/reviewer; Max-Age='+age+secure;
+  const flowCookie = (v,age) => 'review_flow='+v+'; HttpOnly; SameSite=Lax; Path=/auth; Max-Age='+age+secure;
   const sessionCookie = (v,age) => 'review_session='+v+'; HttpOnly; SameSite=Strict; Path=/portal; Max-Age='+age+secure;
   const prune = () => {
     for (const map of [flows,sessions]) for (const [k,v] of map) if (v.expires <= Date.now()) map.delete(k);
@@ -38,14 +38,21 @@ export function createReviewerAuth({origin, googleConfig, providers = {}, fetche
     return r.json();
   };
   const handle = async (req,res,route) => {
-    const match=/^\/auth\/reviewer\/(google|microsoft|facebook|x)(\/callback)?$/.exec(route);
+    // Share the registered Google callback only for a matching reviewer flow.
+    if (route==='/auth/google/callback') {
+      const id=cookie(req,'review_flow'), flow=id && flows.get(hash(id));
+      const state=new URL(req.url,origin).searchParams.get('state');
+      if (!flow || flow.name!=='google' || !equal(state,flow.state)) return false;
+    }
+    const match=route==='/auth/google/callback' ? [route,'google','/callback'] :
+      /^\/auth\/reviewer\/(google|microsoft|facebook|x)(\/callback)?$/.exec(route);
     if (!match) return false;
     if (req.method!=='GET') {res.writeHead(405);res.end();return true;}
     const [,name,callbackPath]=match, config=configs[name];
     const fail = () => redirect(res,'/portal/review?auth=failed',[flowCookie('',0)]);
     if (!enabled(name)) {fail();return true;}
     prune();
-    const callback=origin+'/auth/reviewer/'+name+'/callback';
+    const callback=origin+(name==='google'?'/auth/google/callback':'/auth/reviewer/'+name+'/callback');
     const facebookBase='https://graph.facebook.com/'+(config.graphVersion || '');
     if (!callbackPath) {
       if (flows.size>=1000) {fail();return true;}

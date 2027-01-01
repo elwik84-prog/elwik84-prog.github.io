@@ -131,7 +131,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
     try {
       const url = new URL(req.url, allowedOrigin);
       const route = url.pathname;
-      if (await auth.handle(req, res, route) || await reviewerAuth.handle(req, res, route)) return;
+      if (await reviewerAuth.handle(req, res, route) || await auth.handle(req, res, route)) return;
       if (route.startsWith('/portal/api/')) {
         if (req.method !== 'POST') return send(res, 405, { error: 'POST required' });
         if (req.headers.origin !== allowedOrigin || !String(req.headers['content-type'] || '').startsWith('application/json')) {
