@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { lessonEstimate, weeklyAvailability } from './booking.js';
 
 test('estimates visits and lesson costs for both rates', () => {
-  assert.deepEqual(lessonEstimate('individual', 1, 4), { visits: 4, total: 108 });
+  assert.deepEqual(lessonEstimate('individual', 1, 4), { visits: 4, total: 126 });
   assert.deepEqual(lessonEstimate('siblings', 2, 6), { visits: 12, total: 240 });
 });
 
@@ -15,10 +15,10 @@ test('rejects unsupported rates and quantities', () => {
 });
 
 test('weekly slots cover only full hours on weekdays', () => {
-  assert.equal(weeklyAvailability.length, 40);
-  assert.equal(new Set(weeklyAvailability.map(slot => `${slot.day} ${slot.time}`)).size, 40);
+  assert.equal(weeklyAvailability.length, 45);
+  assert.equal(new Set(weeklyAvailability.map(slot => `${slot.day} ${slot.time}`)).size, 45);
   for (const { day, time } of weeklyAvailability) {
     assert.ok(day >= 1 && day <= 5);
-    assert.match(time, /^(09|1[0-6]):00$/);
+    assert.match(time, /^(1[0-8]):00$/);
   }
 });

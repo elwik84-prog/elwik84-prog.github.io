@@ -209,7 +209,7 @@ async function booking() {
   const setLength=(value=60)=>{
     const lengths=Array.from({length:32},(_,i)=>(i+1)*15)
       .map(total=>total/pupilCount()).filter(n=>Number.isInteger(n) && n>=15 && n<=120 && n%5===0 &&
-        (!member || member.pricingVersion===pricing.version || [30,45,60].includes(n)));
+        (!member || [pricing.version,'time-volume-v8'].includes(member.pricingVersion) || [30,45,60].includes(n)));
     document.getElementById('length-choice').innerHTML=select(ui.length,'minutes',lengths.map(n=>[n,n+' min']));
     const closest=lengths.reduce((best,n)=>Math.abs(n-value)<Math.abs(best-value)?n:best,lengths[0]);
     e.minutes.value=String(closest);

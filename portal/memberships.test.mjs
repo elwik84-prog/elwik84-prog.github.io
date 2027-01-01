@@ -11,10 +11,10 @@ test('review only shows savings that apply', () => {
   const quote=(kind,visits)=>quoteLessons({kind,minutes:60,visits});
   assert.deepEqual(reviewPriceRows(quote('individual',2)),[]);
   assert.deepEqual(reviewPriceRows(quote('individual',3)),[
-    ['base',3000],['recurring',-150],['perVisit',2850]
+    ['base',3500],['recurring',-175],['perVisit',3325]
   ]);
   assert.deepEqual(reviewPriceRows(quote('siblings',4)),[
-    ['base',6000],['siblingSaving',-1000],['recurring',-500],['perVisit',4500]
+    ['base',7000],['siblingSaving',-2000],['recurring',-500],['perVisit',4500]
   ]);
 });
 
@@ -23,17 +23,19 @@ test('bundle boundaries and historical prices', () => {
   for (const [n,p] of [[1,0],[2,0],[3,5],[4,10],[7,10],[8,15],[12,20],[16,25],[48,25]]) {
     assert.equal(quote('individual',60,n).percent,p);
   }
-  assert.equal(quote('individual',60,3).total,8550);
+  assert.equal(quote('individual',60,3).total,9975);
   assert.equal(quote('siblings',30,3).total,7125);
   assert.equal(quote('siblings',60,4).total,18000);
   assert.equal(quote('siblings',45,3).perVisit,3563);
   assert.equal(quote('siblings',30,3,'time-volume-v6').total,7500);
   assert.equal(quote('individual',60,4,'time-volume-v4').total,14400);
+  assert.equal(quote('individual',60,4,'time-volume-v8').total,10800);
+  assert.equal(quote('siblings',60,4,'time-volume-v8').total,18000);
 });
 
 test('long visits and up to four pupils use the sibling hourly rate', () => {
   const quote=(pupilCount,minutes,visits=1)=>quoteLessons({kind:pupilCount===1?'individual':'siblings',pupilCount,minutes,visits});
-  assert.equal(quote(1,90).perVisit,4500);
+  assert.equal(quote(1,90).perVisit,5250);
   assert.equal(quote(1,120).perVisit,6000);
   assert.equal(quote(2,45).duration,90);
   assert.equal(quote(3,40).perVisit,5000);
@@ -73,7 +75,7 @@ test('manual membership activation, credit redemption, cancellation and renewal'
     const person={customer:'Demo Adult',email:'adult@example.invalid',area:'Demo town',
       kind:'individual',minutes:60,learnerType:'adult',consent:true};
     const request=await post('membership-request',person);
-    assert.equal(request.status,201); assert.equal(request.body.price,108);
+    assert.equal(request.status,201); assert.equal(request.body.price,126);
     const id=request.body.id;
     assert.equal((await post('membership-activate',{id,paid:true})).status,401);
     assert.equal((await post('membership-activate',{id},session)).status,400);
@@ -93,7 +95,7 @@ test('manual membership activation, credit redemption, cancellation and renewal'
       const confirmed=await post('confirm-booking',{...details,id:req.body.id},session);
       assert.equal(confirmed.status,200); assert.equal(confirmed.body.total,1);
       const snap=(await post('read',{token:confirmed.body.invite})).body.snapshot;
-      assert.equal(snap.prepaid.amount,27); assert.equal(snap.guardian,false);
+      assert.equal(snap.prepaid.amount,31.5); assert.equal(snap.guardian,false);
     }
     assert.equal((await read()).body.periods[0].remaining,0);
     assert.equal((await book(4)).status,409);

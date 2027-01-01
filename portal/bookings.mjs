@@ -62,14 +62,14 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
   const request = key => db.prepare('SELECT * FROM booking_requests WHERE id=?').get(text(key, 64));
   const decode = r => ({ ...r, pupils: JSON.parse(r.pupils), slots: JSON.parse(r.slots),
     pupilAges: r.pupil_ages ? JSON.parse(r.pupil_ages) : null });
-  const slotsFor = (start, weeks, slots, duration = 60, visitCount = null) => {
+  const slotsFor = (start, weeks, slots, duration = 60, visitCount = null, minHour = 9) => {
     if (!validDate(start) || !monday(start) || !Number.isInteger(weeks) || weeks < 1 || weeks > 48 ||
       !Array.isArray(slots) || slots.length < 1 || slots.length > 4) fail('Invalid schedule');
     const seen = new Set();
     for (const s of slots) {
       if (!s || !Number.isInteger(s.day) || s.day < 0 || s.day > 4 ||
-        typeof s.hour !== 'number' || !Number.isInteger(s.hour * 4) || s.hour < 9 ||
-        s.hour + duration / 60 > 17) fail('Invalid weekly slots');
+        typeof s.hour !== 'number' || !Number.isInteger(s.hour * 4) || s.hour < minHour ||
+        s.hour + duration / 60 > 19) fail('Invalid weekly slots');
       for (let q = 0; q < duration / 15; q++) {
         const key = s.day + ':' + (s.hour + q / 4);
         if (seen.has(key)) fail('Overlapping weekly slots');
@@ -93,7 +93,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
     const seen = new Set(), today = now().date;
     const result = values.map(s => {
       if (!s || !validDate(s.date) || !Number.isFinite(s.hour) || !Number.isInteger(s.hour * 4) ||
-        s.hour < 9 || s.hour + duration / 60 > 17 ||
+        s.hour < (checkHorizon?10:9) || s.hour + duration / 60 > 19 ||
         [0,6].includes(new Date(s.date+'T00:00:00Z').getUTCDay())) fail('Invalid lesson date or time');
       if (checkHorizon && (s.date < today || s.date > plusDays(today,365))) fail('Choose dates within the next year');
       for (let q=0; q<duration/15; q++) {
@@ -136,9 +136,9 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
         for(let date=b.from; date<=b.to; date=plusDays(date,1)) {
           if(date<today || date>last || [0,6].includes(new Date(date+'T00:00:00Z').getUTCDay())) continue;
           const times=[];
-          for(let q=36;q<68;q++) {
+          for(let q=40;q<76;q++) {
             const hour=q/4, slot={date,hour};
-            if(hour+duration/60<=17 && future(slot) &&
+            if(hour+duration/60<=19 && future(slot) &&
               quarters(slot,duration).every(v=>!reserved.has(v.date+'|'+v.hour))) times.push(hour);
           }
           if(times.length) days[date]=times;
@@ -154,9 +154,9 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
       const reserved=new Set(db.prepare('SELECT visit_date,hour FROM reserved_slots WHERE visit_date>=? AND visit_date<?')
         .all(b.start,end).map(r=>r.visit_date+'|'+r.hour));
       const free=s=>quarters(s,duration).every(q=>!reserved.has(q.date+'|'+q.hour));
-      for (let day = 0; day < 5; day++) for (let quarter = 36; quarter < 68; quarter++) {
+      for (let day = 0; day < 5; day++) for (let quarter = 40; quarter < 76; quarter++) {
         const hour = quarter / 4;
-        if (hour + duration / 60 > 17) continue;
+        if (hour + duration / 60 > 19) continue;
         const s = { date: plusDays(b.start, day), hour };
         if (Array.from({length: weeks}, (_, w) => ({date: plusDays(s.date, w * 7), hour}))
           .every(v => future(v) && free(v))) available.push({ day, hour });
@@ -178,7 +178,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
     const duration = visitDuration(kind, minutes, pupils.length);
     const explicit=b.visits != null;
     const visitCount=b.visitCount == null ? null : Number(b.visitCount);
-    const visits = explicit ? selectedDates(b.visits,duration,true) : slotsFor(b.start, weeks, slots, duration, visitCount);
+    const visits = explicit ? selectedDates(b.visits,duration,true) : slotsFor(b.start, weeks, slots, duration, visitCount, 10);
     if (visits.some(s => !future(s) || occupied(s, duration))) fail('A selected time is no longer available', 409);
     if (!explicit && b.start > plusDays(now().date, 365)) fail('Choose a start within one year');
     let member=null;

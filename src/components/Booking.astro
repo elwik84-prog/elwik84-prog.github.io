@@ -7,8 +7,8 @@ const { lang = 'en' } = Astro.props;
 const c = t[lang];
 const copy = lang === 'pl' ? {
   title: 'Zapytaj o lekcje',
-  intro: 'Wybierz plan i podaj preferowane terminy. Dostępne godziny to poniedziałek–piątek 9:00–17:00 czasu brytyjskiego. Elwira potwierdzi termin, miejsce i cenę.',
-  type: 'Rodzaj wizyty', individual: 'Indywidualna · 60 minut · £30', siblings: 'Rodzeństwo · £25 za po 30 minut',
+  intro: 'Wybierz plan i podaj preferowane terminy. Dostępne godziny to poniedziałek–piątek 10:00–19:00 czasu brytyjskiego. Elwira potwierdzi termin, miejsce i cenę.',
+  type: 'Rodzaj wizyty', individual: 'Indywidualna · 60 minut · £35', siblings: 'Rodzeństwo · £25 za po 30 minut',
   frequency: 'Wizyty w tygodniu', weeks: 'Liczba tygodni', start: 'Początek pierwszego tygodnia (poniedziałek)',
   slots: 'Wybierz terminy na każdy tydzień', slotPlaceholder: 'Wybierz termin', slotError: 'Wybierz różne terminy wizyt.', mondayError: 'Wybierz poniedziałek.', times: 'Preferowane dni i godziny', timesHint: 'Na przykład wtorki po 16:00 i soboty rano. Czas brytyjski.',
   area: 'Miejscowość lub kod pocztowy', notes: 'Dodatkowe informacje (opcjonalnie)',
@@ -16,8 +16,8 @@ const copy = lang === 'pl' ? {
   send: 'Wyślij zapytanie o lekcje',
 } : {
   title: 'Request piano lessons',
-  intro: 'Choose a plan and share your preferred times. Hours are Monday–Friday, 9 am–5 pm UK time. Elwira will confirm the time, location and price.',
-  type: 'Visit type', individual: 'Individual · 60 minutes · £30', siblings: 'Siblings · £25 for 30 minutes each',
+  intro: 'Choose a plan and share your preferred times. Hours are Monday–Friday, 10 am–7 pm UK time. Elwira will confirm the time, location and price.',
+  type: 'Visit type', individual: 'Individual · 60 minutes · £35', siblings: 'Siblings · £25 for 30 minutes each',
   frequency: 'Visits per week', weeks: 'Number of weeks', start: 'First week beginning (Monday)',
   slots: 'Choose weekly time slots', slotPlaceholder: 'Select a time', slotError: 'Choose a different time for each visit.', mondayError: 'Choose a Monday.', times: 'Preferred days and times', timesHint: 'For example, Tuesdays after 4 pm and Saturday mornings. UK time.',
   area: 'Town or postcode', notes: 'Additional information (optional)',

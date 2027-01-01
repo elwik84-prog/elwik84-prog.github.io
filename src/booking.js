@@ -1,8 +1,8 @@
 import { quoteLessons } from '../portal/pricing.mjs';
-// Elwira's stated availability, 09:00–17:00 UK time Monday to Friday.
+// Elwira's stated availability, 10:00–19:00 UK time Monday to Friday.
 // Each slot is one hour. Requests still need confirmation for travel and existing bookings.
 export const weeklyAvailability = Array.from({ length: 5 }, (_, day) =>
-  Array.from({ length: 8 }, (_, hour) => ({ day: day + 1, time: `${String(hour + 9).padStart(2, '0')}:00` }))
+  Array.from({ length: 9 }, (_, hour) => ({ day: day + 1, time: `${String(hour + 10).padStart(2, '0')}:00` }))
 ).flat();
 
 export const weekdays = {
