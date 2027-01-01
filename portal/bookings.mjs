@@ -58,7 +58,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
   const request = key => db.prepare('SELECT * FROM booking_requests WHERE id=?').get(text(key, 64));
   const decode = r => ({ ...r, pupils: JSON.parse(r.pupils), slots: JSON.parse(r.slots) });
   const slotsFor = (start, weeks, slots, duration = 60, visitCount = null) => {
-    if (!validDate(start) || !monday(start) || !Number.isInteger(weeks) || weeks < 1 || weeks > 12 ||
+    if (!validDate(start) || !monday(start) || !Number.isInteger(weeks) || weeks < 1 || weeks > 48 ||
       !Array.isArray(slots) || slots.length < 1 || slots.length > 4) fail('Invalid schedule');
     const seen = new Set();
     for (const s of slots) {
@@ -76,10 +76,11 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
       result.push({ date: plusDays(start, w * 7 + s.day), hour: s.hour });
     result.sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);
     if (visitCount != null) {
-      if (!Number.isInteger(visitCount) || visitCount <= (weeks-1)*slots.length || visitCount > result.length)
+      if (!Number.isInteger(visitCount) || visitCount > 48 || visitCount < 1 || visitCount <= (weeks-1)*slots.length || visitCount > result.length)
         fail('Invalid number of visits');
       return result.slice(0,visitCount);
     }
+    if (result.length > 48) fail('Too many visits');
     return result;
   };
   const future = s => { const n = now(); return s.date > n.date || (s.date === n.date && s.hour > n.hour); };
@@ -101,15 +102,19 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
     if (action === 'availability') {
       if (!validDate(b.start) || !monday(b.start)) fail('Choose a Monday');
       const weeks = b.weeks == null ? 1 : Number(b.weeks);
-      if (!Number.isInteger(weeks) || weeks < 1 || weeks > 12) fail('Invalid number of weeks');
+      if (!Number.isInteger(weeks) || weeks < 1 || weeks > 48) fail('Invalid number of weeks');
       const duration = visitDuration(b.kind || 'individual', Number(b.minutes || 60), b.pupilCount == null ? undefined : Number(b.pupilCount));
       const available = [];
+      const end=plusDays(b.start,weeks*7);
+      const reserved=new Set(db.prepare('SELECT visit_date,hour FROM reserved_slots WHERE visit_date>=? AND visit_date<?')
+        .all(b.start,end).map(r=>r.visit_date+'|'+r.hour));
+      const free=s=>quarters(s,duration).every(q=>!reserved.has(q.date+'|'+q.hour));
       for (let day = 0; day < 5; day++) for (let quarter = 36; quarter < 68; quarter++) {
         const hour = quarter / 4;
         if (hour + duration / 60 > 17) continue;
         const s = { date: plusDays(b.start, day), hour };
         if (Array.from({length: weeks}, (_, w) => ({date: plusDays(s.date, w * 7), hour}))
-          .every(v => future(v) && !occupied(v, duration))) available.push({ day, hour });
+          .every(v => future(v) && free(v))) available.push({ day, hour });
       }
       return { available };
     }

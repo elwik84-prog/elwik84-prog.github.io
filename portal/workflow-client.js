@@ -193,7 +193,6 @@ async function booking() {
       [w.base,money(shown.standardPerVisit)],[w.siblingSaving,'−'+money(shown.siblingSavingPerVisit)],
       [w.recurring+' ('+shown.percent+'%)','−'+money(shown.recurringSavingPerVisit)],[w.perVisit,money(shown.perVisit)]
     ].map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('');
-    if(e.visitCount) document.getElementById('visits-value').value=e.visitCount.value;
     if(e.visitCount) document.getElementById('weeks-value').textContent=w.weeks+' · '+Math.ceil(count()/Number(e.frequency.value));
   };
   const people=()=>{
@@ -219,6 +218,7 @@ async function booking() {
     if(e.plan.value==='membership') return;
     try {
       const weeks=Math.ceil(count()/Number(e.frequency.value));
+      if(!Number.isInteger(weeks) || weeks<1 || weeks>48) return;
       const r=await api('availability',{start:e.start.value,weeks,kind:e.kind.value,pupilCount:pupilCount(),minutes:Number(e.minutes.value)});
       if(current===serial) {available=r.available;slots();}
     } catch(err) {if(current===serial) error(err);}
@@ -226,20 +226,45 @@ async function booking() {
   const schedule=()=>{
     const box=document.getElementById('schedule'), mode=e.plan.value;
     if(mode==='membership') { box.innerHTML='<p>'+extra.membershipInfo+'</p>'; return; }
-    const min=mode==='bundle'?3:1, max=mode==='bundle'?12:mode==='redeem'?1:2, initial=mode==='bundle'?3:1;
-    box.innerHTML='<div class="grid">'+field(w.start,'start',weekStart(),'date')+
-      '<label>'+w.count+' · <output id="visits-value">'+initial+'</output><input name="visitCount" type="range" min="'+min+'" max="'+max+'" value="'+initial+'"></label>'+
-      select(w.frequency,'frequency',(mode==='bundle'?[1,2,3,4]:[1]).map(n=>[n,n]))+'<p id="weeks-value"></p></div><div id="slots"></div>';
-    e.visitCount.oninput=()=>{
-      if(count()<Number(e.frequency.value)) e.visitCount.value=e.frequency.value;
-      if(Math.ceil(count()/Number(e.frequency.value))>12) e.visitCount.value=String(12*Number(e.frequency.value));
-      updateEstimate();
-    };
-    e.visitCount.onchange=load; e.start.onchange=load;
+    const min=mode==='bundle'?3:1, max=mode==='redeem'?1:48, initial=mode==='bundle'?3:1;
+    const dateLabel=lang==='pl'?'Tydzień rozpoczęcia':'Start week';
+    const dateHint=lang==='pl'?'Wybierz poniedziałek pierwszego tygodnia. Godziny według czasu UK.':'Choose the Monday of your first week. Times are UK local time.';
+    const numberLabel=lang==='pl'?'Liczba wizyt':'Number of visits';
+    const monday=new Date(weekStart()+'T00:00:00Z');
+    const dateFormat=new Intl.DateTimeFormat(lang==='pl'?'pl-PL':'en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+    const weeks=Array.from({length:53},(_,i)=>{
+      const d=new Date(monday.getTime()+i*7*86400000);
+      return [iso(d),dateFormat.format(d)];
+    }).filter(([v])=>Date.parse(v+'T00:00:00Z')<=Date.parse(ukDate()+'T00:00:00Z')+365*86400000);
+    const selected=ukDate()===weekStart()?weekStart():nextMonday();
+    box.innerHTML='<div class="schedule-fields"><div class="week-picker">'+select(dateLabel,'start',weeks)+
+      '<p class="muted">'+dateHint+'</p></div>'+
+      '<div class="visit-picker">'+(mode==='redeem'?
+        '<input type="hidden" name="visitCount" value="1"><p>'+numberLabel+' · 1</p>':
+        '<label>'+numberLabel+'<input name="visitCount" type="number" min="'+min+'" max="'+max+'" step="1" value="'+initial+'" required></label>'+
+        '<input name="visitsSlider" type="range" min="'+min+'" max="'+max+'" value="'+initial+'" aria-label="'+numberLabel+'">')+
+      '</div>'+select(w.frequency,'frequency',(mode==='redeem'?[1]:[1,2,3,4]).map(n=>[n,n]))+
+      '<p id="weeks-value" class="muted"></p></div><div id="slots"></div>';
+    e.start.value=selected;
+    if(mode!=='redeem') {
+      const sync=()=>{
+        const n=Number(e.visitCount.value);
+        if(!Number.isInteger(n) || n<min || n>max) return;
+        if(n<Number(e.frequency.value)) e.frequency.value=String(n);
+        e.visitsSlider.value=String(n);
+        updateEstimate();
+      };
+      e.visitCount.oninput=sync;
+      e.visitCount.onchange=()=>{sync();load();};
+      e.visitsSlider.oninput=()=>{e.visitCount.value=e.visitsSlider.value;sync();};
+      e.visitsSlider.onchange=load;
+    }
+    e.start.onchange=load;
     e.frequency.onchange=()=>{
-      e.visitCount.max=String(Math.min(48,12*Number(e.frequency.value)));
-      if(count()<Number(e.frequency.value)) e.visitCount.value=e.frequency.value;
-      if(Math.ceil(count()/Number(e.frequency.value))>12) e.visitCount.value=e.visitCount.max;
+      if(count()<Number(e.frequency.value)) {
+        e.visitCount.value=e.frequency.value;
+        if(e.visitsSlider) e.visitsSlider.value=e.frequency.value;
+      }
       updateEstimate();load();
     };
   };

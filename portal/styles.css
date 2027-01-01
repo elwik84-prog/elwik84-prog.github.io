@@ -55,3 +55,8 @@ input[type=range] { padding: .45rem 0; border: 0; accent-color: #34536d; }
 #review-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .5rem 1rem; }
 #review-details dt, #review-details dd { margin: 0; }
 @media (max-width: 34rem) { #review-details { grid-template-columns: 1fr; gap: .2rem; } #review-details dd { margin-bottom: .6rem; } }
+.schedule-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .5rem 1rem; align-items: start; }
+.week-picker .muted { margin: -.25rem 0 .75rem; }
+.schedule-fields input, .schedule-fields select { min-width: 0; max-width: 100%; }
+.visit-picker input[type=range] { margin: .1rem 0 .6rem; padding-left: 0; padding-right: 0; }
+#weeks-value { grid-column: 1 / -1; margin: 0; }
