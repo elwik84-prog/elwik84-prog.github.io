@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+import LessonCalculator from './LessonCalculator.astro';
+import { t, link } from '../content.js';
+import { pricing, money } from '../../portal/pricing.mjs';
+const { lang = 'en' } = Astro.props;
+const pl = lang === 'pl';
+const c = t[lang];
+const hourly = pence => money(pence).replace(/\.00$/, '');
+---
+<Base lang={lang} page="pricing" pageTitle={c.pricesTitle}>
+  <section class="wrap pricing-page">
+    <span class="price-rule" aria-hidden="true"></span>
+    <h1 class="text-4xl font-semibold sm:text-5xl">{c.pricesTitle}</h1>
+    <p class="mt-4 text-lg text-ink/70">{pl ? 'Oblicz orientacyjną cenę lekcji i przejdź do wyboru terminów.' : 'Calculate an estimated lesson price and continue to choose your times.'}</p>
+    <LessonCalculator lang={lang} portal={import.meta.env.PUBLIC_PORTAL_PREVIEW === '1'} />
+    <section class="pricing-details" aria-labelledby="pricing-details-title">
+      <h2 id="pricing-details-title" class="text-2xl font-semibold">{pl ? 'Stawki i zniżki' : 'Rates and discounts'}</h2>
+      <dl class="mt-4 divide-y divide-ink/10">
+        <div><dt>{pl ? 'Lekcja indywidualna · godzina' : 'Individual lesson · hour'}</dt><dd>{hourly(pricing.individualHourly)}</dd></div>
+        <div><dt>{pl ? 'Rodzeństwo · godzina na ucznia' : 'Siblings · hour per pupil'}</dt><dd>{hourly(pricing.siblingHourlyPerPupil)}</dd></div>
+        <div><dt>{pl ? 'Dojazd · do 30 mil na wizytę' : 'Travel · up to 30 miles per visit'}</dt><dd>{pl ? '50 pensów / mila' : '50p / mile'}</dd></div>
+        {[...pricing.tiers].reverse().map((tier, index, tiers) => {
+          const range = tiers[index + 1] ? (tiers[index + 1].visits === tier.visits + 1 ? String(tier.visits) : `${tier.visits}–${tiers[index + 1].visits - 1}`) : `${tier.visits}+`;
+          return <div><dt>{range} {pl ? 'wizyt' : 'visits'}</dt><dd>{tier.percent}% {pl ? 'rabatu' : 'off'}</dd></div>;
+        })}
+        <div><dt>{pl ? 'Członkostwo miesięczne · 4 wizyty' : 'Monthly membership · 4 visits'}</dt><dd>{pricing.tiers.find(tier => tier.visits === 4)?.percent}% {pl ? 'rabatu' : 'off'}</dd></div>
+      </dl>
+      <p class="mt-4 text-sm text-ink/70">{pl ? 'Elwira potwierdzi termin, odległość i ostateczną cenę.' : 'Elwira will confirm the time, billable distance and final price.'}</p>
+      <a class="mt-4 inline-block font-semibold underline underline-offset-4" href={link(lang, 'contact')}>{c.nav.contact} →</a>
+    </section>
+  </section>
+</Base>

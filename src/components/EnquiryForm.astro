@@ -98,6 +98,10 @@ const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
     update();
     if (form.getAttribute('action')) form.querySelector('button')!.disabled = false;
   }
+  if (form && new URLSearchParams(location.search).get('topic') === 'accompaniment') {
+    const accompaniment = form.querySelectorAll<HTMLInputElement>('input[name="topic"]')[1];
+    if (accompaniment) accompaniment.checked = true;
+  }
   if (form && new URLSearchParams(location.search).get('topic') === 'privacy') {
     const complaint = form.querySelector<HTMLInputElement>('[data-privacy-complaint]');
     if (complaint) complaint.checked = true;

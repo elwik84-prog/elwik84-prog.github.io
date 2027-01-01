@@ -33,6 +33,6 @@ const copy = lang === 'pl' ? {
     {import.meta.env.PUBLIC_PORTAL_PREVIEW === '1' ? (
       <p class="text-sm text-ink/70">{lang === 'pl' ? 'Przejdź z kalkulatora do wyboru terminów w portalu.' : 'Continue from the calculator to choose times in the portal.'}</p>
     ) : <EnquiryForm lang={lang} booking={copy} />}
-    <a class="mt-5 inline-block text-sm font-semibold underline underline-offset-4" href={link(lang) + '#prices'}>{c.pricesTitle}</a>
+    <a class="mt-5 inline-block text-sm font-semibold underline underline-offset-4" href={link(lang, 'pricing')}>{c.pricesTitle}</a>
   </section>
 </Base>

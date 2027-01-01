@@ -18,6 +18,9 @@ const labels = lang === 'pl' ? { topic:'Temat', send:'Wyślij zapytanie', sent:'
 </form>
 <script>
   document.querySelectorAll<HTMLFormElement>('[data-portal-enquiry]').forEach(form => {
+    const topic = new URLSearchParams(location.search).get('topic');
+    const select = form.querySelector<HTMLSelectElement>('select[name="topic"]');
+    if (select && topic === 'accompaniment') select.value = topic;
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const button=form.querySelector<HTMLButtonElement>('button')!;

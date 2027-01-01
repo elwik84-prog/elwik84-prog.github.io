@@ -14,3 +14,14 @@ const c = t[lang];
     {import.meta.env.PUBLIC_PORTAL_PREVIEW === '1' ? <PortalEnquiry lang={lang} /> : <EnquiryForm lang={lang} />}
   </section>
 </Base>
+
+<script>
+  // Retain the selected enquiry topic when switching language.
+  const topic = new URLSearchParams(location.search).get('topic');
+  const language = document.querySelector<HTMLAnchorElement>('a.language-pill');
+  if (language && (topic === 'accompaniment' || topic === 'privacy')) {
+    const url = new URL(language.href);
+    url.searchParams.set('topic', topic);
+    language.href = url.href;
+  }
+</script>

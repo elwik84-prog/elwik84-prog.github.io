@@ -6,56 +6,29 @@ import Steps from './sections/Steps.astro';
 import AboutTimeline from './sections/AboutTimeline.astro';
 import Faq from './sections/Faq.astro';
 import EnquiryBand from './sections/EnquiryBand.astro';
-import { t, media, link } from '../content.js';
+import { t, link } from '../content.js';
 import { pricing, money } from '../../portal/pricing.mjs';
 const { lang = 'en' } = Astro.props;
 const c = t[lang];
-const hasPrices = c.prices.length > 0 || c.availability;
+const hourly = money(pricing.individualHourly).replace(/\.00$/, '');
 ---
 <Base lang={lang} footer={false}>
   <PianoHero lang={lang} />
-
   <ServiceCards c={c} lang={lang} />
+
+  <section id="prices" class="wrap home-price-section" aria-labelledby="home-price-title">
+    <div class="home-price-content">
+      <span class="price-rule" aria-hidden="true"></span>
+      <h2 id="home-price-title">{lang === 'pl' ? 'Ceny lekcji' : 'Lesson prices'}</h2>
+      <p class="home-price-rate">{hourly}<span> / {lang === 'pl' ? 'godz.' : 'hour'}</span></p>
+      <p class="text-lg">{lang === 'pl' ? 'Indywidualne lekcje fortepianu' : 'Individual piano lessons'}</p>
+      <p class="mt-2 text-ink/70">{lang === 'pl' ? 'Dostępne są zniżki dla rodzeństwa i na cykle lekcji.' : 'Sibling and recurring lesson discounts are available.'}</p>
+      <a class="btn mt-6" href={link(lang, 'pricing')}>{lang === 'pl' ? 'Sprawdź ceny' : 'Explore pricing'} <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+
   <Steps c={c} />
   <AboutTimeline c={c} lang={lang} />
-
-  {hasPrices && (
-    <section id="prices" class="wrap mt-16" data-home-parallax>
-      <div data-parallax-content>
-      <h2 class="mb-5 text-3xl font-semibold">{c.pricesTitle}</h2>
-        <div class="card">
-          <ul class="divide-y divide-ink/10">
-            <li class="flex justify-between gap-4 py-3"><span>{lang === 'pl' ? 'Lekcja indywidualna · godzina' : 'Individual lesson · hour'}</span><span class="font-semibold">{money(pricing.individualHourly)}</span></li>
-            <li class="flex justify-between gap-4 py-3"><span>{lang === 'pl' ? 'Rodzeństwo · godzina na ucznia' : 'Siblings · hour per pupil'}</span><span class="font-semibold">{money(pricing.siblingHourlyPerPupil)}</span></li>
-            <li class="flex justify-between gap-4 py-3"><span>{lang === 'pl' ? 'Dojazd · do 30 mil' : 'Travel · up to 30 miles'}</span><span class="font-semibold">{lang === 'pl' ? '50 pensów za milę' : '50p per mile'}</span></li>
-          </ul>
-          {c.availability && <p class="mt-4 text-ink/70">{c.availability}</p>}
-          <a class="btn mt-5" href={link(lang, 'book') + '#calculator'}>{lang === 'pl' ? 'Oblicz cenę lekcji' : 'Calculate lesson price'}</a>
-
-        </div>
-      </div>
-    </section>
-  )}
-
-  {media.videos.length > 0 && (
-    <section id="listen" class="wrap mt-16" data-home-parallax>
-      <div data-parallax-content>
-      <h2 class="mb-5 text-3xl font-semibold">{c.watch}</h2>
-        <div class="grid gap-5 md:grid-cols-2">{media.videos.map((id) => <iframe class="aspect-video w-full rounded-md" src={`https://www.youtube-nocookie.com/embed/${id}`} title={c.watch} loading="lazy" allowfullscreen></iframe>)}</div>
-      </div>
-    </section>
-  )}
-
-  {media.reviews.length > 0 && (
-    <section id="reviews" class="wrap mt-16" data-home-parallax>
-      <div data-parallax-content>
-      <h2 class="mb-5 text-3xl font-semibold">{c.reviews}</h2>
-        <div class="grid gap-5 md:grid-cols-3">{media.reviews.map((r) => <figure class="card"><blockquote>{r.text}</blockquote><figcaption class="mt-3 text-sm font-semibold">{r.name}</figcaption></figure>)}</div>
-      </div>
-    </section>
-  )}
-
-  <Faq c={c} />
-
+  <Faq c={c} lang={lang} />
   <EnquiryBand c={c} lang={lang} />
 </Base>

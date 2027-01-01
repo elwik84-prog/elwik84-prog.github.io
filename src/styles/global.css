@@ -316,3 +316,57 @@ body > header .wrap > a { color: var(--color-gold-ink); }
 .piano-hero-about:hover { background: var(--color-secondary); color: #171717; }
 .piano-hero-scroll-icon { color: var(--color-gold-ink); border-color: var(--color-secondary); }
 .piano-hero .piano-hero-primary { border-color: var(--color-secondary); }
+
+/* Service photography fills the viewport below the sticky header. */
+.service-panel {
+  position: relative; isolation: isolate; display: flex; align-items: center;
+  min-height: calc(100svh - 69px); overflow: hidden; background: #171717; color: white;
+  scroll-margin-top: 69px;
+}
+.service-panel-image, .service-panel-shade { position: absolute; inset: 0; z-index: -1; }
+.service-panel-image { z-index: -2; }
+.service-panel-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.service-panel-shade {
+  background: linear-gradient(90deg, rgb(0 0 0 / .82), rgb(0 0 0 / .62) 42%, rgb(0 0 0 / .16) 100%);
+}
+.service-panel-content { padding-block: clamp(3rem, 8vh, 7rem); }
+.service-panel-copy { max-width: 40rem; }
+.service-panel-number {
+  color: var(--color-gold-light); font-size: .8rem; font-weight: 700; letter-spacing: .16em;
+}
+.service-panel h3 { margin-top: 1rem; font-size: clamp(3rem, 6.5vw, 7rem); line-height: .98; text-wrap: balance; }
+.service-panel-description { margin-top: 1.25rem; max-width: 34rem; font-size: clamp(1.05rem, 1.7vw, 1.4rem); line-height: 1.5; }
+.service-panel-action { margin-top: 1.75rem; border: 1px solid var(--color-gold-light); border-radius: 999px; gap: .65rem; }
+.service-panel :focus-visible { outline: 2px solid white; outline-offset: 3px; }
+.home-price-section { padding-block: clamp(4rem, 9vw, 9rem); }
+.home-price-content { max-width: 42rem; margin-inline: auto; text-align: center; }
+.price-rule { display: block; width: 3rem; height: 3px; background: var(--color-secondary); margin-bottom: 1rem; }
+.home-price-content .price-rule { margin-inline: auto; }
+.home-price-content h2 { font-size: clamp(2rem, 4vw, 3.5rem); }
+.home-price-rate { margin-block: .8rem .25rem; font-family: var(--font-display); font-size: clamp(3.5rem, 7vw, 6.5rem); line-height: 1; }
+.home-price-rate span { font-family: var(--font-sans); font-size: .22em; font-weight: 600; }
+.home-about { display: grid; align-items: center; gap: clamp(2rem, 5vw, 5rem); padding-block: clamp(3rem, 6vw, 6rem); }
+.home-about .portrait-frame { margin: 0; }
+.home-about .portrait-frame::after { display: none; }
+.home-contact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem; padding-block: 3rem; }
+.home > main > #how, .home > main > #faq { margin-block: 2rem; padding-block: 2rem; }
+.pricing-page { padding-block: clamp(2rem, 5vw, 5rem); }
+.pricing-page [data-lesson-calculator] { margin-top: 2rem; }
+.pricing-details { max-width: 52rem; padding-block: 1.5rem; }
+.pricing-details dl > div { display: flex; justify-content: space-between; gap: 1rem; padding-block: .7rem; }
+.pricing-details dt, .pricing-details dd { margin: 0; }
+.pricing-details dd { font-weight: 600; text-align: right; }
+@media (min-width: 768px) {
+  .home-about { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
+}
+@media (max-width: 767px) {
+  .service-panel { align-items: flex-end; }
+  .service-panel-shade { background: linear-gradient(0deg, rgb(0 0 0 / .88), rgb(0 0 0 / .58) 35%, transparent 78%); }
+  .service-panel-content { padding-block: 2.5rem max(2.5rem, env(safe-area-inset-bottom)); text-align: left; }
+  .service-panel h3 { font-size: clamp(2.5rem, 11vw, 4.5rem); }
+  .service-panel-action { width: auto; }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  html:has(body.home) { scroll-snap-type: y proximity; }
+  .service-panel { scroll-snap-align: start; }
+}

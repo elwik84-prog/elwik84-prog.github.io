@@ -85,13 +85,13 @@ const base = link(lang, 'book');
       request.setAttribute('aria-disabled', String(!valid));
       if (valid) request.href = root.dataset.portal === '1'
         ? '/portal/book?lang=' + root.dataset.lang + '&' + calculatorParams(s)
-        : '#enquiry';
+        : root.dataset.bookUrl + '?' + calculatorParams(s) + '#enquiry';
       const total = root.querySelector<HTMLElement>('[data-calc-total]')!;
       total.textContent = root.dataset.totalLabel + ' · ' + money(q.totalWithTravel);
       const list = root.querySelector<HTMLElement>('[data-calc-breakdown]')!;
       const rows = [
         [root.dataset.lessonLabel, money(q.total)],
-        [root.dataset.discountLabel, q.percent + '%'],
+        ...(q.percent ? [[root.dataset.discountLabel, q.percent + '%']] : []),
         [root.dataset.travelLabel, s.miles == null ? root.dataset.unknown : money(q.travelTotal)],
         [root.dataset.per, money(q.perVisit + q.travelPerVisit)]
       ];

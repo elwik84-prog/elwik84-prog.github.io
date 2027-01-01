@@ -1,27 +1,12 @@
 ---
-import EnquiryForm from '../EnquiryForm.astro';
-import PortalEnquiry from '../PortalEnquiry.astro';
+import { link } from '../../content.js';
 const { c, lang = 'en' } = Astro.props;
-// The front page has no footer, so the visit-counting notice sits under the form. Only the publish build counts visits.
-const counting = import.meta.env.PUBLIC_LIVE === '1' && import.meta.env.PUBLIC_NOTIFY_URL;
-const visitNote = lang === 'en'
-  ? 'Anonymous visit alerts may use the referring website and broad country or region. No cookies, names or stored IP addresses.'
-  : 'Anonimowe alerty o odwiedzinach mogą wykorzystywać stronę odsyłającą oraz przybliżony kraj lub region. Bez plików cookie, nazwisk i przechowywania adresów IP.';
 ---
-<section id="enquire" class="wrap mt-16 max-w-6xl" data-home-parallax aria-labelledby="enquire-title">
-  <div data-parallax-content class="grid items-center gap-8 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] xl:gap-14">
-    <div>
-      <span aria-hidden="true" class="mb-5 block h-1 w-16 rounded-full bg-secondary"></span>
-      <h2 id="enquire-title" class="max-w-xl text-3xl font-semibold sm:text-4xl lg:text-5xl">{c.closing}</h2>
-      <p class="mt-4 max-w-md text-lg leading-relaxed text-ink/70">{c.contactIntro}</p>
-      <ul class="enquire-points mt-6">
-        {c.enquirePoints.map((p) => <li>{p}</li>)}
-      </ul>
-      {!import.meta.env.PUBLIC_FORM_KEY && import.meta.env.PUBLIC_PORTAL_PREVIEW !== '1' && <p role="status" class="mt-8 max-w-md rounded-md border-l-2 border-secondary bg-neutral-50 px-4 py-3 text-sm leading-relaxed text-ink/70">{c.form.off}</p>}
-    </div>
-    <div class="enquire-card">
-      {import.meta.env.PUBLIC_PORTAL_PREVIEW === '1' ? <PortalEnquiry lang={lang} /> : <EnquiryForm lang={lang} showStatus={false} />}
-      {counting && <p class="mt-3 text-center text-xs text-ink/50">{visitNote}</p>}
-    </div>
+<section id="enquire" class="wrap home-contact" aria-labelledby="enquire-title">
+  <div>
+    <span class="price-rule" aria-hidden="true"></span>
+    <h2 id="enquire-title" class="text-3xl font-semibold sm:text-4xl">{c.closing}</h2>
+    <p class="mt-3 text-ink/70">{c.contactIntro}</p>
   </div>
+  <a class="btn" href={link(lang, 'contact')}>{c.cta} <span aria-hidden="true">→</span></a>
 </section>

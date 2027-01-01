@@ -16,19 +16,19 @@ const visitNote = lang === 'en'
 const other = lang === 'en' ? 'pl' : 'en';
 const language = lang === 'en' ? 'EN' : 'PL';
 const flag = lang === 'en' ? 'gb' : 'pl';
-const names = { '': c.nav.home, about: c.nav.about, contact: c.nav.contact, book: c.book };
+const names = { '': c.nav.home, about: c.nav.about, contact: c.nav.contact, book: c.book, pricing: c.pricesTitle };
 const home = link(lang);
 const nav = page === '' ? [
   [home + '#lessons', c.nav.lessons],
   [home + '#how', c.howTitle],
-  [home + '#prices', c.pricesTitle],
+  [link(lang, 'pricing'), c.pricesTitle, 'pricing'],
   [home + '#about', c.nav.about],
   [home + '#faq', c.nav.faq],
   [home + '#enquire', c.nav.contact],
 ] : [
   [home + '#lessons', c.nav.lessons],
   [home + '#how', c.howTitle],
-  [home + '#prices', c.pricesTitle],
+  [link(lang, 'pricing'), c.pricesTitle, 'pricing'],
   [link(lang, 'about'), c.nav.about, 'about'],
   [home + '#faq', c.nav.faq],
   [link(lang, 'contact'), c.nav.contact, 'contact'],
@@ -149,7 +149,7 @@ const title = `Elwira Kitala – ${c.title}`;
 
       // Phones get no smooth-scroll library and no scroll movement, fade or parallax.
       const phone = matchMedia('(max-width: 767px)').matches;
-      if (!phone) initializeLenisSmoothScroll();
+      if (!phone && !document.body.classList.contains('home')) initializeLenisSmoothScroll();
       const layers = [...document.querySelectorAll<HTMLElement>('[data-parallax]')];
       const bands = [...document.querySelectorAll<HTMLElement>('[data-home-parallax]')];
       if (!phone && (layers.length || bands.length) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -212,7 +212,7 @@ const title = `Elwira Kitala – ${c.title}`;
       if (!document.querySelector('[data-legal-page]') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         const found = [...document.querySelectorAll<HTMLElement>('main :is(h2, p, a.btn, #about a, #enquire span.block, .service-card, .step, .portrait-frame, .timeline li, .enquire-points li, .faq-item, .enquire-card, .card li)')];
         // Only the outermost match moves, so a card and the text inside it arrive together.
-        const items = found.filter((el) => el.getBoundingClientRect().top > innerHeight && !found.some((other) => other !== el && other.contains(el)));
+        const items = found.filter((el) => !el.closest('.service-panel') && el.getBoundingClientRect().top > innerHeight && !found.some((other) => other !== el && other.contains(el)));
         const enter = new IntersectionObserver((entries) => {
           entries.filter((e) => e.isIntersecting).forEach((e, i) => {
             const el = e.target as HTMLElement;
