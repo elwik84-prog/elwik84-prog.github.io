@@ -501,6 +501,86 @@ function login() {
 }
 const scheduleText = b => b.visits.map(s=>s.date+' '+formatHour(s.hour)).join(', ');
 const pupilSummary = (pupils,ages) => pupils.map((p,i)=>p+(ages?.[i]!=null?' · '+ages[i]+' '+(lang==='pl'?'lat':'years'):'')).join(', ');
+const reviewWords = lang==='pl' ? {
+  title:'Opinia o lekcjach', signin:'Zaloguj się, aby napisać opinię.', invite:'Otwórz prywatny link po ukończonej i opłaconej lekcji.',
+  name:'Nazwa wyświetlana publicznie', rating:'Ocena', comment:'Twoja opinia', consent:'Zgadzam się na publikację tej opinii i nazwy.',
+  submit:'Wyślij opinię', saved:'Dziękujemy. Opinia oczekuje na sprawdzenie.', owner:'Opinie klientów',
+  paid:'Potwierdzam, że płatność za odbytą lekcję została otrzymana.', create:'Utwórz link do opinii',
+  link:'Prywatny link do opinii', publish:'Opublikuj', reject:'Odrzuć'
+} : {
+  title:'Review your lessons', signin:'Sign in to leave a review.', invite:'Open the private invitation sent after your paid lesson.',
+  name:'Public display name', rating:'Rating', comment:'Your review', consent:'I agree to publish this review and display name.',
+  submit:'Submit review', saved:'Thank you. Your review is awaiting moderation.', owner:'Customer reviews',
+  paid:'I confirm payment was received for a completed lesson.', create:'Create review link',
+  link:'Private review link', publish:'Publish', reject:'Reject'
+};
+async function reviewPage() {
+  const fragment=new URLSearchParams(location.hash.slice(1)).get('invite');
+  if (fragment && /^[a-f0-9]{64}$/.test(fragment)) {
+    sessionStorage.setItem('piano_review_invite',fragment);
+    history.replaceState(null,'',location.pathname+location.search);
+  }
+  const invite=sessionStorage.getItem('piano_review_invite');
+  const info=await api('review-info');
+  start(reviewWords.title);
+  if (!info.signedIn) {
+    app.innerHTML+='<p>'+esc(invite?reviewWords.signin:reviewWords.invite)+'</p>';
+    const labels={google:'Google',microsoft:'Microsoft / Outlook',facebook:'Facebook',x:'X'};
+    for (const provider of info.providers)
+      app.innerHTML+='<p><a class="button" href="/auth/reviewer/'+provider+'">'+esc(labels[provider])+'</a></p>';
+    if (!info.providers.length) app.innerHTML+='<p>'+esc(w.error)+'</p>';
+    return;
+  }
+  if (!invite) {
+    app.innerHTML+='<p>'+esc(reviewWords.invite)+'</p>';
+  } else {
+    app.innerHTML+='<form id="review-form">'+field(reviewWords.name,'name','','text','maxlength="60"')+
+      select(reviewWords.rating,'rating',[[5,'5 / 5'],[4,'4 / 5'],[3,'3 / 5'],[2,'2 / 5'],[1,'1 / 5']])+
+      '<label>'+esc(reviewWords.comment)+'<textarea name="comment" maxlength="1500" required></textarea></label>'+
+      checked('consent',reviewWords.consent)+'<button type="submit">'+esc(reviewWords.submit)+'</button></form>';
+    submit('#review-form',async f=>{
+      const data=formData(f);
+      await api('review-submit',{invite,name:data.name,rating:Number(data.rating),comment:data.comment,consent:f.elements.consent.checked});
+      sessionStorage.removeItem('piano_review_invite');
+      app.innerHTML='<h1>'+esc(reviewWords.title)+'</h1><p>'+esc(reviewWords.saved)+'</p>';
+    });
+  }
+}
+async function ownerReviews(section) {
+  const {candidates,reviews}=await api('review-owner-list');
+  section.innerHTML='<h2>'+esc(reviewWords.owner)+'</h2>';
+  for (const item of candidates) {
+    const card=document.createElement('article');
+    card.innerHTML='<h3>'+esc(item.customer)+'</h3><p>'+esc(item.status || '')+'</p>';
+    if (!item.status || item.status==='invited') {
+      const form=document.createElement('form');
+      form.innerHTML=checked('paid',reviewWords.paid)+'<button type="submit">'+esc(reviewWords.create)+'</button>';
+      form.onsubmit=async e=>{
+        e.preventDefault();
+        try {
+          const r=await api('review-invite',{id:item.id,paid:form.elements.paid.checked});
+          const input=document.createElement('input');input.readOnly=true;
+          input.setAttribute('aria-label',reviewWords.link);
+          input.value=location.origin+'/portal/review#invite='+r.invite;
+          card.append(input);input.select();
+        } catch(err) {error(err);}
+      };
+      card.append(form);
+    }
+    section.append(card);
+  }
+  for (const r of reviews) {
+    const card=document.createElement('article');
+    card.innerHTML='<h3>'+esc(r.display_name)+' · '+r.rating+'/5</h3><p>'+esc(r.comment)+'</p><p>'+esc(r.status)+'</p>';
+    if (r.status==='pending') for (const status of ['published','rejected']) {
+      const button=document.createElement('button');button.textContent=status==='published'?reviewWords.publish:reviewWords.reject;
+      button.onclick=async()=>{try {await api('review-moderate',{id:r.booking_id,status});await ownerReviews(section);} catch(err){error(err);}};
+      card.append(button);
+    }
+    section.append(card);
+  }
+}
+
 async function owner() {
   let data, identity;
   try { identity=await api('whoami'); data=await api('booking-list'); } catch(e) { if(e.status===401) return login(); throw e; }
@@ -512,7 +592,7 @@ async function owner() {
   const families=data.bookings.map(b=>[b.customer,data.visits.filter(v=>v.booking_id===b.id).reduce((n,v)=>n+v.minutes,0)]).filter(([,m])=>m);
   app.innerHTML+='<section><h2>'+w.teaching+'</h2><p>'+ (minutes/60).toFixed(2)+' '+w.hours+'</p><p>'+w.week+' · '+(weekMinutes/60).toFixed(2)+
     ' | '+w.month+' · '+(monthMinutes/60).toFixed(2)+'</p><h3>'+w.family+'</h3>'+families.map(([n,m])=>'<p>'+esc(n)+' · '+(m/60).toFixed(2)+'</p>').join('')+
-    '</section><section id="result" hidden></section><section id="enquiries"></section><section id="memberships"></section><section><h2>'+w.requests+'</h2><div id="requests"></div></section>'+
+    '</section><section id="result" hidden></section><section id="enquiries"></section><section id="memberships"></section><section id="customer-reviews"></section><section><h2>'+w.requests+'</h2><div id="requests"></div></section>'+
     '<section id="record-section"></section><section><h2>'+w.history+'</h2><div id="history"></div></section>'+
     '<p><a href="/portal/legacy">'+w.legacy+'</a></p><button id="logout">'+w.signout+'</button>';
   const inbox=document.getElementById('enquiries');
@@ -529,6 +609,7 @@ async function owner() {
     inbox.append(card);
   }
   await ownerMemberships(document.getElementById('memberships'));
+  await ownerReviews(document.getElementById('customer-reviews'));
   const result=(r)=>{
     const box=document.getElementById('result'); box.hidden=false;
     const link=location.origin+'/portal/sign#token='+r.invite;
@@ -661,6 +742,7 @@ function actionButton(card,label,action,id,done) {
 if(page==='legacy') { import('/portal/client.js').catch(error); }
 else if(page==='book') booking().catch(error);
 else if(page==='member') memberPage().catch(error);
+else if(page==='review') reviewPage().catch(error);
 else if(page==='owner') owner().catch(error);
 else if(page==='sign') sign().catch(error);
 else home();

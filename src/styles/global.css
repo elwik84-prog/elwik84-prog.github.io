@@ -436,3 +436,11 @@ body > header .wrap > a { color: var(--color-gold-ink); }
   color: var(--color-gold-light); font-size: .9rem; font-weight: 700;
   letter-spacing: .12em; text-transform: uppercase; margin-bottom: .6rem;
 }
+
+.home-reviews { padding-block: clamp(3rem, 6vw, 6rem); }
+.home-reviews[hidden] { display: none; }
+.home-reviews h2 { font-size: clamp(2rem, 4vw, 3.5rem); margin-bottom: 1rem; }
+.review-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+.review-cards article { border: 1px solid #dedede; padding: 1.5rem; border-radius: .75rem; }
+.review-cards h3 { font-size: 1.3rem; font-weight: 600; }
+.review-verified { color: var(--color-gold-ink); font-weight: 600; margin-block: .4rem .8rem; }

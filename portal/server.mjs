@@ -2,6 +2,8 @@ import http from 'node:http';
 import { initBookings } from './bookings.mjs';
 import { initMemberships } from './memberships.mjs';
 import { createGoogleAuth } from './google-auth.mjs';
+import { createReviewerAuth } from './reviewer-auth.mjs';
+import { initReviews } from './reviews.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, createHash } from 'node:crypto';
 import { readFile, stat, mkdir, chmod } from 'node:fs/promises';
@@ -25,7 +27,7 @@ const page = name => `<!doctype html><html lang="en"><head><meta charset="utf-8"
 <header id="portal-header"></header>
 <main id="app" aria-live="polite"></main></body></html>`;
 
-export async function createPortal({ databasePath, googleConfig, googleClient, origin, staticRoot, bookingClock }) {
+export async function createPortal({ databasePath, googleConfig, googleClient, reviewerConfig, origin, staticRoot, bookingClock }) {
   if (!databasePath || !origin) throw new Error('Database path and exact origin are required');
   const allowedOrigin = new URL(origin).origin;
   await mkdir(path.dirname(databasePath), { recursive: true, mode: 0o700 });
@@ -48,6 +50,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, o
     );`);
   const sessions = new Map();
   const auth = createGoogleAuth({ db, origin: allowedOrigin, config: googleConfig, googleClient, sessions });
+  const reviewerAuth = createReviewerAuth({ origin: allowedOrigin, googleConfig, providers: reviewerConfig });
   const attempts = new Map();
   const now = () => new Date().toISOString();
   const lookup = raw => {
@@ -101,6 +104,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, o
   };
   const memberships = initMemberships(db, bookingClock);
   const bookings = initBookings(db, makeAgreement, bookingClock, memberships);
+  const reviews = initReviews(db);
   const send = (res, status, body, type = 'application/json; charset=utf-8', staticFile = false) => {
     res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
@@ -127,7 +131,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, o
     try {
       const url = new URL(req.url, allowedOrigin);
       const route = url.pathname;
-      if (await auth.handle(req, res, route)) return;
+      if (await auth.handle(req, res, route) || await reviewerAuth.handle(req, res, route)) return;
       if (route.startsWith('/portal/api/')) {
         if (req.method !== 'POST') return send(res, 405, { error: 'POST required' });
         if (req.headers.origin !== allowedOrigin || !String(req.headers['content-type'] || '').startsWith('application/json')) {
@@ -136,6 +140,17 @@ export async function createPortal({ databasePath, googleConfig, googleClient, o
         const body = await readBody(req);
         const remote = req.socket.remoteAddress || 'local';
         const action = route.slice('/portal/api/'.length);
+        if (action === 'review-info') return send(res, 200, {
+          providers: reviewerAuth.enabledProviders(), signedIn: Boolean(reviewerAuth.session(req))
+        });
+        if (action === 'review-logout') {
+          res.setHeader('Set-Cookie', reviewerAuth.logout(req));
+          return send(res, 200, { ok: true });
+        }
+        if (['reviews-public','review-submit'].includes(action)) {
+          if (limited('review:' + action + ':' + remote, 120, 3600000)) return send(res, 429, { error: 'Try again later' });
+          return send(res, 200, reviews.publicAction(action, body, reviewerAuth.session(req)));
+        }
         if (action === 'enquiry-request') {
           if (limited('enquiry:' + remote, 30, 3600000)) return send(res, 429, {error:'Try again later'});
           const name=clean(body.name), email=clean(body.email), topic=clean(body.topic,30), message=clean(body.message,2000);
@@ -184,6 +199,8 @@ export async function createPortal({ databasePath, googleConfig, googleClient, o
         const owner = auth.ownerSession(req);
         if (!owner) return send(res, 401, { error: 'Owner sign-in required' });
         if (action === 'whoami') return send(res, 200, owner);
+        if (['review-owner-list','review-invite','review-moderate'].includes(action))
+          return send(res, 200, reviews.ownerAction(action, body, owner));
         if (action === 'enquiry-list') return send(res, 200, {enquiries:db.prepare('SELECT * FROM enquiries ORDER BY created_at DESC').all()});
         if (action === 'enquiry-handle') {
           const result=db.prepare('UPDATE enquiries SET handled_at=? WHERE id=? AND handled_at IS NULL').run(now(),clean(body.id,64));
@@ -229,7 +246,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, o
         return send(res, 404, { error: 'Not found' });
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'Method not allowed' });
-      if (route === '/portal' || route === '/portal/' || route === '/portal/sign' || route === '/portal/owner' || route === '/portal/book' || route === '/portal/member' || route === '/portal/legacy') {
+      if (route === '/portal' || route === '/portal/' || route === '/portal/sign' || route === '/portal/owner' || route === '/portal/book' || route === '/portal/member' || route === '/portal/legacy' || route === '/portal/review') {
         const name = route.endsWith('/sign') ? 'sign' : route.endsWith('/owner') ? 'owner' : route.endsWith('/book') ? 'book' : route.endsWith('/member') ? 'member' : route.endsWith('/legacy') ? 'legacy' : 'home';
         return send(res, 200, page(name), 'text/html; charset=utf-8');
       }
@@ -269,7 +286,9 @@ export async function createPortal({ databasePath, googleConfig, googleClient, o
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const googleConfig = process.env.PIANO_GOOGLE_CONFIG_FILE
     ? JSON.parse(await readFile(process.env.PIANO_GOOGLE_CONFIG_FILE, 'utf8')) : null;
-  const portal = await createPortal({ databasePath: process.env.PIANO_PORTAL_DB, googleConfig,
+  const reviewerConfig = process.env.PIANO_REVIEWER_CONFIG_FILE
+    ? JSON.parse(await readFile(process.env.PIANO_REVIEWER_CONFIG_FILE, 'utf8')) : undefined;
+  const portal = await createPortal({ databasePath: process.env.PIANO_PORTAL_DB, googleConfig, reviewerConfig,
     origin: process.env.PIANO_PORTAL_ORIGIN, staticRoot: process.env.PIANO_PORTAL_STATIC });
   portal.server.listen(Number(process.env.PIANO_PORTAL_PORT || 8132), '127.0.0.1');
 }

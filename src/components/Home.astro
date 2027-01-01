@@ -6,6 +6,7 @@ import Steps from './sections/Steps.astro';
 import AboutTimeline from './sections/AboutTimeline.astro';
 import Faq from './sections/Faq.astro';
 import EnquiryBand from './sections/EnquiryBand.astro';
+import Reviews from './sections/Reviews.astro';
 import { t, link } from '../content.js';
 import { pricing, money } from '../../portal/pricing.mjs';
 const { lang = 'en' } = Astro.props;
@@ -29,6 +30,7 @@ const hourly = money(pricing.individualHourly).replace(/\.00$/, '');
 
   <Steps c={c} lang={lang} />
   <AboutTimeline c={c} lang={lang} />
+  <Reviews lang={lang} />
   <Faq c={c} lang={lang} />
   <EnquiryBand c={c} lang={lang} />
 </Base>
