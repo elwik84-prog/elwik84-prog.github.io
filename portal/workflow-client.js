@@ -141,24 +141,37 @@ async function booking() {
     remaining:'Remaining credits', expires:'Expires', redeemLink:'Book a prepaid visit'
   };
   const ui=lang==='pl' ? {
-    steps:['Lekcje','Terminy','Dane kontaktowe','Podsumowanie'], pupils:'Liczba uczniów',
-    length:'Czas całej wizyty', each:'min na ucznia', totalTime:'Czas wizyty', next:'Dalej',
-    review:'Sprawdź zgłoszenie', step:'Krok', of:'z', schedule:'Terminy wizyt', plan:'Sposób rezerwacji'
+    steps:['Dla kogo','Lekcje','Terminy','Dane kontaktowe','Podsumowanie'], who:'Dla kogo są lekcje?',
+    myself:'Dla mnie (osoba dorosła)', children:'Dla mojego dziecka lub dzieci', child:'Dziecko',
+    addChild:'Dodaj kolejne dziecko', remove:'Usuń', childName:'Imię dziecka',
+    length:'Długość lekcji', each:'min na dziecko', totalTime:'Czas całej wizyty', next:'Dalej',
+    review:'Sprawdź zgłoszenie', step:'Krok', of:'z', schedule:'Terminy wizyt', plan:'Sposób rezerwacji',
+    adultLabel:'Twoje imię i nazwisko', guardianLabel:'Imię i nazwisko rodzica lub opiekuna',
+    guardianConsent:'Potwierdzam, że jestem rodzicem lub opiekunem uprawnionym do rezerwacji i akceptuję ustalenia dotyczące bezpieczeństwa.',
+    requestConsent:'Potwierdzam dane i proszę o rezerwację.', changed:'Zmiana sposobu rezerwacji wyczyściła wybrane terminy.'
   } : {
-    steps:['Lessons','Schedule','Contact details','Review'], pupils:'Number of pupils',
-    length:'Total visit length', each:'min per pupil', totalTime:'Visit length', next:'Next',
-    review:'Review your request', step:'Step', of:'of', schedule:'Visit schedule', plan:'Booking option'
+    steps:['Who for','Lessons','Schedule','Contact details','Review'], who:'Who are the lessons for?',
+    myself:'Myself (adult)', children:'My child or children', child:'Child',
+    addChild:'Add another child', remove:'Remove', childName:'Child’s first name',
+    length:'Lesson length', each:'min per child', totalTime:'Total visit length', next:'Next',
+    review:'Review your request', step:'Step', of:'of', schedule:'Visit schedule', plan:'Booking option',
+    adultLabel:'Your full name', guardianLabel:'Parent or guardian’s full name',
+    guardianConsent:'I confirm I am the parent or guardian authorised to book for these children and acknowledge the safeguarding arrangements.',
+    requestConsent:'I confirm these details and request a booking.', changed:'Changing the booking option cleared the selected dates.'
   };
   const step=(n,content)=>'<div class="booking-step" data-step="'+n+'"'+(n?' hidden':'')+'><h2 tabindex="-1">'+ui.steps[n]+'</h2>'+content+'</div>';
+  const recipientChoice=(value,label)=>'<label class="recipient-choice"><input type="radio" name="recipient" value="'+value+'" required> <span>'+label+'</span></label>';
   app.innerHTML += '<p>'+w.intro+'</p><form id="booking" novalidate>'+
     '<div class="wizard-progress" aria-live="polite"><p id="step-status"></p><ol id="step-list"></ol></div>'+
-    step(0,select(extra.plan,'plan',member ? [['redeem',extra.redeem]] : [['single',extra.single],['bundle',extra.bundle],['membership',extra.membership]])+
-      '<input type="hidden" name="kind" value="individual">'+select(ui.pupils,'pupilCount',[1,2,3,4].map(n=>[n,n]))+
-      '<div id="length-choice"></div><p id="live-price" aria-live="polite"></p>')+
-    step(1,'<div id="schedule"></div>')+
-    step(2,select(extra.learner,'learnerType',[['guardian',extra.guardian],['adult',extra.adult]])+
-      '<div id="contact-label"></div>'+field(w.email,'email','','email')+field(w.area,'area')+'<div id="pupils"></div>')+
-    step(3,'<h3>'+ui.review+'</h3><dl id="review-details"></dl><section aria-live="polite"><strong id="estimate"></strong>'+
+    step(0,'<h3>'+ui.who+'</h3><div class="recipient-choices">'+recipientChoice('adult',ui.myself)+recipientChoice('guardian',ui.children)+'</div>'+
+      '<input type="hidden" name="learnerType" value=""><input type="hidden" name="pupilCount" value="1"><input type="hidden" name="kind" value="individual">'+
+      '<div id="child-controls" hidden></div>')+
+    step(1,select(extra.plan,'plan',member ? [['redeem',extra.redeem]] : [['single',extra.single],['bundle',extra.bundle],['membership',extra.membership]])+
+      '<div id="length-choice"></div><p id="duration-summary" class="muted"></p><p id="live-price" aria-live="polite"></p>')+
+    step(2,'<p id="schedule-note" class="notice" hidden>'+ui.changed+'</p><div id="schedule"></div>')+
+    step(3,'<label><span id="contact-name-label"></span><input name="customer" required></label>'+
+      field(w.email,'email','','email')+field(w.area,'area')+'<div id="pupils"></div>')+
+    step(4,'<h3>'+ui.review+'</h3><dl id="review-details"></dl><section aria-live="polite"><strong id="estimate"></strong>'+
       '<dl id="breakdown"></dl><p>'+w.travel+'</p><h3>'+w.tierLabel+'</h3><ul>'+pricing.tiers.slice().reverse().map((t,i,a)=>
       '<li>'+t.visits+(i===a.length-1?'+':a[i+1].visits===t.visits+1?'':'–'+(a[i+1].visits-1))+' '+w.visitUnit+' · '+t.percent+'%</li>').join('')+
       '</ul></section><div id="consent"></div>')+
@@ -166,29 +179,69 @@ async function booking() {
     '<button type="button" id="wizard-next">'+ui.next+'</button><button type="submit" id="wizard-submit" hidden>'+w.submit+'</button></div></form>';
   const f=document.getElementById('booking'), e=f.elements;
   const preset=calculatorSelection(new URLSearchParams(location.search));
-  if(!member && !params.has('sample')) {e.plan.value=preset.plan;e.pupilCount.value=String(preset.pupils);}
-  let calendar=null, currentStep=0;
+  const sample=params.get('sample');
+  let calendar=null, currentStep=0, childCount=member?.pupils.length || (sample==='siblings'?2:preset.pupils);
+  let childNames=member?.pupils.slice() || [], contactNames={adult:'',guardian:''};
   const pupilCount=()=>Number(e.pupilCount.value);
   const setLength=(value=60)=>{
     const lengths=Array.from({length:32},(_,i)=>(i+1)*15)
       .map(total=>total/pupilCount()).filter(n=>Number.isInteger(n) && n>=15 && n<=120 && n%5===0 &&
         (!member || member.pricingVersion===pricing.version || [30,45,60].includes(n)));
-    document.getElementById('length-choice').innerHTML=select(ui.length,'minutes',lengths.map(n=>
-      [n,(n*pupilCount())+' min']));
-    e.minutes.value=String(lengths.includes(value)?value:lengths[0]);
+    document.getElementById('length-choice').innerHTML=select(ui.length,'minutes',lengths.map(n=>[n,n+' min']));
+    const closest=lengths.reduce((best,n)=>Math.abs(n-value)<Math.abs(best-value)?n:best,lengths[0]);
+    e.minutes.value=String(closest);
     if(member) e.minutes.disabled=true;
   };
-  const syncKind=()=>{e.kind.value=pupilCount()===1?'individual':'siblings';};
-  if(member) {
-    e.pupilCount.value=String(member.pupils.length); syncKind(); e.pupilCount.disabled=true;
-    e.learnerType.value=member.learnerType;
-    e.email.value=member.email; e.area.value=member.area;
-    for(const el of [e.learnerType,e.email,e.area]) el.disabled=true;
+  const syncKind=()=>{
+    e.pupilCount.value=String(e.learnerType.value==='guardian'?childCount:1);
+    e.kind.value=pupilCount()===1?'individual':'siblings';
+  };
+  const isAdult=()=>e.learnerType.value==='adult';
+  const renderChildren=()=>{
+    const box=document.getElementById('child-controls');
+    box.hidden=e.learnerType.value!=='guardian';
+    if(box.hidden) {box.innerHTML='';return;}
+    box.innerHTML='<ul class="child-list">'+Array.from({length:childCount},(_,i)=>
+      '<li><span>'+ui.child+' '+(i+1)+'</span>'+
+      (i>0 && !member?'<button type="button" data-remove-child="'+i+'" aria-label="'+ui.remove+' '+ui.child+' '+(i+1)+'">'+ui.remove+'</button>':'')+'</li>').join('')+
+      '</ul>'+(!member && childCount<4?'<button type="button" id="add-child">+ '+ui.addChild+'</button>':'');
+  };
+  const updateWho=()=>{
+    const old=Number(e.minutes?.value || 60);
+    syncKind();renderChildren();setLength(old);bindLength();people();updateEstimate();
+    calendar?.setOptions(calendarOptions());
+  };
+  const recipients=Array.from(f.querySelectorAll('[name="recipient"]'));
+  if(!member) e.plan.value=sample? 'bundle':preset.plan;
+  if(member || ['individual','siblings'].includes(sample)) {
+    e.learnerType.value=member?.learnerType || 'guardian';
+    recipients.forEach(el=>{el.checked=el.value===e.learnerType.value;});
   }
-  const isAdult=()=>e.kind.value==='individual' && e.learnerType.value==='adult';
+  if(member) {
+    recipients.forEach(el=>el.disabled=true);
+    e.email.value=member.email; e.area.value=member.area;
+    for(const el of [e.email,e.area]) el.disabled=true;
+    contactNames[e.learnerType.value]=member.customer;
+  }
+  recipients.forEach(el=>el.onchange=()=>{
+    contactNames[e.learnerType.value]=e.customer.value;
+    e.learnerType.value=el.value;updateWho();
+  });
+  document.getElementById('child-controls').onclick=event=>{
+    const button=event.target.closest('button');if(!button || member) return;
+    if(button.id==='add-child' && childCount<4) {childCount++;}
+    else if(button.dataset.removeChild!=null && childCount>1) {
+      childNames.splice(Number(button.dataset.removeChild),1);childCount--;
+    } else return;
+    updateWho();
+    (document.getElementById('add-child') || document.querySelector('#child-controls button:last-of-type'))?.focus();
+  };
   const count=()=>e.plan.value==='membership'?4:Math.max(1,calendar?.getVisits().length || 0);
   const visitLabel=()=>count()===1?(lang==='pl'?'wizyta':'visit'):w.visits;
   const updateEstimate=()=>{
+    const n=Number(e.minutes.value);
+    document.getElementById('duration-summary').textContent=e.learnerType.value==='guardian'?
+      n+' '+ui.each+' · '+ui.totalTime+': '+(n*pupilCount())+' min':'';
     const q=quoteLessons({kind:e.kind.value,pupilCount:pupilCount(),minutes:Number(e.minutes.value),visits:count(),version:member?.pricingVersion || pricing.version});
     const prepaid=e.plan.value==='redeem';
     const shown=prepaid ? quoteLessons({kind:e.kind.value,pupilCount:pupilCount(),minutes:Number(e.minutes.value),visits:4,version:member.pricingVersion}) : q;
@@ -211,52 +264,52 @@ async function booking() {
     }
   };
   const people=()=>{
-    if(e.kind.value==='siblings' && e.learnerType.value==='adult') e.learnerType.value='guardian';
-    e.learnerType.closest('label').hidden=e.kind.value==='siblings';
-    e.learnerType.disabled=!!member || e.kind.value==='siblings';
-    const old=e.customer?.value || member?.customer || '';
-    document.getElementById('contact-label').innerHTML=field(isAdult()?extra.adultName:w.contact,'customer',old);
-    if(member) e.customer.readOnly=true;
-    const n=pupilCount();
-    const previous=Array.from(document.querySelectorAll('#pupils input')).map(el=>el.value);
-    document.getElementById('pupils').innerHTML=isAdult()?'':Array.from({length:n},(_,i)=>
-      field(w.pupil+' '+(i+1),'pupil'+i,member?.pupils[i] || previous[i] || '', 'text', member?'readonly':'')).join('');
-    document.getElementById('consent').innerHTML=checked('consent',e.plan.value==='membership'?extra.memberConsent:isAdult()?extra.adultConsent:w.consent);
+    document.getElementById('contact-name-label').textContent=isAdult()?ui.adultLabel:ui.guardianLabel;
+    e.customer.value=contactNames[e.learnerType.value] || '';
+    e.customer.readOnly=!!member;
+    document.getElementById('pupils').innerHTML=isAdult()?'':Array.from({length:childCount},(_,i)=>
+      field(ui.childName+' '+(i+1),'pupil'+i,childNames[i] || '', 'text',member?'readonly':'')).join('');
+  };
+  e.customer.oninput=()=>{contactNames[e.learnerType.value]=e.customer.value;};
+  document.getElementById('pupils').oninput=event=>{
+    const match=/^pupil(\d+)$/.exec(event.target.name);
+    if(match) childNames[Number(match[1])]=event.target.value;
   };
   const calendarOptions=()=>({kind:e.kind.value,pupilCount:pupilCount(),minutes:Number(e.minutes.value)});
+  let scheduledMode=null;
   const schedule=()=>{
-    calendar?.destroy();calendar=null;
     const box=document.getElementById('schedule'), mode=e.plan.value;
+    if(scheduledMode===mode) return;
+    if(calendar?.getVisits().length) document.getElementById('schedule-note').hidden=false;
+    calendar?.destroy();calendar=null;scheduledMode=mode;
     if(mode==='membership') {box.innerHTML='<p>'+extra.membershipInfo+'</p>';return;}
     box.innerHTML='<div id="booking-calendar"></div>';
     calendar=mountCalendar(document.getElementById('booking-calendar'),{
       lang,today:ukDate(),...calendarOptions(),mode,api,initialRepeatCount:!member && !params.has('sample') && params.has('visits') && mode==='bundle'?preset.visits:null,onChange:()=>updateEstimate()
     });
   };
-  e.plan.onchange=()=>{schedule();people();updateEstimate();};
-  e.pupilCount.onchange=()=>{
-    const old=Number(e.minutes.value); syncKind(); setLength(old); bindLength(); people(); updateEstimate();
-    calendar?.setOptions(calendarOptions());
-  };
-  e.learnerType.onchange=people;
+  e.plan.onchange=()=>{if(scheduledMode!==null) schedule();updateEstimate();};
   const bindLength=()=>{e.minutes.onchange=()=>{updateEstimate();calendar?.setOptions(calendarOptions());};};
-  const sample=params.get('sample');
-  if(!member && ['individual','siblings'].includes(sample)) {
-    e.pupilCount.value=sample==='siblings'?'2':'1'; syncKind(); e.plan.value='bundle'; e.email.value='parent@example.invalid'; e.area.value='Demo town';
+  const consent=()=>{
+    const box=document.getElementById('consent'), key=e.learnerType.value+'|'+e.plan.value;
+    if(box.dataset.key===key) return;
+    box.dataset.key=key;
+    const label=[isAdult()?ui.requestConsent:ui.guardianConsent,e.plan.value==='membership'?extra.memberConsent:''].filter(Boolean).join(' ');
+    box.innerHTML=checked('consent',label);
+  };
+  if(sample==='individual' || sample==='siblings') {
+    contactNames.guardian='Demo Parent';childCount=sample==='siblings'?2:1;
+    childNames=Array.from({length:childCount},(_,i)=>'Demo Child '+(i+1));
+    e.email.value='parent@example.invalid';e.area.value='Demo town';
   }
-  syncKind(); setLength(member?.minutes || preset.minutes); bindLength(); schedule();people();
-  if(!member && ['individual','siblings'].includes(sample)) {
-    e.customer.value='Demo Parent'; e.pupil0.value='Demo Pupil A';
-    if(sample==='siblings') e.pupil1.value='Demo Pupil B';
-  }
-  updateEstimate();
+  syncKind();renderChildren();setLength(member?.minutes || preset.minutes);bindLength();people();
   const renderStep=(focus=true)=>{
     document.querySelectorAll('.booking-step').forEach((el,i)=>{el.hidden=i!==currentStep;});
-    document.getElementById('step-status').textContent=ui.step+' '+(currentStep+1)+' '+ui.of+' 4 · '+ui.steps[currentStep];
+    document.getElementById('step-status').textContent=ui.step+' '+(currentStep+1)+' '+ui.of+' 5 · '+ui.steps[currentStep];
     document.getElementById('step-list').innerHTML=ui.steps.map((s,i)=>'<li'+(i===currentStep?' aria-current="step"':'')+'>'+esc(s)+'</li>').join('');
     document.getElementById('wizard-back').hidden=currentStep===0;
-    document.getElementById('wizard-next').hidden=currentStep===3;
-    document.getElementById('wizard-submit').hidden=currentStep!==3;
+    document.getElementById('wizard-next').hidden=currentStep===4;
+    document.getElementById('wizard-submit').hidden=currentStep!==4;
     if(focus) f.querySelector('[data-step="'+currentStep+'"] h2').focus();
   };
   const validStep=i=>{
@@ -264,7 +317,7 @@ async function booking() {
     for(const el of section.querySelectorAll('input,select,textarea')) {
       if(!el.disabled && !el.checkValidity()) {currentStep=i;renderStep(false);el.reportValidity();return false;}
     }
-    if(i===1 && e.plan.value!=='membership') {
+    if(i===2 && e.plan.value!=='membership') {
       if(!calendar?.isValid() || (e.plan.value==='bundle' && calendar.getVisits().length<2)) {
         calendar?.explain();return false;
       }
@@ -272,42 +325,43 @@ async function booking() {
     return true;
   };
   const review=()=>{
+    if(!isAdult()) childNames=Array.from({length:childCount},(_,i)=>e['pupil'+i].value);
     const planText=e.plan.selectedOptions[0].textContent;
     const scheduleText=e.plan.value==='membership'?extra.membershipInfo:
       (calendar?.getVisits() || []).map(v=>v.date+' '+formatHour(v.hour)+'–'+formatHour(v.hour+Number(e.minutes.value)*pupilCount()/60)).join(' · ');
-    const rows=[[ui.plan,planText],[ui.pupils,pupilCount()],[ui.totalTime,(Number(e.minutes.value)*pupilCount())+' min · '+e.minutes.value+' '+ui.each],
-      [ui.schedule,scheduleText],[isAdult()?extra.adultName:w.contact,e.customer.value],[w.email,e.email.value],[w.area,e.area.value],
-      ...Array.from({length:isAdult()?0:pupilCount()},(_,i)=>[w.pupil+' '+(i+1),e['pupil'+i].value])];
+    const rows=[[ui.who,isAdult()?ui.myself:ui.children],...(isAdult()?[]:[[ui.child,childCount]]),
+      [ui.plan,planText],[ui.totalTime,(Number(e.minutes.value)*pupilCount())+' min'+(isAdult()?'':' · '+e.minutes.value+' '+ui.each)],
+      [ui.schedule,scheduleText],[isAdult()?ui.adultLabel:ui.guardianLabel,e.customer.value],[w.email,e.email.value],[w.area,e.area.value],
+      ...Array.from({length:isAdult()?0:childCount},(_,i)=>[ui.child+' '+(i+1),childNames[i]])];
     document.getElementById('review-details').innerHTML=rows.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('');
-    updateEstimate();
+    consent();updateEstimate();
   };
   const next=()=>{
     if(!validStep(currentStep)) return;
-    if(currentStep===2) review();
-    currentStep=Math.min(3,currentStep+1);renderStep();
+    if(currentStep===1) schedule();
+    if(currentStep===3) review();
+    currentStep=Math.min(4,currentStep+1);renderStep();updateEstimate();
   };
   document.getElementById('wizard-next').onclick=next;
   document.getElementById('wizard-back').onclick=()=>{currentStep=Math.max(0,currentStep-1);renderStep();};
-  renderStep(false);
+  renderStep(false);updateEstimate();
   f.onsubmit=async event=>{
     event.preventDefault();
-    if(currentStep<3) {next();return;}
-    for(let i=0;i<4;i++) if(!validStep(i)) return;
+    if(currentStep<4) {next();return;}
+    for(let i=0;i<5;i++) if(!validStep(i)) return;
     const button=document.getElementById('wizard-submit');button.disabled=true;
     try {await sendRequest();} catch(err){
-      if(err.status===409 && calendar) {currentStep=1;renderStep();calendar.refreshAvailability();}
+      if(err.status===409 && calendar) {currentStep=2;renderStep();calendar.refreshAvailability();}
       error(err);
     } finally {button.disabled=false;}
   };
   async function sendRequest(){
     const data={customer:e.customer.value,email:e.email.value,area:e.area.value,kind:e.kind.value,estimatedMiles:member?null:preset.miles,
-      minutes:Number(e.minutes.value),learnerType:isAdult()?'adult':'guardian',language:lang,consent:e.consent.checked,
-      pupils:isAdult()?[e.customer.value]:Array.from({length:pupilCount()},(_,i)=>e['pupil'+i].value)};
+      minutes:Number(e.minutes.value),learnerType:e.learnerType.value,language:lang,consent:e.consent.checked,
+      pupils:isAdult()?[e.customer.value]:childNames.slice(0,childCount)};
     let result;
     if(e.plan.value==='membership') result=await api('membership-request',data);
-    else {
-      result=await api('request',{...data,visits:calendar.getVisits(),membershipToken:memberToken});
-    }
+    else result=await api('request',{...data,visits:calendar.getVisits(),membershipToken:memberToken});
     start(w.sent); app.innerHTML+='<section><p>'+w.pending+'</p><p class="muted">'+esc(result.id)+'</p><a href="'+url('')+'">'+w.back+'</a></section>';
   }
 }
