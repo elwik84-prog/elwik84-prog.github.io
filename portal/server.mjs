@@ -22,7 +22,7 @@ const page = name => `<!doctype html><html lang="en"><head><meta charset="utf-8"
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>Piano lesson portal</title><link rel="stylesheet" href="/portal/styles.css">
 <script type="module" src="/portal/workflow-client.js"></script></head><body data-page="${name}">
-<header><a href="/">Elwira Kitala</a><span>Piano lessons</span></header>
+<header id="portal-header"></header>
 <main id="app" aria-live="polite"></main></body></html>`;
 
 export async function createPortal({ databasePath, googleConfig, googleClient, origin, staticRoot, bookingClock }) {

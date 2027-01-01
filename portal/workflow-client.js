@@ -84,7 +84,11 @@ const nav = () => '<nav class="portal-nav"><a href="/portal/?lang=' + lang + '">
   location.pathname + '?lang=' + (lang === 'en' ? 'pl' : 'en') +
   (page==='book' && location.search.includes('plan=') ? '&amp;' + calculatorParams(calculatorSelection(new URLSearchParams(location.search))) : '') +
   '">' + w.language + '</a></nav>';
-const start = title => { document.documentElement.lang = lang; app.innerHTML = nav() + '<h1>' + title + '</h1>'; };
+const start = title => {
+  document.documentElement.lang = lang;
+  document.getElementById('portal-header').innerHTML = nav();
+  app.innerHTML = '<h1>' + title + '</h1>';
+};
 const error = e => {
   let p = document.getElementById('portal-error');
   if (!p) { p = document.createElement('p'); p.id='portal-error'; p.className='error'; p.setAttribute('role','alert'); app.append(p); }
@@ -115,7 +119,8 @@ const home = () => {
   app.innerHTML+='<section><h2>'+w.book+'</h2><p>'+w.intro+'</p><a class="button" href="'+url('book')+'">'+w.book+'</a></section>'+
     '<section><h2>'+label+'</h2><dl>'+examples.map(([kind,minutes,name])=>
       '<dt>'+esc(name)+'</dt><dd>'+money(quoteLessons({kind,minutes,visits:1}).perVisit)+'</dd>').join('')+
-    '</dl><p>'+w.travel+'</p></section><p><a href="'+url('owner')+'">'+w.owner+'</a></p>';
+    '</dl><p>'+w.travel+'</p></section><p><a href="/'+(lang==='pl'?'pl/':'')+'">'+
+    (lang==='pl'?'Strona główna':'Main website')+'</a></p><p><a href="'+url('owner')+'">'+w.owner+'</a></p>';
 };
 async function booking() {
   start(w.title);
