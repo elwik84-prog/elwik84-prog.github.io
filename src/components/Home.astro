@@ -7,6 +7,7 @@ import AboutTimeline from './sections/AboutTimeline.astro';
 import Faq from './sections/Faq.astro';
 import EnquiryBand from './sections/EnquiryBand.astro';
 import { t, media, link } from '../content.js';
+import { pricing, money } from '../../portal/pricing.mjs';
 const { lang = 'en' } = Astro.props;
 const c = t[lang];
 const hasPrices = c.prices.length > 0 || c.availability;
@@ -23,9 +24,13 @@ const hasPrices = c.prices.length > 0 || c.availability;
       <div data-parallax-content>
       <h2 class="mb-5 text-3xl font-semibold">{c.pricesTitle}</h2>
         <div class="card">
-          <ul class="divide-y divide-ink/10">{c.prices.map(([what, price]) => <li class="flex justify-between gap-4 py-3"><span>{what}</span><span class="font-semibold">{price}</span></li>)}</ul>
+          <ul class="divide-y divide-ink/10">
+            <li class="flex justify-between gap-4 py-3"><span>{lang === 'pl' ? 'Lekcja indywidualna · godzina' : 'Individual lesson · hour'}</span><span class="font-semibold">{money(pricing.individualHourly)}</span></li>
+            <li class="flex justify-between gap-4 py-3"><span>{lang === 'pl' ? 'Rodzeństwo · godzina na ucznia' : 'Siblings · hour per pupil'}</span><span class="font-semibold">{money(pricing.siblingHourlyPerPupil)}</span></li>
+            <li class="flex justify-between gap-4 py-3"><span>{lang === 'pl' ? 'Dojazd · do 30 mil' : 'Travel · up to 30 miles'}</span><span class="font-semibold">{lang === 'pl' ? '50 pensów za milę' : '50p per mile'}</span></li>
+          </ul>
           {c.availability && <p class="mt-4 text-ink/70">{c.availability}</p>}
-          <a class="btn mt-5" href={link(lang, 'book')}>{c.book}</a>
+          <a class="btn mt-5" href={link(lang, 'book') + '#calculator'}>{lang === 'pl' ? 'Oblicz cenę lekcji' : 'Calculate lesson price'}</a>
 
         </div>
       </div>

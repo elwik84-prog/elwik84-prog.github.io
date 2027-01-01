@@ -1,4 +1,4 @@
-import { pricing, quoteLessons, money, formatHour } from './pricing.mjs';
+import { pricing, quoteLessons, money, formatHour, calculatorSelection, calculatorParams } from './pricing.mjs';
 const app = document.getElementById('app');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
 const page = document.body.dataset.page;
@@ -80,7 +80,9 @@ const api = async (action, data={}) => {
 };
 const url = p => '/portal/' + p + '?lang=' + lang;
 const nav = () => '<nav class="portal-nav"><a href="/portal/?lang=' + lang + '">' + w.home + '</a><a href="' +
-  location.pathname + '?lang=' + (lang === 'en' ? 'pl' : 'en') + '">' + w.language + '</a></nav>';
+  location.pathname + '?lang=' + (lang === 'en' ? 'pl' : 'en') +
+  (page==='book' && location.search.includes('plan=') ? '&amp;' + calculatorParams(calculatorSelection(new URLSearchParams(location.search))) : '') +
+  '">' + w.language + '</a></nav>';
 const start = title => { document.documentElement.lang = lang; app.innerHTML = nav() + '<h1>' + title + '</h1>'; };
 const error = e => {
   let p = document.getElementById('portal-error');
@@ -162,6 +164,11 @@ async function booking() {
     '<div class="wizard-actions"><button type="button" id="wizard-back" hidden>'+w.back+'</button>'+
     '<button type="button" id="wizard-next">'+ui.next+'</button><button type="submit" id="wizard-submit" hidden>'+w.submit+'</button></div></form>';
   const f=document.getElementById('booking'), e=f.elements;
+  const preset=calculatorSelection(new URLSearchParams(location.search));
+  if (!member && !params.has('sample')) {
+    e.plan.value=preset.plan;
+    e.pupilCount.value=String(preset.pupils);
+  }
   let available=[], serial=0, currentStep=0;
   const pupilCount=()=>Number(e.pupilCount.value);
   const setLength=(value=60)=>{
@@ -193,6 +200,12 @@ async function booking() {
       [w.base,money(shown.standardPerVisit)],[w.siblingSaving,'−'+money(shown.siblingSavingPerVisit)],
       [w.recurring+' ('+shown.percent+'%)','−'+money(shown.recurringSavingPerVisit)],[w.perVisit,money(shown.perVisit)]
     ].map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('');
+    if (!member && preset.miles != null) {
+      const travel=Math.round(preset.miles*50);
+      document.getElementById('breakdown').innerHTML+='<dt>'+esc(lang==='pl'?'Szacowany dojazd za wizytę':'Estimated travel per visit')+
+        '</dt><dd>'+money(travel)+'</dd><dt>'+esc(lang==='pl'?'Szacowana suma z dojazdem':'Estimated total with travel')+
+        '</dt><dd>'+money(shown.total+travel*count())+'</dd>';
+    }
     if(e.visitCount) document.getElementById('weeks-value').textContent=w.weeks+' · '+Math.ceil(count()/Number(e.frequency.value));
   };
   const people=()=>{
@@ -278,7 +291,11 @@ async function booking() {
   if(!member && ['individual','siblings'].includes(sample)) {
     e.pupilCount.value=sample==='siblings'?'2':'1'; syncKind(); e.plan.value='bundle'; e.email.value='parent@example.invalid'; e.area.value='Demo town';
   }
-  syncKind(); setLength(member?.minutes || 60); bindLength(); schedule();people();
+  syncKind(); setLength(member?.minutes || preset.minutes); bindLength(); schedule();people();
+  if (!member && !params.has('sample') && e.visitCount && e.plan.value==='bundle') {
+    e.visitCount.value=String(preset.visits);
+    if(e.visitsSlider) e.visitsSlider.value=String(preset.visits);
+  }
   if(!member && ['individual','siblings'].includes(sample)) {
     e.customer.value='Demo Parent'; e.pupil0.value='Demo Pupil A';
     if(sample==='siblings') e.pupil1.value='Demo Pupil B';
@@ -336,6 +353,7 @@ async function booking() {
   };
   async function sendRequest(){
     const data={customer:e.customer.value,email:e.email.value,area:e.area.value,kind:e.kind.value,
+      estimatedMiles:member?null:preset.miles,
       minutes:Number(e.minutes.value),learnerType:isAdult()?'adult':'guardian',language:lang,consent:e.consent.checked,
       pupils:isAdult()?[e.customer.value]:Array.from({length:pupilCount()},(_,i)=>e['pupil'+i].value)};
     let result;
@@ -457,13 +475,14 @@ async function owner() {
     const card=document.createElement('article');
     card.innerHTML='<h3>'+esc(b.customer)+'</h3><p>'+esc(b.email)+' · '+esc(b.area)+'</p><p>'+esc(b.pupils.join(', '))+
       ' · '+esc(b.pupils.length)+' · '+esc(b.kind==='siblings'?w.siblings:w.individual)+' · '+b.duration_per_pupil+' min</p><p class="muted">'+esc(scheduleText(b))+
-      '</p><p>'+w.status+' · '+esc(({requested:lang==='pl'?'Oczekuje':'Requested',confirmed:lang==='pl'?'Potwierdzona':'Confirmed',declined:lang==='pl'?'Odrzucona':'Declined',cancelled:lang==='pl'?'Anulowana':'Cancelled'})[b.status]||b.status)+(b.signed_at?' · '+w.signed:'')+'</p>';
+      '</p>'+(b.estimated_miles==null?'':'<p>'+esc(lang==='pl'?'Szacowany dojazd':'Estimated travel')+' · '+esc(b.estimated_miles)+' mi</p>')+
+      '<p>'+w.status+' · '+esc(({requested:lang==='pl'?'Oczekuje':'Requested',confirmed:lang==='pl'?'Potwierdzona':'Confirmed',declined:lang==='pl'?'Odrzucona':'Declined',cancelled:lang==='pl'?'Anulowana':'Cancelled'})[b.status]||b.status)+(b.signed_at?' · '+w.signed:'')+'</p>';
     requests.append(card);
     if (b.status==='requested') {
       const f=document.createElement('form');
       f.innerHTML='<div class="grid">'+field(w.tutor,'tutor')+
         field(w.businessAddress,'businessAddress')+field(w.businessEmail,'businessEmail','','email')+
-        field(w.location,'location')+field(w.miles,'miles','0','number','min="0" max="30" step="0.01"')+
+        field(w.location,'location')+field(w.miles,'miles',String(b.estimated_miles??0),'number','min="0" max="30" step="0.01"')+
         field(w.payment,'payment',lang==='pl'?'Płatność po każdej wizycie':'Pay after each visit')+
         field(w.cancellation,'cancellation',lang==='pl'?'Powiadom nauczyciela jak najszybciej':'Contact tutor as soon as possible')+
         field(w.supervision,'supervision',lang==='pl'?'Opiekun pozostaje na miejscu':'Parent remains on premises')+
@@ -534,6 +553,7 @@ async function ownerMemberships(section) {
     const card=document.createElement('article');
     card.innerHTML='<h3>'+esc(m.customer)+'</h3><p>'+esc(m.email)+' · '+esc(m.kind==='siblings'?w.siblings:w.individual)+
       ' · '+m.minutes+' min · '+money(m.price)+'</p><p>'+w.status+' · '+esc(m.status)+'</p>'+
+      (m.estimatedMiles==null?'':'<p>'+esc(lang==='pl'?'Szacowany dojazd':'Estimated travel')+' · '+esc(m.estimatedMiles)+' mi</p>')+
       m.periods.map(p=>'<p>'+l.remaining+' · '+p.remaining+'/4 · '+l.expires+' '+esc(p.ends)+'</p>').join('');
     const f=document.createElement('form');
     f.innerHTML=checked('paid',l.paid)+'<button type="submit">'+(m.status==='requested'?l.activate:l.renew)+'</button>';

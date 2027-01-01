@@ -22,24 +22,10 @@ const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
       </div>
     </fieldset>}
     {booking && <div class="space-y-4">
-      <label class="block text-sm font-semibold">{booking.type}
-        <select name="visitType" class="field">
-          <option value="individual">{booking.individual}</option>
-          <option value="siblings">{booking.siblings}</option>
-        </select>
+      <label class="block text-sm font-semibold">{booking.frequency}
+        <select name="frequency" class="field">{[1, 2, 3, 4].map(n => <option value={n}>{n}</option>)}</select>
       </label>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <label class="block text-sm font-semibold">{booking.frequency}
-          <select name="frequency" class="field">{[1, 2, 3, 4].map(n => <option value={n}>{n}</option>)}</select>
-        </label>
-        <label class="block text-sm font-semibold">{booking.weeks}
-          <select name="weeks" class="field">{Array.from({ length: 12 }, (_, i) => i + 1).map(n => <option value={n}>{n}</option>)}</select>
-        </label>
-      </div>
-      <div class="rounded-md bg-neutral-50 p-4" aria-live="polite">
-        <p class="font-semibold"><span>{booking.estimate}</span> · <output id="booking-total">£30</output></p>
-        <p class="mt-1 text-sm text-ink/70">{booking.visits}: <output id="booking-visits">1</output>. {booking.extra}</p>
-      </div>
+      <p class="text-sm text-ink/70">{booking.extra}</p>
       <label class="block text-sm font-semibold">{booking.start}
         <input class="field" type="date" name="start" required /><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span>
       </label>
@@ -79,16 +65,18 @@ const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
 </form>
 <p id="form-sent" role="status" tabindex="-1" class="card hidden text-center text-lg font-semibold">{f.sent}</p>
 <script>
-  import { lessonEstimate } from '../booking.js';
+  import { calculatorSelection, calculatorQuote, money } from '../../portal/pricing.mjs';
   const form = document.getElementById('enquiry') as HTMLFormElement | null;
+  const selection = () => calculatorSelection(new URLSearchParams(
+    document.querySelector<HTMLElement>('[data-lesson-calculator]')?.dataset.selection || ''
+  ));
   if (form?.dataset.booking) {
     const select = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
     const update = () => {
-      const estimate = lessonEstimate(select('visitType').value, Number(select('frequency').value), Number(select('weeks').value));
-      if (estimate) {
-        document.getElementById('booking-total')!.textContent = `£${estimate.total}`;
-        document.getElementById('booking-visits')!.textContent = String(estimate.visits);
-      }
+      const visits = selection().visits;
+      const frequency = select('frequency') as unknown as HTMLSelectElement;
+      for (const option of frequency.options) option.disabled = Number(option.value) > visits;
+      if (Number(frequency.value) > visits) frequency.value = '1';
     };
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
     const part = (type: string) => today.find(p => p.type === type)!.value;
@@ -105,6 +93,8 @@ const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
       const error = document.getElementById('slot-error');
       if (error) error.textContent = '';
     });
+    document.querySelector('[data-lesson-calculator]')?.addEventListener('input', update);
+    document.querySelector('[data-lesson-calculator]')?.addEventListener('change', update);
     update();
     if (form.getAttribute('action')) form.querySelector('button')!.disabled = false;
   }
@@ -125,6 +115,10 @@ const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
     fields.forEach((el) => el.addEventListener('input', () => el.getAttribute('aria-invalid') === 'true' && check(el)));
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (form.dataset.booking) {
+        const invalidCalculator = document.querySelector<HTMLInputElement>('[data-lesson-calculator] :invalid');
+        if (invalidCalculator) { invalidCalculator.reportValidity(); return; }
+      }
       const invalid = fields.filter((el) => !el.disabled && !check(el));
       if (invalid.length) return invalid[0].focus();
       const slots = document.getElementById('weekly-slots');
@@ -142,16 +136,16 @@ const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
       failed.classList.add('hidden');
       const data = new FormData(form);
       if (form.dataset.booking) {
-        const type = String(data.get('visitType'));
+        const selected = selection();
+        const quote = calculatorQuote(selected);
         const frequency = Number(data.get('frequency'));
-        const weeks = Number(data.get('weeks'));
-        const estimate = lessonEstimate(type, frequency, weeks);
-        if (!estimate) return;
-        const description = type === 'siblings' ? 'Two siblings, 30 minutes each' : 'Individual, 60 minutes';
         const message = [
-          'Lesson booking request', description, `${frequency} visit(s) per week for ${weeks} week(s)`,
+          'Lesson booking request', `${selected.pupils} pupil(s), ${selected.minutes} minutes each`,
+          `Plan: ${selected.plan}; ${selected.visits} visit(s), ${frequency} per week`,
           `Preferred start: ${data.get('start')}`, `Preferred days and times: ${data.getAll('slots').join(', ') || data.get('times')}`,
-          `Town or postcode: ${data.get('area')}`, `Estimated lesson price: £${estimate.total} plus travel`,
+          `Town or postcode: ${data.get('area')}`, `Estimated lessons: ${money(quote.total)}`,
+          selected.miles == null ? 'Travel to be confirmed' : `Estimated travel: ${selected.miles} miles per visit, ${money(quote.travelTotal)} total`,
+          `Estimated total: ${money(quote.totalWithTravel)}`,
           `Additional information: ${data.get('notes') || 'None'}`,
         ].join('\n');
         data.set('message', message);

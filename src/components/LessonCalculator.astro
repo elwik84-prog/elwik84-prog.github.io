@@ -1,0 +1,123 @@
+---
+import { pricing, money } from '../../portal/pricing.mjs';
+import { link } from '../content.js';
+const { lang = 'en', portal = false } = Astro.props;
+const pl = lang === 'pl';
+const c = pl ? {
+  title:'Kalkulator ceny lekcji', intro:'Wybierz plan i czas lekcji. Elwira potwierdzi ostateczną cenę i dojazd.',
+  plan:'Plan', single:'Za wizytę', bundle:'Pakiet lub cykl', membership:'Członkostwo miesięczne',
+  pupils:'Liczba uczniów', minutes:'Minuty na ucznia', visits:'Liczba wizyt', miles:'Szacowane mile dojazdu na wizytę (opcjonalnie)',
+  hint:'Dojazd 50 pensów za milę, maksymalnie 30 mil. Odległość rozliczaną potwierdzi Elwira.',
+  lesson:'Lekcje łącznie', travel:'Dojazd łącznie', total:'Szacowana suma', discount:'Rabat za cykl',
+  unknown:'Dojazd do potwierdzenia', request:'Zapytaj o lekcje', per:'za wizytę', min:'min na ucznia'
+} : {
+  title:'Lesson price calculator', intro:'Choose a plan and lesson length. Elwira will confirm the final price and travel.',
+  plan:'Plan', single:'Pay per visit', bundle:'Bundle or recurring lessons', membership:'Monthly membership',
+  pupils:'Number of pupils', minutes:'Minutes per pupil', visits:'Number of visits', miles:'Estimated billable miles per visit (optional)',
+  hint:'Travel is 50p per mile, up to 30 miles. Elwira confirms the billable distance.',
+  lesson:'Lessons total', travel:'Travel total', total:'Estimated total', discount:'Recurring discount',
+  unknown:'Travel to be confirmed', request:'Request lessons', per:'per visit', min:'min per pupil'
+};
+const base = link(lang, 'book');
+---
+<section id="calculator" class="card mb-8 space-y-4" data-lesson-calculator data-portal={portal ? '1' : '0'}
+  data-book-url={base} data-lang={lang} data-travel-label={c.travel} data-total-label={c.total}
+  data-lesson-label={c.lesson} data-discount-label={c.discount} data-unknown={c.unknown} data-per={c.per} data-min={c.min}>
+  <div>
+    <h2 class="text-3xl font-semibold">{c.title}</h2>
+    <p class="mt-2 text-ink/70">{c.intro}</p>
+  </div>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <label class="block text-sm font-semibold">{c.plan}
+      <select class="field" data-calc-field="plan">
+        <option value="single">{c.single}</option><option value="bundle">{c.bundle}</option><option value="membership">{c.membership}</option>
+      </select>
+    </label>
+    <label class="block text-sm font-semibold">{c.pupils}
+      <select class="field" data-calc-field="pupils">{[1,2,3,4].map(n => <option value={n}>{n}</option>)}</select>
+    </label>
+    <label class="block text-sm font-semibold">{c.minutes}
+      <select class="field" data-calc-field="minutes"><option value="60">60</option></select>
+    </label>
+    <label class="block text-sm font-semibold">{c.visits}
+      <input class="field" data-calc-field="visits" type="number" min="1" max="48" step="1" value="1" readonly required />
+    </label>
+    <label class="block text-sm font-semibold sm:col-span-2">{c.miles}
+      <input class="field" data-calc-field="miles" type="number" min="0" max="30" step="0.01" />
+      <span class="mt-1 block font-normal text-ink/70">{c.hint}</span>
+    </label>
+  </div>
+  <div class="rounded-md bg-neutral-50 p-4" aria-live="polite">
+    <p class="text-lg font-semibold" data-calc-total>{money(pricing.individualHourly)}</p>
+    <dl class="mt-2 space-y-1 text-sm text-ink/70" data-calc-breakdown></dl>
+  </div>
+  <a class="btn" data-calc-request href={portal ? '/portal/book?lang=' + lang : base + '#enquiry'}>{c.request}</a>
+</section>
+<script>
+  import { calculatorSelection, calculatorQuote, calculatorParams, money } from '../../portal/pricing.mjs';
+  document.querySelectorAll<HTMLElement>('[data-lesson-calculator]').forEach(root => {
+    const field = (key: string) => root.querySelector<HTMLInputElement | HTMLSelectElement>('[data-calc-field="' + key + '"]')!;
+    const plan = field('plan') as HTMLSelectElement;
+    const pupils = field('pupils') as HTMLSelectElement;
+    const minutes = field('minutes') as HTMLSelectElement;
+    const visits = field('visits') as HTMLInputElement;
+    const miles = field('miles') as HTMLInputElement;
+    const languageLink = document.querySelector<HTMLAnchorElement>('a.language-pill');
+    const languageUrl = languageLink ? new URL(languageLink.href) : null;
+    const initial = calculatorSelection(new URLSearchParams(location.search));
+    plan.value = initial.plan; pupils.value = String(initial.pupils);
+    visits.value = String(initial.visits); miles.value = initial.miles == null ? '' : String(initial.miles);
+    const lengths = (preferred: number) => {
+      const n = Number(pupils.value);
+      const valid = Array.from({length:22}, (_, i) => 15 + i * 5).filter(m => m * n % 15 === 0);
+      minutes.replaceChildren(...valid.map(m => new Option(String(m), String(m))));
+      minutes.value = String(valid.includes(preferred) ? preferred : 60);
+    };
+    lengths(initial.minutes);
+    const update = () => {
+      const fixed = plan.value !== 'bundle';
+      visits.readOnly = fixed; visits.min = plan.value === 'bundle' ? '3' : '1';
+      if (fixed) visits.value = plan.value === 'membership' ? '4' : '1';
+      const input = {plan:plan.value, pupils:pupils.value, minutes:minutes.value, visits:visits.value, miles:miles.value};
+      const s = calculatorSelection(input), q = calculatorQuote(s);
+      const valid = visits.checkValidity() && miles.checkValidity();
+      const request = root.querySelector<HTMLAnchorElement>('[data-calc-request]')!;
+      request.setAttribute('aria-disabled', String(!valid));
+      if (valid) request.href = root.dataset.portal === '1'
+        ? '/portal/book?lang=' + root.dataset.lang + '&' + calculatorParams(s)
+        : '#enquiry';
+      const total = root.querySelector<HTMLElement>('[data-calc-total]')!;
+      total.textContent = root.dataset.totalLabel + ' · ' + money(q.totalWithTravel);
+      const list = root.querySelector<HTMLElement>('[data-calc-breakdown]')!;
+      const rows = [
+        [root.dataset.lessonLabel, money(q.total)],
+        [root.dataset.discount, q.percent + '%'],
+        [root.dataset.travelLabel, s.miles == null ? root.dataset.unknown : money(q.travelTotal)],
+        [root.dataset.per, money(q.perVisit + q.travelPerVisit)]
+      ];
+      list.replaceChildren(...rows.map(([label, value]) => {
+        const row = document.createElement('div'); row.className = 'flex justify-between gap-3';
+        const dt = document.createElement('dt'), dd = document.createElement('dd');
+        dt.textContent = label || ''; dd.textContent = value || ''; row.append(dt, dd); return row;
+      }));
+      root.dataset.selection = calculatorParams(s).toString();
+      if (languageLink && languageUrl && valid) {
+        languageUrl.search = calculatorParams(s).toString();
+        languageUrl.hash = 'calculator';
+        languageLink.href = languageUrl.href;
+      }
+    };
+    pupils.addEventListener('change', () => { lengths(Number(minutes.value)); update(); });
+    plan.addEventListener('change', () => {
+      if (plan.value === 'bundle' && Number(visits.value) < 3) visits.value = '3';
+      update();
+    });
+    [minutes, visits, miles].forEach(el => el.addEventListener('input', update));
+    root.querySelector('[data-calc-request]')!.addEventListener('click', e => {
+      if (root.querySelector('[data-calc-request]')?.getAttribute('aria-disabled') === 'true') {
+        e.preventDefault(); (root.querySelector(':invalid') as HTMLElement | null)?.focus();
+      }
+    });
+    update();
+  });
+</script>

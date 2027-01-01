@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import EnquiryForm from './EnquiryForm.astro';
+import LessonCalculator from './LessonCalculator.astro';
 import { t, link } from '../content.js';
 const { lang = 'en' } = Astro.props;
 const c = t[lang];
@@ -28,11 +29,9 @@ const copy = lang === 'pl' ? {
   <section class="wrap max-w-3xl py-8">
     <h1 class="text-4xl font-semibold sm:text-5xl">{copy.title}</h1>
     <p class="mb-6 mt-4 text-lg text-ink/70">{copy.intro}</p>
+    <LessonCalculator lang={lang} portal={import.meta.env.PUBLIC_PORTAL_PREVIEW === '1'} />
     {import.meta.env.PUBLIC_PORTAL_PREVIEW === '1' ? (
-      <div class="card">
-        <p class="mb-4">{lang === 'pl' ? 'Wybierz plan i terminy w portalu rezerwacji.' : 'Choose your plan and weekly times in the booking portal.'}</p>
-        <a class="btn" href={'/portal/book?lang=' + lang}>{lang === 'pl' ? 'Przejdź do rezerwacji' : 'Choose a lesson plan'}</a>
-      </div>
+      <p class="text-sm text-ink/70">{lang === 'pl' ? 'Przejdź z kalkulatora do wyboru terminów w portalu.' : 'Continue from the calculator to choose times in the portal.'}</p>
     ) : <EnquiryForm lang={lang} booking={copy} />}
     <a class="mt-5 inline-block text-sm font-semibold underline underline-offset-4" href={link(lang) + '#prices'}>{c.pricesTitle}</a>
   </section>

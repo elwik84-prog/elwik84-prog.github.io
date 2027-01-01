@@ -1,5 +1,5 @@
 import { randomBytes, createHash } from 'node:crypto';
-import { pricing, quoteLessons } from './pricing.mjs';
+import { pricing, quoteLessons, isEstimatedMiles } from './pricing.mjs';
 
 const token = () => randomBytes(32).toString('hex');
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -34,6 +34,8 @@ export function initMemberships(db, clock=()=>new Date()) {
       period_id TEXT NOT NULL REFERENCES membership_periods(id), restored_at TEXT
     );
   `);
+  if (!db.prepare('PRAGMA table_info(memberships)').all().some(c => c.name === 'estimated_miles'))
+    db.exec('ALTER TABLE memberships ADD COLUMN estimated_miles REAL');
   const today=()=>ukDate(clock());
   const stamp=()=>clock().toISOString();
   const transaction=fn=>{ db.exec('BEGIN IMMEDIATE'); try {const r=fn(); db.exec('COMMIT');return r;} catch(e){db.exec('ROLLBACK');throw e;} };
@@ -49,7 +51,7 @@ export function initMemberships(db, clock=()=>new Date()) {
     WHERE membership_id=? ORDER BY starts`).all(id).map(p=>({...p, remaining:p.credits-p.used}));
   const summary=m=>({id:m.id,customer:m.customer,email:m.email,area:m.area,pupils:JSON.parse(m.pupils),
     kind:m.kind,minutes:m.minutes,learnerType:m.learner_type,language:m.language,
-    status:m.status,pricingVersion:m.pricing_version,periods:periods(m.id),
+    status:m.status,pricingVersion:m.pricing_version,estimatedMiles:m.estimated_miles,periods:periods(m.id),
     price:quoteLessons({kind:m.kind,minutes:m.minutes,pupilCount:JSON.parse(m.pupils).length,visits:4,version:m.pricing_version}).total});
   const periodFor=(m,date)=>{
     if(date<today()) fail('Choose a future membership date');
@@ -67,6 +69,7 @@ export function initMemberships(db, clock=()=>new Date()) {
   };
   const publicAction=(action,b)=>{
     if(action==='membership-request') {
+      if (!isEstimatedMiles(b.estimatedMiles)) fail('Invalid estimated travel');
       const customer=text(b.customer), email=text(b.email), area=text(b.area,100), kind=text(b.kind),
         minutes=Number(b.minutes), learnerType=b.learnerType==='adult' && kind==='individual' ? 'adult' : 'guardian';
       const pupils=learnerType==='adult' ? [customer] : Array.isArray(b.pupils)?b.pupils.map(p=>text(p,80)):[];
@@ -75,9 +78,9 @@ export function initMemberships(db, clock=()=>new Date()) {
         pupils.some(p=>!p) || new Set(pupils.map(p=>p.toLowerCase())).size!==pupils.length ||
         !quoteLessons({kind,minutes,pupilCount:pupils.length,visits:4})) fail('Complete the membership details');
       const id=token();
-      db.prepare('INSERT INTO memberships VALUES (?,?,?,?,?,?,?,?,?,?,?,NULL,?)')
+      db.prepare('INSERT INTO memberships (id,customer,email,area,pupils,kind,minutes,learner_type,language,pricing_version,status,token_hash,created_at,estimated_miles) VALUES (?,?,?,?,?,?,?,?,?,?,?,NULL,?,?)')
         .run(id,customer,email,area,JSON.stringify(pupils),kind,minutes,learnerType,
-          b.language==='pl'?'pl':'en',pricing.version,'requested',stamp());
+          b.language==='pl'?'pl':'en',pricing.version,'requested',stamp(),b.estimatedMiles??null);
       return {id,price:quoteLessons({kind,minutes,pupilCount:pupils.length,visits:4}).total/100};
     }
     if(action==='membership-read') return summary(byToken(b.token));

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { pricing, quoteLessons, formatHour } from './pricing.mjs';
+import { pricing, quoteLessons, formatHour, isEstimatedMiles } from './pricing.mjs';
 
 const id = () => randomBytes(24).toString('hex');
 const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
@@ -43,6 +43,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
       db.exec("UPDATE booking_requests SET duration_per_pupil=30 WHERE kind='siblings'");
     }
     if (!columns.includes('visit_count')) db.exec('ALTER TABLE booking_requests ADD COLUMN visit_count INTEGER');
+    if (!columns.includes('estimated_miles')) db.exec('ALTER TABLE booking_requests ADD COLUMN estimated_miles REAL');
     if (!columns.includes('learner_type')) db.exec("ALTER TABLE booking_requests ADD COLUMN learner_type TEXT NOT NULL DEFAULT 'guardian'");
     if (!columns.includes('membership_id')) db.exec('ALTER TABLE booking_requests ADD COLUMN membership_id TEXT REFERENCES memberships(id)');
     if (!columns.includes('pricing_version'))
@@ -120,6 +121,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
     }
     if (action !== 'request') return null;
     const customer = text(b.customer), contact = text(b.email), area = text(b.area, 100);
+    if (!isEstimatedMiles(b.estimatedMiles)) fail('Invalid estimated travel');
     const kind = text(b.kind), language = b.language === 'pl' ? 'pl' : 'en';
     const learnerType = b.learnerType === 'adult' && kind === 'individual' ? 'adult' : 'guardian';
     const pupils = learnerType === 'adult' ? [customer] : Array.isArray(b.pupils) ? b.pupils.map(p => text(p, 80)) : [];
@@ -143,8 +145,8 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
         fail('Membership details do not match');
     }
     const key = id();
-    db.prepare('INSERT INTO booking_requests (id,customer,email,area,pupils,kind,language,start_week,weeks,slots,status,created_at,duration_per_pupil,pricing_version,learner_type,membership_id,visit_count) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(key, customer, contact, area, JSON.stringify(pupils), kind, language, b.start, weeks, JSON.stringify(slots), 'requested', new Date().toISOString(), minutes, member?.pricing_version || pricing.version, learnerType, member?.id || null, visitCount);
+    db.prepare('INSERT INTO booking_requests (id,customer,email,area,pupils,kind,language,start_week,weeks,slots,status,created_at,duration_per_pupil,pricing_version,learner_type,membership_id,visit_count,estimated_miles) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(key, customer, contact, area, JSON.stringify(pupils), kind, language, b.start, weeks, JSON.stringify(slots), 'requested', new Date().toISOString(), minutes, member?.pricing_version || pricing.version, learnerType, member?.id || null, visitCount, b.estimatedMiles ?? null);
     return { id: key, visits: visits.length, lessonTotal: member ? 0 : quoteLessons({kind, minutes, pupilCount:pupils.length, visits:visits.length}).total / 100 };
   };
   const ownerAction = (action, b) => {

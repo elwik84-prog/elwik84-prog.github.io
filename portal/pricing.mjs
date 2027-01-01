@@ -40,3 +40,45 @@ export function quoteLessons({ kind, minutes, visits, pupilCount, version = pric
 export const money = pence => '£' + (pence / 100).toFixed(2);
 export const formatHour = hour => String(Math.floor(hour)).padStart(2, '0') + ':' +
   String(Math.round((hour % 1) * 60)).padStart(2, '0');
+
+// Only these public selections may cross from the calculator to the portal.
+export function calculatorSelection(params) {
+  const get = key => params instanceof URLSearchParams ? params.get(key) : params?.[key];
+  const number = (key, fallback) => {
+    const raw = get(key);
+    return raw == null || raw === '' || !/^\d+(\.\d+)?$/.test(String(raw)) ? fallback : Number(raw);
+  };
+  const plan = ['single', 'bundle', 'membership'].includes(get('plan')) ? get('plan') : 'single';
+  const pupils = number('pupils', 1);
+  const count = number('visits', plan === 'bundle' ? 3 : plan === 'membership' ? 4 : 1);
+  const minutes = number('minutes', 60);
+  const miles = number('miles', null);
+  const validPupils = Number.isInteger(pupils) && pupils >= 1 && pupils <= 4 ? pupils : 1;
+  const kind = validPupils === 1 ? 'individual' : 'siblings';
+  const validMinutes = quoteLessons({kind, pupilCount:validPupils, minutes, visits:1}) ? minutes : 60;
+  const visits = plan === 'single' ? 1 : plan === 'membership' ? 4 :
+    Number.isInteger(count) && count >= 3 && count <= 48 ? count : 3;
+  return {plan, pupils:validPupils, minutes:validMinutes, visits,
+    miles:isEstimatedMiles(miles) ? miles : null};
+}
+
+export function isEstimatedMiles(value) {
+  return value == null || (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 30 &&
+    Math.abs(value * 100 - Math.round(value * 100)) < 0.00001);
+}
+
+export function calculatorQuote(selection) {
+  const s = calculatorSelection(selection);
+  const quote = quoteLessons({kind:s.pupils === 1 ? 'individual' : 'siblings',
+    pupilCount:s.pupils, minutes:s.minutes, visits:s.visits});
+  const travelPerVisit = s.miles == null ? 0 : Math.round(s.miles * 50);
+  return {...quote, travelPerVisit, travelTotal:travelPerVisit * s.visits,
+    totalWithTravel:quote.total + travelPerVisit * s.visits};
+}
+
+export function calculatorParams(selection) {
+  const s = calculatorSelection(selection);
+  const params = new URLSearchParams({plan:s.plan, pupils:String(s.pupils), minutes:String(s.minutes), visits:String(s.visits)});
+  if (s.miles != null) params.set('miles', String(s.miles));
+  return params;
+}
