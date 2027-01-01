@@ -51,7 +51,7 @@ const poster = `${asset}piano-playing-poster.jpg`;
         video.pause();
         return;
       }
-      if (!video.src && video.dataset.src) video.src = video.dataset.src;
+      if (!video.hasAttribute('src') && video.dataset.src) video.src = video.dataset.src;
       video.muted = true;
       void video.play().catch(updateControl);
     };

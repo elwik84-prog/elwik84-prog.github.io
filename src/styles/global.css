@@ -137,6 +137,7 @@
 
 /* Phones: no scroll movement, fade or parallax (entrances only), everything centred and fewer boxes. */
 @media (max-width: 767px) {
+  .piano-video-control { top: 1rem; right: 1rem; bottom: auto; }
   [data-home-parallax] > [data-parallax-content],
   [data-home-parallax][data-scroll] > [data-parallax-content] { transform: none !important; opacity: 1 !important; will-change: auto !important; }
   .parallax > img { top: 0; height: 100%; transform: none; will-change: auto; }
