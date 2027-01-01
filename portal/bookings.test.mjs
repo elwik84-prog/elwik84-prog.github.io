@@ -45,6 +45,26 @@ test('booking series, sibling signing, conflicts and per-pupil teaching records 
     assert.equal((await post('availability',{start:req.start,weeks:49})).status,400);
     const details={guardian:true,tutor:'Demo Tutor',businessAddress:'Demo address',businessEmail:'tutor@example.invalid',
       location:'Demo room',miles:2,payment:'Per visit',cancellation:'Contact tutor',supervision:'Parent present'};
+    const dates=[{date:'2030-01-10',hour:13},{date:'2030-01-18',hour:10.5},{date:'2030-02-04',hour:14}];
+    const calendar=await post('request',{...req,visits:dates});
+    assert.equal(calendar.status,201); assert.equal(calendar.body.visits,3); assert.equal(calendar.body.lessonTotal,85.5);
+    assert.equal((await post('request',{...req,visits:[{date:'2030-01-12',hour:10}]})).status,400);
+    assert.equal((await post('request',{...req,visits:[{date:'2030-01-10',hour:13},{date:'2030-01-10',hour:13.5}]})).status,400);
+    assert.equal((await post('request',{...req,visits:[]})).status,400);
+    assert.equal((await post('request',{...req,visits:[{date:'2031-01-07',hour:10}]})).status,400);
+    const one=await post('request',{...req,visits:[{date:'2030-01-11',hour:15}]});
+    assert.equal(one.status,201); assert.equal(one.body.lessonTotal,30);
+    const confirmedCalendar=await post('confirm-booking',{...details,id:calendar.body.id},cookie);
+    assert.equal(confirmedCalendar.status,200); assert.equal(confirmedCalendar.body.total,88.5);
+    const calendarRead=await post('read',{token:confirmedCalendar.body.invite});
+    assert.deepEqual(calendarRead.body.snapshot.dates,dates);
+    const month=await post('availability',{from:'2030-01-01',to:'2030-01-31',kind:'individual',minutes:60});
+    assert.equal(month.status,200); assert.ok(!month.body.days['2030-01-10'].includes(13));
+    assert.ok(!month.body.days['2030-01-18'].includes(10.5)); assert.ok(!month.body.days['2030-01-12']);
+    assert.equal((await post('availability',{from:'2030-01-01',to:'2030-03-01'})).status,400);
+    assert.equal((await post('request',{...req,visits:[dates[0]]})).status,409);
+    const calendarList=await post('booking-list',{},cookie);
+    assert.deepEqual(calendarList.body.bookings.find(v=>v.id===calendar.body.id).visits,dates);
     assert.equal((await post('confirm-booking',{...details,id:a.body.id})).status,401);
     const confirmed=await post('confirm-booking',{...details,id:a.body.id},cookie);
     assert.equal(confirmed.body.total,112);

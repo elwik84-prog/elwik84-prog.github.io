@@ -233,7 +233,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, o
         const name = route.endsWith('/sign') ? 'sign' : route.endsWith('/owner') ? 'owner' : route.endsWith('/book') ? 'book' : route.endsWith('/member') ? 'member' : route.endsWith('/legacy') ? 'legacy' : 'home';
         return send(res, 200, page(name), 'text/html; charset=utf-8');
       }
-      if (['/portal/client.js', '/portal/workflow-client.js', '/portal/pricing.mjs', '/portal/styles.css'].includes(route)) {
+      if (['/portal/client.js', '/portal/workflow-client.js', '/portal/calendar.mjs', '/portal/pricing.mjs', '/portal/styles.css'].includes(route)) {
         return send(res, 200, await readFile(path.join(here, path.basename(route))), types[path.extname(route)]);
       }
       if (staticRoot && !route.startsWith('/portal/')) {

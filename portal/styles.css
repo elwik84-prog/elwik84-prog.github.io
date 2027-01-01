@@ -60,3 +60,24 @@ input[type=range] { padding: .45rem 0; border: 0; accent-color: #34536d; }
 .schedule-fields input, .schedule-fields select { min-width: 0; max-width: 100%; }
 .visit-picker input[type=range] { margin: .1rem 0 .6rem; padding-left: 0; padding-right: 0; }
 #weeks-value { grid-column: 1 / -1; margin: 0; }
+.lesson-calendar { max-width: 40rem; margin: 0 auto; }
+.calendar-nav { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.calendar-nav button { min-width: 2.5rem; padding: .4rem .8rem; font-size: 1.3rem; margin: .2rem; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: .25rem; margin: .7rem 0 1.2rem; }
+.calendar-weekday { text-align: center; font-size: .8rem; color: #526678; padding: .35rem 0; }
+.calendar-day { margin: 0; padding: .6rem 0; min-height: 2.5rem; border-radius: .45rem; background: #e7f1ed; color: #204d3d; }
+.calendar-day:disabled { background: #f1f3f5; color: #83909c; opacity: 1; cursor: default; }
+.calendar-day.chosen { background: #243b53; color: white; }
+.calendar-day.active { outline: 2px solid #b38439; outline-offset: -2px; }
+.calendar-times { border-top: 1px solid #d8dfe5; padding-top: .5rem; }
+.calendar-time-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(4.8rem,1fr)); gap: .4rem; }
+.calendar-time-grid button { margin: 0; padding: .55rem .3rem; border: 1px solid #9baab7; background: white; color: #243b53; border-radius: .5rem; }
+.calendar-time-grid button[aria-pressed=true] { background: #243b53; color: white; }
+.calendar-time-grid button:disabled { opacity: .4; cursor: default; }
+.calendar-check { display: flex; align-items: center; gap: .4rem; }
+.calendar-selection { list-style: none; padding: 0; }
+.calendar-selection li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .4rem; border-bottom: 1px solid #d8dfe5; padding: .5rem 0; }
+.calendar-selection button { font-size: .85rem; padding: .4rem .7rem; margin: .1rem; }
+.calendar-invalid { color: #9b1c1c; }
+.calendar-invalid small { display: block; }
+.calendar-legend { margin: .4rem 0 0; }

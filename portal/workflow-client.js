@@ -1,3 +1,4 @@
+import { mountCalendar } from './calendar.mjs';
 import { pricing, quoteLessons, money, formatHour, calculatorSelection, calculatorParams } from './pricing.mjs';
 const app = document.getElementById('app');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
@@ -125,14 +126,14 @@ async function booking() {
     member=await api('membership-read',{token:memberToken});
   }
   const extra=lang==='pl' ? {
-    plan:'Sposób rezerwacji', single:'Płatność za wizytę', bundle:'Pakiet lekcji', membership:'Członkostwo miesięczne',
+    plan:'Sposób rezerwacji', single:'Jedna lekcja', bundle:'Wiele lekcji', membership:'Członkostwo miesięczne',
     redeem:'Wykorzystaj kredyt', learner:'Uczeń', adult:'Uczę się samodzielnie jako osoba dorosła', guardian:'Rodzic lub opiekun',
     adultName:'Imię i nazwisko', membershipInfo:'Cztery wizyty w ciągu miesiąca od aktywacji. Niewykorzystane kredyty wygasają. Odnowienie ręczne. Dojazd dodatkowo.',
     memberConsent:'Rozumiem zasady członkostwa i proszę o jego aktywację po potwierdzeniu płatności.',
     adultConsent:'Potwierdzam dane i proszę o rezerwację.', prepaid:'Wykorzystano opłacony kredyt', memberTitle:'Członkostwo',
     remaining:'Pozostałe kredyty', expires:'Wygasa', redeemLink:'Zarezerwuj wizytę z kredytu'
   } : {
-    plan:'Booking option', single:'Pay as you go', bundle:'Lesson bundle', membership:'Monthly membership',
+    plan:'Booking option', single:'Single lesson', bundle:'Multiple lessons', membership:'Monthly membership',
     redeem:'Redeem a credit', learner:'Learner', adult:'I am an adult learning for myself', guardian:'Parent or guardian',
     adultName:'Your full name', membershipInfo:'Four visits within one month of activation. Unused credits expire. Renew manually. Travel is extra.',
     memberConsent:'I understand the membership terms and request activation after payment is confirmed.',
@@ -165,11 +166,8 @@ async function booking() {
     '<button type="button" id="wizard-next">'+ui.next+'</button><button type="submit" id="wizard-submit" hidden>'+w.submit+'</button></div></form>';
   const f=document.getElementById('booking'), e=f.elements;
   const preset=calculatorSelection(new URLSearchParams(location.search));
-  if (!member && !params.has('sample')) {
-    e.plan.value=preset.plan;
-    e.pupilCount.value=String(preset.pupils);
-  }
-  let available=[], serial=0, currentStep=0;
+  if(!member && !params.has('sample')) {e.plan.value=preset.plan;e.pupilCount.value=String(preset.pupils);}
+  let calendar=null, currentStep=0;
   const pupilCount=()=>Number(e.pupilCount.value);
   const setLength=(value=60)=>{
     const lengths=Array.from({length:32},(_,i)=>(i+1)*15)
@@ -188,7 +186,7 @@ async function booking() {
     for(const el of [e.learnerType,e.email,e.area]) el.disabled=true;
   }
   const isAdult=()=>e.kind.value==='individual' && e.learnerType.value==='adult';
-  const count=()=>e.plan.value==='membership'?4:e.plan.value==='redeem'?1:Number(e.visitCount?.value || 1);
+  const count=()=>e.plan.value==='membership'?4:Math.max(1,calendar?.getVisits().length || 0);
   const updateEstimate=()=>{
     const q=quoteLessons({kind:e.kind.value,pupilCount:pupilCount(),minutes:Number(e.minutes.value),visits:count(),version:member?.pricingVersion || pricing.version});
     const prepaid=e.plan.value==='redeem';
@@ -200,13 +198,16 @@ async function booking() {
       [w.base,money(shown.standardPerVisit)],[w.siblingSaving,'−'+money(shown.siblingSavingPerVisit)],
       [w.recurring+' ('+shown.percent+'%)','−'+money(shown.recurringSavingPerVisit)],[w.perVisit,money(shown.perVisit)]
     ].map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('');
-    if (!member && preset.miles != null) {
+    if(!member && preset.miles!=null) {
       const travel=Math.round(preset.miles*50);
       document.getElementById('breakdown').innerHTML+='<dt>'+esc(lang==='pl'?'Szacowany dojazd za wizytę':'Estimated travel per visit')+
         '</dt><dd>'+money(travel)+'</dd><dt>'+esc(lang==='pl'?'Szacowana suma z dojazdem':'Estimated total with travel')+
         '</dt><dd>'+money(shown.total+travel*count())+'</dd>';
     }
-    if(e.visitCount) document.getElementById('weeks-value').textContent=w.weeks+' · '+Math.ceil(count()/Number(e.frequency.value));
+    if(!calendar?.getVisits().length && e.plan.value!=='membership') {
+      document.getElementById('estimate').textContent=lang==='pl'?'Wybierz termin, aby zobaczyć cenę.':'Choose a lesson to see the price.';
+      document.getElementById('breakdown').innerHTML='';
+    }
   };
   const people=()=>{
     if(e.kind.value==='siblings' && e.learnerType.value==='adult') e.learnerType.value='guardian';
@@ -221,86 +222,33 @@ async function booking() {
       field(w.pupil+' '+(i+1),'pupil'+i,member?.pupils[i] || previous[i] || '', 'text', member?'readonly':'')).join('');
     document.getElementById('consent').innerHTML=checked('consent',e.plan.value==='membership'?extra.memberConsent:isAdult()?extra.adultConsent:w.consent);
   };
-  const slots=()=>{
-    const target=document.getElementById('slots'); if(!target) return;
-    target.innerHTML=Array.from({length:Number(e.frequency.value)},(_,i)=>
-      select(w.slot+' '+(i+1),'slot'+i,[['',available.length?w.choose:w.noSlots],...available.map(s=>[s.day+':'+s.hour,slotLabel(s)])])).join('');
-  };
-  const load=async()=>{
-    const current=++serial; available=[]; slots();
-    if(e.plan.value==='membership') return;
-    try {
-      const weeks=Math.ceil(count()/Number(e.frequency.value));
-      if(!Number.isInteger(weeks) || weeks<1 || weeks>48) return;
-      const r=await api('availability',{start:e.start.value,weeks,kind:e.kind.value,pupilCount:pupilCount(),minutes:Number(e.minutes.value)});
-      if(current===serial) {available=r.available;slots();}
-    } catch(err) {if(current===serial) error(err);}
-  };
+  const calendarOptions=()=>({kind:e.kind.value,pupilCount:pupilCount(),minutes:Number(e.minutes.value)});
   const schedule=()=>{
+    calendar?.destroy();calendar=null;
     const box=document.getElementById('schedule'), mode=e.plan.value;
-    if(mode==='membership') { box.innerHTML='<p>'+extra.membershipInfo+'</p>'; return; }
-    const min=mode==='bundle'?3:1, max=mode==='redeem'?1:48, initial=mode==='bundle'?3:1;
-    const dateLabel=lang==='pl'?'Tydzień rozpoczęcia':'Start week';
-    const dateHint=lang==='pl'?'Wybierz poniedziałek pierwszego tygodnia. Godziny według czasu UK.':'Choose the Monday of your first week. Times are UK local time.';
-    const numberLabel=lang==='pl'?'Liczba wizyt':'Number of visits';
-    const monday=new Date(weekStart()+'T00:00:00Z');
-    const dateFormat=new Intl.DateTimeFormat(lang==='pl'?'pl-PL':'en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-    const weeks=Array.from({length:53},(_,i)=>{
-      const d=new Date(monday.getTime()+i*7*86400000);
-      return [iso(d),dateFormat.format(d)];
-    }).filter(([v])=>Date.parse(v+'T00:00:00Z')<=Date.parse(ukDate()+'T00:00:00Z')+365*86400000);
-    const selected=ukDate()===weekStart()?weekStart():nextMonday();
-    box.innerHTML='<div class="schedule-fields"><div class="week-picker">'+select(dateLabel,'start',weeks)+
-      '<p class="muted">'+dateHint+'</p></div>'+
-      '<div class="visit-picker">'+(mode==='redeem'?
-        '<input type="hidden" name="visitCount" value="1"><p>'+numberLabel+' · 1</p>':
-        '<label>'+numberLabel+'<input name="visitCount" type="number" min="'+min+'" max="'+max+'" step="1" value="'+initial+'" required></label>'+
-        '<input name="visitsSlider" type="range" min="'+min+'" max="'+max+'" value="'+initial+'" aria-label="'+numberLabel+'">')+
-      '</div>'+select(w.frequency,'frequency',(mode==='redeem'?[1]:[1,2,3,4]).map(n=>[n,n]))+
-      '<p id="weeks-value" class="muted"></p></div><div id="slots"></div>';
-    e.start.value=selected;
-    if(mode!=='redeem') {
-      const sync=()=>{
-        const n=Number(e.visitCount.value);
-        if(!Number.isInteger(n) || n<min || n>max) return;
-        if(n<Number(e.frequency.value)) e.frequency.value=String(n);
-        e.visitsSlider.value=String(n);
-        updateEstimate();
-      };
-      e.visitCount.oninput=sync;
-      e.visitCount.onchange=()=>{sync();load();};
-      e.visitsSlider.oninput=()=>{e.visitCount.value=e.visitsSlider.value;sync();};
-      e.visitsSlider.onchange=load;
-    }
-    e.start.onchange=load;
-    e.frequency.onchange=()=>{
-      if(count()<Number(e.frequency.value)) {
-        e.visitCount.value=e.frequency.value;
-        if(e.visitsSlider) e.visitsSlider.value=e.frequency.value;
-      }
-      updateEstimate();load();
-    };
+    if(mode==='membership') {box.innerHTML='<p>'+extra.membershipInfo+'</p>';return;}
+    box.innerHTML='<div id="booking-calendar"></div>';
+    calendar=mountCalendar(document.getElementById('booking-calendar'),{
+      lang,today:ukDate(),...calendarOptions(),mode,api,initialRepeatCount:!member && !params.has('sample') && params.has('visits') && mode==='bundle'?preset.visits:null,onChange:()=>updateEstimate()
+    });
   };
-  e.plan.onchange=()=>{schedule();people();updateEstimate();load();};
+  e.plan.onchange=()=>{schedule();people();updateEstimate();};
   e.pupilCount.onchange=()=>{
-    const old=Number(e.minutes.value); syncKind(); setLength(old); bindLength(); people(); updateEstimate(); load();
+    const old=Number(e.minutes.value); syncKind(); setLength(old); bindLength(); people(); updateEstimate();
+    calendar?.setOptions(calendarOptions());
   };
   e.learnerType.onchange=people;
-  const bindLength=()=>{e.minutes.onchange=()=>{updateEstimate();load();};};
+  const bindLength=()=>{e.minutes.onchange=()=>{updateEstimate();calendar?.setOptions(calendarOptions());};};
   const sample=params.get('sample');
   if(!member && ['individual','siblings'].includes(sample)) {
     e.pupilCount.value=sample==='siblings'?'2':'1'; syncKind(); e.plan.value='bundle'; e.email.value='parent@example.invalid'; e.area.value='Demo town';
   }
   syncKind(); setLength(member?.minutes || preset.minutes); bindLength(); schedule();people();
-  if (!member && !params.has('sample') && e.visitCount && e.plan.value==='bundle') {
-    e.visitCount.value=String(preset.visits);
-    if(e.visitsSlider) e.visitsSlider.value=String(preset.visits);
-  }
   if(!member && ['individual','siblings'].includes(sample)) {
     e.customer.value='Demo Parent'; e.pupil0.value='Demo Pupil A';
     if(sample==='siblings') e.pupil1.value='Demo Pupil B';
   }
-  updateEstimate();await load();
+  updateEstimate();
   const renderStep=(focus=true)=>{
     document.querySelectorAll('.booking-step').forEach((el,i)=>{el.hidden=i!==currentStep;});
     document.getElementById('step-status').textContent=ui.step+' '+(currentStep+1)+' '+ui.of+' 4 · '+ui.steps[currentStep];
@@ -316,11 +264,8 @@ async function booking() {
       if(!el.disabled && !el.checkValidity()) {currentStep=i;renderStep(false);el.reportValidity();return false;}
     }
     if(i===1 && e.plan.value!=='membership') {
-      const selected=Array.from({length:Number(e.frequency.value)},(_,j)=>e['slot'+j]);
-      if(new Set(selected.map(el=>el.value)).size!==selected.length) {
-        selected[selected.length-1].setCustomValidity(lang==='pl'?'Wybierz różne terminy.':'Choose a different time for each visit.');
-        selected[selected.length-1].onchange=ev=>ev.target.setCustomValidity('');
-        selected[selected.length-1].reportValidity();return false;
+      if(!calendar?.isValid() || (e.plan.value==='bundle' && calendar.getVisits().length<2)) {
+        calendar?.explain();return false;
       }
     }
     return true;
@@ -328,8 +273,7 @@ async function booking() {
   const review=()=>{
     const planText=e.plan.selectedOptions[0].textContent;
     const scheduleText=e.plan.value==='membership'?extra.membershipInfo:
-      e.start.value+' · '+count()+' '+w.visits+' · '+Array.from({length:Number(e.frequency.value)},(_,i)=>
-        e['slot'+i].selectedOptions[0]?.textContent || '').join(', ');
+      (calendar?.getVisits() || []).map(v=>v.date+' '+formatHour(v.hour)).join(' · ');
     const rows=[[ui.plan,planText],[ui.pupils,pupilCount()],[ui.totalTime,(Number(e.minutes.value)*pupilCount())+' min · '+e.minutes.value+' '+ui.each],
       [ui.schedule,scheduleText],[isAdult()?extra.adultName:w.contact,e.customer.value],[w.email,e.email.value],[w.area,e.area.value],
       ...Array.from({length:isAdult()?0:pupilCount()},(_,i)=>[w.pupil+' '+(i+1),e['pupil'+i].value])];
@@ -349,22 +293,19 @@ async function booking() {
     if(currentStep<3) {next();return;}
     for(let i=0;i<4;i++) if(!validStep(i)) return;
     const button=document.getElementById('wizard-submit');button.disabled=true;
-    try {await sendRequest();} catch(err){error(err);} finally {button.disabled=false;}
+    try {await sendRequest();} catch(err){
+      if(err.status===409 && calendar) {currentStep=1;renderStep();calendar.refreshAvailability();}
+      error(err);
+    } finally {button.disabled=false;}
   };
   async function sendRequest(){
-    const data={customer:e.customer.value,email:e.email.value,area:e.area.value,kind:e.kind.value,
-      estimatedMiles:member?null:preset.miles,
+    const data={customer:e.customer.value,email:e.email.value,area:e.area.value,kind:e.kind.value,estimatedMiles:member?null:preset.miles,
       minutes:Number(e.minutes.value),learnerType:isAdult()?'adult':'guardian',language:lang,consent:e.consent.checked,
       pupils:isAdult()?[e.customer.value]:Array.from({length:pupilCount()},(_,i)=>e['pupil'+i].value)};
     let result;
     if(e.plan.value==='membership') result=await api('membership-request',data);
     else {
-      const selected=Array.from({length:Number(e.frequency.value)},(_,i)=>{
-        const [day,hour]=String(e['slot'+i].value||'').split(':').map(Number); return {day,hour};
-      });
-      if(new Set(selected.map(s=>s.day+':'+s.hour)).size!==selected.length) throw new Error(w.invalid);
-      result=await api('request',{...data,start:e.start.value,weeks:Math.ceil(count()/Number(e.frequency.value)),
-        slots:selected,visitCount:count(),membershipToken:memberToken});
+      result=await api('request',{...data,visits:calendar.getVisits(),membershipToken:memberToken});
     }
     start(w.sent); app.innerHTML+='<section><p>'+w.pending+'</p><p class="muted">'+esc(result.id)+'</p><a href="'+url('')+'">'+w.back+'</a></section>';
   }
