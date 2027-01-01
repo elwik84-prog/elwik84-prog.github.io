@@ -57,7 +57,7 @@ const title = `Elwira Kitala – ${c.title}`;
   </head>
   <body class:list={['flex min-h-screen flex-col', { home: !footer }]} data-visit-url={notifyUrl}>
     <a href="#main" class="btn sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50">{c.nav.skip}</a>
-    <header class="sticky top-0 z-50 border-b border-ink/10 bg-white/95 backdrop-blur">
+    <header data-site-header class="sticky top-0 z-50 border-b border-ink/10 bg-white/95 backdrop-blur">
       <div class="wrap flex items-center justify-between gap-3 py-3">
         <a href={link(lang)} class="whitespace-nowrap font-display text-xl font-semibold">{page ? c.nav.home : 'Elwira Kitala'}</a>
         <div class="flex items-center gap-2 md:gap-6">
@@ -88,6 +88,29 @@ const title = `Elwira Kitala – ${c.title}`;
     <script>
       const menu = document.querySelector<HTMLDetailsElement>('#menu');
       const toggle = menu?.querySelector<HTMLElement>('summary');
+      const header = document.querySelector<HTMLElement>('[data-site-header]');
+      if (header) {
+        let lastY = Math.max(0, window.scrollY);
+        let distance = 0;
+        const show = () => header.classList.remove('is-scroll-hidden');
+        const onScroll = () => {
+          const y = Math.max(0, window.scrollY);
+          const delta = y - lastY;
+          lastY = y;
+          if (y < 32 || menu?.open || header.querySelector(':focus-visible')) {
+            distance = 0;
+            show();
+            return;
+          }
+          if (!delta) return;
+          distance = Math.sign(delta) === Math.sign(distance) ? distance + delta : delta;
+          if (distance > 12) header.classList.add('is-scroll-hidden');
+          if (distance < -12) show();
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        header.addEventListener('focusin', show);
+        menu?.addEventListener('toggle', () => { if (menu.open) show(); });
+      }
       if (menu && toggle) {
         document.addEventListener('keydown', event => {
           if (event.key === 'Escape' && menu.open) {
@@ -118,9 +141,6 @@ const title = `Elwira Kitala – ${c.title}`;
         {legalSlugs.map((slug) => <a class="underline underline-offset-4" href={link(lang, 'legal/' + slug)}>{legal[lang].pages[slug].title}</a>)}
       </div>
     </nav>
-    {page !== 'contact' && page !== 'book' && !page.startsWith('legal/') && (
-      <a id="sticky" href={link(lang) + '#enquire'} class="btn fixed inset-x-4 bottom-4 z-40 shadow-xl md:!hidden">{c.nav.enquire}</a>
-    )}
     <script>
       // Anonymous visit alert, once per browser session. Opening the site with ?me=1 switches it off on that device.
       const visitUrl = document.body.dataset.visitUrl;
@@ -226,17 +246,6 @@ const title = `Elwira Kitala – ${c.title}`;
       }
       const menu = document.getElementById('menu');
       menu?.addEventListener('click', (e) => { if ((e.target as Element).closest('nav a')) menu.removeAttribute('open'); });
-      const sticky = document.getElementById('sticky');
-      // The floating button steps aside while the opening section or the form (each has its own button) is on screen.
-      const covers = ['top', 'enquire'].map((id) => document.getElementById(id)).filter((el) => el !== null);
-      if (sticky && covers.length) {
-        const seen = new Set<Element>();
-        const watch = new IntersectionObserver((entries) => {
-          entries.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
-          sticky.classList.toggle('hidden', seen.size > 0);
-        });
-        covers.forEach((el) => watch.observe(el));
-      }
       document.querySelectorAll<HTMLElement>('[data-topic]').forEach((a) => a.addEventListener('click', () => {
         const radio = document.querySelectorAll<HTMLInputElement>('input[name="topic"]')[Number(a.dataset.topic)];
         if (radio) radio.checked = true;

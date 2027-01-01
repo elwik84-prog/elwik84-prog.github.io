@@ -4,9 +4,14 @@ import { link } from '../../content.js';
 const { c, lang = 'en' } = Astro.props;
 const pl = lang === 'pl';
 const slides = [
-  { key: 'lessons', title: c.services[0][0], text: c.services[0][1], action: c.book, href: link(lang, 'book'), wide: [960, 1536] },
-  { key: 'accompaniment', title: c.services[1][0], text: c.services[1][1], action: pl ? 'Zapytaj o akompaniament' : 'Enquire about accompaniment', href: link(lang, 'contact') + '?topic=accompaniment', wide: [960, 1536, 2200] },
-  { key: 'visits', title: pl ? 'Lekcje na miejscu' : 'In-person visits', text: pl ? 'Chelmsford i okolice. Szczegóły dojazdu i terminu ustalamy przed wizytą.' : 'Based in Chelmsford and travelling to surrounding areas. We agree travel and timing before the visit.', action: pl ? 'Skontaktuj się' : 'Get in touch', href: link(lang, 'contact'), wide: [960, 1536] },
+  { key: 'lessons', title: c.services[0][0], text: c.services[0][1], wide: [960, 1536] },
+  { key: 'accompaniment', title: c.services[1][0], text: c.services[1][1], wide: [960, 1536, 2200] },
+  { key: 'visits', title: pl ? 'Lekcje na miejscu' : 'In-person visits', text: pl ? 'Chelmsford i okolice. Szczegóły dojazdu i terminu ustalamy przed wizytą.' : 'Based in Chelmsford and travelling to surrounding areas. We agree travel and timing before the visit.', wide: [960, 1536] },
 ];
 ---
 <PhotoCarousel id="lessons" heading={c.servicesTitle} slides={slides} lang={lang} />
+<nav class="wrap service-links" aria-label={pl ? 'Zapytania o usługi' : 'Service enquiries'}>
+  <a href={link(lang, 'book')}>{c.book} <span aria-hidden="true">→</span></a>
+  <a href={link(lang, 'contact') + '?topic=accompaniment'}>{pl ? 'Zapytaj o akompaniament' : 'Enquire about accompaniment'} <span aria-hidden="true">→</span></a>
+  <a href={link(lang, 'contact')}>{pl ? 'Skontaktuj się' : 'Get in touch'} <span aria-hidden="true">→</span></a>
+</nav>

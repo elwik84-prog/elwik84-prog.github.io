@@ -26,7 +26,6 @@ const headingId = id + '-heading';
             <p class="service-panel-number" aria-hidden="true">{String(index + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}</p>
             <h3 id={'slide-' + panel.key}>{panel.title}</h3>
             <p class="service-panel-description">{panel.text}</p>
-            {panel.href && <a class="btn service-panel-action" href={panel.href}>{panel.action} <span aria-hidden="true">→</span></a>}
           </div>
         </div>
       </article>
@@ -69,8 +68,7 @@ const headingId = id + '-heading';
       if (!enabled) return;
       const height = stage.getBoundingClientRect().height;
       if (!height) return;
-      const headerHeight = header?.getBoundingClientRect().height ?? 0;
-      const progress = Math.max(0, Math.min(slides.length - 1, (headerHeight - track.getBoundingClientRect().top) / height));
+      const progress = Math.max(0, Math.min(slides.length - 1, -track.getBoundingClientRect().top / height));
       const selected = Math.round(progress);
       slides.forEach((slide, index) => {
         const lower = Math.floor(progress);
@@ -105,7 +103,7 @@ const headingId = id + '-heading';
     const go = (index: number) => {
       if (!enabled) return;
       const target = Math.max(0, Math.min(slides.length - 1, index));
-      const top = window.scrollY + track.getBoundingClientRect().top - (header?.getBoundingClientRect().height ?? 0);
+      const top = window.scrollY + track.getBoundingClientRect().top;
       window.scrollTo({ top: top + target * stage.getBoundingClientRect().height, behavior: reduced.matches ? 'instant' : 'smooth' });
     };
     const configure = () => {

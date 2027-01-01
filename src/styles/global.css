@@ -215,6 +215,11 @@
 .sky-hero.hero-full .sky-hero-title { font-family: var(--font-display); letter-spacing: -0.02em; 
 }
 
+/* Keep navigation available when scrolling up or using the keyboard. */
+[data-site-header] { transition: transform .22s ease; }
+[data-site-header].is-scroll-hidden { transform: translateY(-100%); }
+[data-site-header]:has(:focus-visible), [data-site-header]:has(.site-menu[open]) { transform: none; }
+
 /* The menu covers the viewport below the sticky header. */
 .site-menu-toggle {
   display: grid; place-items: center; width: 44px; height: 44px;
@@ -336,7 +341,6 @@ body > header .wrap > a { color: var(--color-gold-ink); }
 }
 .service-panel h3 { margin-top: 1rem; font-size: clamp(3rem, 6.5vw, 7rem); line-height: .98; text-wrap: balance; }
 .service-panel-description { margin-top: 1.25rem; max-width: 34rem; font-size: clamp(1.05rem, 1.7vw, 1.4rem); line-height: 1.5; }
-.service-panel-action { margin-top: 1.75rem; border: 1px solid var(--color-gold-light); border-radius: 999px; gap: .65rem; }
 .service-panel :focus-visible { outline: 2px solid white; outline-offset: 3px; }
 .home-price-section { padding-block: clamp(4rem, 9vw, 9rem); }
 .home-price-content { max-width: 42rem; margin-inline: auto; text-align: center; }
@@ -383,15 +387,14 @@ body > header .wrap > a { color: var(--color-gold-ink); }
   .service-panel-shade { background: linear-gradient(0deg, rgb(0 0 0 / .88), rgb(0 0 0 / .58) 35%, transparent 78%); }
   .service-panel-content { padding-block: 2.5rem max(2.5rem, env(safe-area-inset-bottom)); text-align: left; }
   .service-panel h3 { font-size: clamp(2.5rem, 11vw, 4.5rem); }
-  .service-panel-action { width: auto; }
 }
 
 /* Native scrolling crossfades slides on a single sticky stage. */
 .service-showcase {
   --showcase-header: 69px;
   --showcase-viewport: 100vh;
-  --showcase-height: calc(var(--showcase-viewport) - var(--showcase-header));
-  scroll-margin-top: var(--showcase-header);
+  --showcase-height: var(--showcase-viewport);
+  scroll-margin-top: 0;
 }
 /* Keep carousel geometry stable when mobile browser chrome expands or collapses. */
 @supports (height: 100svh) {
@@ -400,7 +403,7 @@ body > header .wrap > a { color: var(--color-gold-ink); }
 .service-controls[hidden] { display: none; }
 .service-showcase.is-carousel { height: calc(var(--showcase-height) * 3); overflow-anchor: none; }
 .is-carousel .service-stage {
-  position: sticky; top: var(--showcase-header); height: var(--showcase-height);
+  position: sticky; top: 0; height: var(--showcase-height);
   overflow: hidden; isolation: isolate; background: #171717; touch-action: pan-y pinch-zoom;
 }
 .is-carousel .service-panel {
@@ -409,7 +412,9 @@ body > header .wrap > a { color: var(--color-gold-ink); }
 }
 .is-carousel .service-panel:first-child { opacity: var(--slide-opacity, 1); }
 .is-carousel .service-panel[aria-hidden="true"] { pointer-events: none; }
-.is-carousel .service-panel-content { padding-block: 2rem 6rem; }
+.is-carousel .service-panel-content { padding-block: calc(var(--showcase-header) + 2rem) 6rem; }
+.service-links { display: flex; flex-wrap: wrap; gap: .75rem 2rem; padding-block: 1.25rem; }
+.service-links a { text-decoration: underline; text-underline-offset: .2em; }
 .service-controls {
   position: absolute; z-index: 2; bottom: max(1.25rem, env(safe-area-inset-bottom));
   left: 0; right: 0; display: flex; align-items: center; justify-content: space-between;
@@ -429,7 +434,7 @@ body > header .wrap > a { color: var(--color-gold-ink); }
 .service-dots button span { width: .65rem; height: .65rem; border: 1px solid white; border-radius: 50%; }
 .service-dots button[aria-current] span { background: var(--color-gold-light); border-color: var(--color-gold-light); }
 @media (max-width: 767px) {
-  .is-carousel .service-panel-content { padding-block: 1.5rem 5.5rem; }
+  .is-carousel .service-panel-content { padding-block: calc(var(--showcase-header) + 1.5rem) 5.5rem; }
   .service-controls { bottom: max(.75rem, env(safe-area-inset-bottom)); }
 }
 .service-panel-kicker {
