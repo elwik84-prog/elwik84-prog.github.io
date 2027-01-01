@@ -169,7 +169,7 @@ async function booking() {
       .map(total=>total/pupilCount()).filter(n=>Number.isInteger(n) && n>=15 && n<=120 && n%5===0 &&
         (!member || member.pricingVersion===pricing.version || [30,45,60].includes(n)));
     document.getElementById('length-choice').innerHTML=select(ui.length,'minutes',lengths.map(n=>
-      [n,(n*pupilCount())+' min · '+n+' '+ui.each]));
+      [n,(n*pupilCount())+' min']));
     e.minutes.value=String(lengths.includes(value)?value:lengths[0]);
     if(member) e.minutes.disabled=true;
   };
