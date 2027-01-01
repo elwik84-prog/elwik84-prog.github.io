@@ -93,7 +93,7 @@ export function mountCalendar(container,{lang='en',today,kind,pupilCount,minutes
         }).join('')+'</div>'+
         (mode==='bundle' && editing<0?'<div class="calendar-repeat">'+repeatUi+'<p class="muted">'+t.repeatHint+'</p></div>':'')+
         '<button type="button" class="calendar-add" data-add="1"'+(pendingHour==null?' disabled':'')+'>'+
-          (editing>=0 || ((mode==='single'||mode==='redeem') && selected.length)?t.saveLesson:t.addLesson)+'</button>')+'</section>' : '';
+          (editing>=0 || ((mode==='single'||mode==='redeem') && selected.length)?t.saveLesson:t.addLesson)+(pendingHour!=null?' · '+hourText(pendingHour):'')+'</button>')+'</section>' : '';
     container.innerHTML='<div class="lesson-calendar"><h3 id="calendar-day-heading" tabindex="-1">'+t.dayStep+'</h3><div class="calendar-nav">'+
       '<button type="button" data-nav="-1" aria-label="'+t.prev+'"'+(!allowedMonth(shiftMonth(month,-1))?' disabled':'')+'>‹</button>'+
       '<strong aria-live="polite">'+fmt(first,{month:'long',year:'numeric'})+'</strong>'+
