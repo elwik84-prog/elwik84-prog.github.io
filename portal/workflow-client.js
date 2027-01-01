@@ -275,7 +275,7 @@ async function booking() {
     document.getElementById('estimate').textContent=money(prepaid?shown.perVisit:q.total);
     document.getElementById('price-meta').textContent=count()+' '+visitLabel()+' · '+(n*pupilCount())+' min'+
       (count()>1?' · '+money(shown.perVisit)+' '+reviewUi.perVisit:'');
-    document.getElementById('live-price').textContent=(prepaid?extra.prepaid:w.estimate)+' · '+money(shown.total)+' · '+count()+' '+visitLabel();
+    document.getElementById('live-price').textContent=(prepaid?extra.prepaid:w.estimate)+' · '+money(prepaid?shown.perVisit:shown.total)+' · '+count()+' '+visitLabel();
     const rows=reviewPriceRows(shown);
     const breakdown=document.getElementById('breakdown');
     breakdown.hidden=!rows.length;
@@ -382,7 +382,7 @@ async function booking() {
       group(reviewUi.booking,1,line(learners)+line(e.plan.selectedOptions[0].textContent+' · '+duration+' min'))+
       group(reviewUi.dates,2,scheduleBody)+
       group(reviewUi.contact,3,line(e.customer.value)+line(e.email.value)+line(e.area.value));
-    consent();updateEstimate();
+    consent();e.consent.checked=false;updateEstimate();
   };
   const next=()=>{
     if(!validStep(currentStep)) return;
