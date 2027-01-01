@@ -20,7 +20,7 @@ const hourly = money(pricing.individualHourly).replace(/\.00$/, '');
     <div class="home-price-content">
       <span class="price-rule" aria-hidden="true"></span>
       <h2 id="home-price-title">{lang === 'pl' ? 'Ceny lekcji' : 'Lesson prices'}</h2>
-      <p class="home-price-rate">{hourly}<span> / {lang === 'pl' ? 'godz.' : 'hour'}</span></p>
+      <p class="home-price-rate"><span>{lang === 'pl' ? 'Od' : 'From'} </span>{hourly}<span> / {lang === 'pl' ? 'godz.' : 'hour'}</span></p>
       <p class="text-lg">{lang === 'pl' ? 'Indywidualne lekcje fortepianu' : 'Individual piano lessons'}</p>
       <p class="mt-2 text-ink/70">{lang === 'pl' ? 'Dostępne są zniżki dla rodzeństwa i na cykle lekcji.' : 'Sibling and recurring lesson discounts are available.'}</p>
       <a class="btn mt-6" href={link(lang, 'pricing')}>{lang === 'pl' ? 'Sprawdź ceny' : 'Explore pricing'} <span aria-hidden="true">→</span></a>
