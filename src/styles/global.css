@@ -367,7 +367,7 @@ body > header .wrap > a { color: var(--color-gold-ink); }
   .service-panel-action { width: auto; }
 }
 
-/* Native scrolling moves a single sticky stage through the three services. */
+/* Native scrolling crossfades slides on a single sticky stage. */
 .service-showcase {
   --showcase-header: 69px;
   --showcase-viewport: 100vh;
@@ -386,9 +386,10 @@ body > header .wrap > a { color: var(--color-gold-ink); }
 }
 .is-carousel .service-panel {
   position: absolute; inset: 0; height: 100%; min-height: 0;
-  transform: translate3d(var(--slide-offset, 0%), 0, 0);
-  will-change: transform;
+  opacity: var(--slide-opacity, 0);
 }
+.is-carousel .service-panel:first-child { opacity: var(--slide-opacity, 1); }
+.is-carousel .service-panel[aria-hidden="true"] { pointer-events: none; }
 .is-carousel .service-panel-content { padding-block: 2rem 6rem; }
 .service-controls {
   position: absolute; z-index: 2; bottom: max(1.25rem, env(safe-area-inset-bottom));
@@ -412,10 +413,6 @@ body > header .wrap > a { color: var(--color-gold-ink); }
   .is-carousel .service-panel-content { padding-block: 1.5rem 5.5rem; }
   .service-controls { bottom: max(.75rem, env(safe-area-inset-bottom)); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .is-carousel .service-panel { will-change: auto; }
-}
-
 .service-panel-kicker {
   color: var(--color-gold-light); font-size: .9rem; font-weight: 700;
   letter-spacing: .12em; text-transform: uppercase; margin-bottom: .6rem;

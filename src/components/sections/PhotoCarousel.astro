@@ -73,8 +73,13 @@ const headingId = id + '-heading';
       const progress = Math.max(0, Math.min(slides.length - 1, (headerHeight - track.getBoundingClientRect().top) / height));
       const selected = Math.round(progress);
       slides.forEach((slide, index) => {
-        const offset = index - (reduced.matches ? selected : progress);
-        slide.style.setProperty('--slide-offset', `${offset * 100}%`);
+        const lower = Math.floor(progress);
+        const fraction = progress - lower;
+        // Keep the lower image opaque while the next one fades over it.
+        const blend = fraction * fraction * (3 - 2 * fraction);
+        const opacity = reduced.matches ? Number(index === selected)
+          : index === lower ? 1 : index === lower + 1 ? blend : 0;
+        slide.style.setProperty('--slide-opacity', String(opacity));
       });
       if (selected !== current) {
         current = selected;
@@ -129,7 +134,7 @@ const headingId = id + '-heading';
             slide.removeAttribute('aria-hidden');
             slide.removeAttribute('role');
             slide.removeAttribute('aria-roledescription');
-            slide.style.removeProperty('--slide-offset');
+            slide.style.removeProperty('--slide-opacity');
           });
           current = -1;
         }
