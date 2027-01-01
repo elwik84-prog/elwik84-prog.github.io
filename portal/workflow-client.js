@@ -321,9 +321,22 @@ async function owner() {
   const families=data.bookings.map(b=>[b.customer,data.visits.filter(v=>v.booking_id===b.id).reduce((n,v)=>n+v.minutes,0)]).filter(([,m])=>m);
   app.innerHTML+='<section><h2>'+w.teaching+'</h2><p>'+ (minutes/60).toFixed(2)+' '+w.hours+'</p><p>'+w.week+' · '+(weekMinutes/60).toFixed(2)+
     ' | '+w.month+' · '+(monthMinutes/60).toFixed(2)+'</p><h3>'+w.family+'</h3>'+families.map(([n,m])=>'<p>'+esc(n)+' · '+(m/60).toFixed(2)+'</p>').join('')+
-    '</section><section id="result" hidden></section><section id="memberships"></section><section><h2>'+w.requests+'</h2><div id="requests"></div></section>'+
+    '</section><section id="result" hidden></section><section id="enquiries"></section><section id="memberships"></section><section><h2>'+w.requests+'</h2><div id="requests"></div></section>'+
     '<section id="record-section"></section><section><h2>'+w.history+'</h2><div id="history"></div></section>'+
     '<p><a href="/portal/legacy">'+w.legacy+'</a></p><button id="logout">'+w.signout+'</button>';
+  const inbox=document.getElementById('enquiries');
+  const {enquiries}=await api('enquiry-list');
+  inbox.innerHTML='<h2>'+(lang==='pl'?'Zapytania':'Enquiries')+'</h2>';
+  if(!enquiries.length) inbox.innerHTML+='<p>'+w.none+'</p>';
+  for(const item of enquiries) {
+    const card=document.createElement('article');
+    card.innerHTML='<h3>'+esc(item.name)+'</h3><p>'+esc(item.email)+' · '+esc(item.topic)+'</p><p>'+esc(item.message)+'</p>';
+    if(!item.handled_at) {
+      const button=document.createElement('button');button.textContent=lang==='pl'?'Oznacz jako obsłużone':'Mark as handled';card.append(button);
+      button.onclick=async()=>{try {await api('enquiry-handle',{id:item.id});await owner();}catch(err){error(err);}};
+    }
+    inbox.append(card);
+  }
   await ownerMemberships(document.getElementById('memberships'));
   const result=(r)=>{
     const box=document.getElementById('result'); box.hidden=false;

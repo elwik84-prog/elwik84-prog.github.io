@@ -37,6 +37,10 @@ export async function createPortal({ databasePath, googleConfig, googleClient, o
       snapshot TEXT NOT NULL, snapshot_hash TEXT NOT NULL, created_at TEXT NOT NULL,
       signed_at TEXT, signer TEXT, guardian INTEGER, early_start INTEGER, revoked_at TEXT
     );
+    CREATE TABLE IF NOT EXISTS enquiries (
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, topic TEXT NOT NULL,
+      message TEXT NOT NULL, created_at TEXT NOT NULL, handled_at TEXT
+    );
     CREATE TABLE IF NOT EXISTS visits (
       id TEXT PRIMARY KEY, agreement_id TEXT NOT NULL REFERENCES agreements(id),
       visit_date TEXT NOT NULL, minutes INTEGER NOT NULL CHECK(minutes BETWEEN 1 AND 480),
@@ -132,6 +136,16 @@ export async function createPortal({ databasePath, googleConfig, googleClient, o
         const body = await readBody(req);
         const remote = req.socket.remoteAddress || 'local';
         const action = route.slice('/portal/api/'.length);
+        if (action === 'enquiry-request') {
+          if (limited('enquiry:' + remote, 30, 3600000)) return send(res, 429, {error:'Try again later'});
+          const name=clean(body.name), email=clean(body.email), topic=clean(body.topic,30), message=clean(body.message,2000);
+          if (!name || !validEmail(email) || !['lessons','accompaniment','other','privacy'].includes(topic) || !message)
+            return send(res, 400, {error:'Complete the enquiry details'});
+          const id=token();
+          db.prepare('INSERT INTO enquiries (id,name,email,topic,message,created_at) VALUES (?,?,?,?,?,?)')
+            .run(id,name,email,topic,message,now());
+          return send(res, 201, {ok:true});
+        }
         if (['availability','request','membership-request','membership-read'].includes(action)) {
           if (limited('booking:' + action + ':' + remote, ['request','membership-request'].includes(action) ? 30 : 300, 3600000)) return send(res, 429, { error: 'Try again later' });
           const result = memberships.publicAction(action, body) ?? bookings.publicAction(action, body);
@@ -170,6 +184,11 @@ export async function createPortal({ databasePath, googleConfig, googleClient, o
         const owner = auth.ownerSession(req);
         if (!owner) return send(res, 401, { error: 'Owner sign-in required' });
         if (action === 'whoami') return send(res, 200, owner);
+        if (action === 'enquiry-list') return send(res, 200, {enquiries:db.prepare('SELECT * FROM enquiries ORDER BY created_at DESC').all()});
+        if (action === 'enquiry-handle') {
+          const result=db.prepare('UPDATE enquiries SET handled_at=? WHERE id=? AND handled_at IS NULL').run(now(),clean(body.id,64));
+          return send(res,result.changes ? 200 : 404,{ok:Boolean(result.changes)});
+        }
         const membershipResult = memberships.ownerAction(action, body);
         if (membershipResult !== null) return send(res, 200, membershipResult);
         const bookingResult = bookings.ownerAction(action, body);

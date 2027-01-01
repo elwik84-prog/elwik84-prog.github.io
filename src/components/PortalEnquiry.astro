@@ -1,0 +1,35 @@
+---
+import { t } from '../content.js';
+const { lang = 'en' } = Astro.props;
+const f = t[lang].form;
+const labels = lang === 'pl' ? { topic:'Temat', send:'Wyślij zapytanie', sent:'Zapytanie zostało zapisane.' } :
+  { topic:'Enquiry type', send:'Send enquiry', sent:'Your enquiry has been saved.' };
+---
+<form class="card space-y-4 text-left !p-5 sm:!p-7" data-portal-enquiry data-sent={labels.sent} data-failed={f.failed} data-sending={f.sending}>
+  <label class="block text-sm font-semibold">{labels.topic}
+    <select name="topic" class="field">{f.topics.map((topic, i) => <option value={['lessons','accompaniment','other','privacy'][i]}>{topic}</option>)}</select>
+  </label>
+  <label class="block text-sm font-semibold">{f.name}<input class="field" name="name" autocomplete="name" maxlength="200" required /></label>
+  <label class="block text-sm font-semibold">{f.email}<input class="field" name="email" type="email" autocomplete="email" maxlength="200" required /></label>
+  <label class="block text-sm font-semibold">{f.message}<textarea class="field" name="message" rows="4" maxlength="2000" required></textarea></label>
+  <p class="text-sm text-ink/70">{f.privacy}</p>
+  <button class="btn w-full" type="submit">{labels.send}</button>
+  <p role="status" data-result class="text-sm"></p>
+</form>
+<script>
+  document.querySelectorAll<HTMLFormElement>('[data-portal-enquiry]').forEach(form => {
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const button=form.querySelector<HTMLButtonElement>('button')!;
+      const result=form.querySelector<HTMLElement>('[data-result]')!;
+      button.disabled=true; result.textContent=form.dataset.sending || '';
+      try {
+        const data=Object.fromEntries(new FormData(form));
+        const response=await fetch('/portal/api/enquiry-request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+        if(!response.ok) throw new Error('Request failed');
+        form.reset(); result.textContent=form.dataset.sent || '';
+      } catch { result.textContent=form.dataset.failed || ''; }
+      finally { button.disabled=false; }
+    });
+  });
+</script>

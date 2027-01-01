@@ -24,6 +24,14 @@ test('private invitations, signing and teaching records', async () => {
     assert.equal(login.location, '/portal/owner');
     assert.match(login.cookies.find(c => c.startsWith('piano_session=')), /HttpOnly.*SameSite=Strict.*Secure/);
     const cookie = login.session;
+    const enquiry={name:'Demo Customer',email:'customer@example.invalid',topic:'accompaniment',message:'Demo enquiry'};
+    assert.equal((await post('enquiry-request',{...enquiry,email:'invalid'})).status,400);
+    assert.equal((await post('enquiry-request',enquiry,'','https://other.example')).status,403);
+    assert.equal((await post('enquiry-request',enquiry)).status,201);
+    assert.equal((await post('enquiry-list')).status,401);
+    const inbox=await (await post('enquiry-list',{},cookie)).json();
+    assert.equal(inbox.enquiries[0].message,enquiry.message);
+    assert.equal((await post('enquiry-handle',{id:inbox.enquiries[0].id},cookie)).status,200);
     const data = { customer: 'Demo Parent', email: 'parent@example.invalid', guardian: true,
       tutor: 'Demo Tutor', businessAddress: 'Demo address', businessEmail: 'tutor@example.invalid',
       location: 'Demo room', firstDate: new Date(Date.now() + 30 * 86400000).toISOString().slice(0,10),
