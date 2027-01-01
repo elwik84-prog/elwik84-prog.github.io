@@ -1,18 +1,7 @@
 ---
-// How it works: three numbered steps joined by a dotted line on wide screens.
-const { c } = Astro.props;
+import PhotoCarousel from './PhotoCarousel.astro';
+const { c, lang = 'en' } = Astro.props;
+const keys = ['how-enquiry', 'how-planning', 'how-lesson'];
+const slides = c.how.map(([title, text], index) => ({ key: keys[index], title, text, wide: [960, 1536] }));
 ---
-<section id="how" class="wrap mt-16">
-  <div>
-    <h2 class="text-3xl font-semibold">{c.howTitle}</h2>
-    <ol class="steps mt-6">
-      {c.how.map(([h, p], i) => (
-        <li class="step">
-          <span class="step-num">{i + 1}</span>
-          <h3 class="mt-4 text-xl font-semibold">{h}</h3>
-          <p class="mt-1.5 text-ink/70">{p}</p>
-        </li>
-      ))}
-    </ol>
-  </div>
-</section>
+<PhotoCarousel id="how" heading={c.howTitle} slides={slides} lang={lang} imageDirectory="how" showHeading />

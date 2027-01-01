@@ -7,6 +7,10 @@
 ## Service panels
 
 - Piano lessons: original AI-generated image of a teacher and pupil playing piano. Illustrative only, and does not depict Elwira or an actual pupil.
-- Accompaniment: Pavel Danilyuk, [turning sheet music](https://www.pexels.com/photo/person-holding-musical-notes-7521230/), Pexels licence.
+- Accompaniment: original AI-generated concert scene with piano, violin and choir. Illustrative, with no depiction of Elwira or actual performers.
 - In-person visits: original AI-generated home interior created with Codex image generation. Illustrative, with no depiction of Elwira or an actual client home.
 - The WebP variants in `public/images/services` are responsive landscape and portrait crops. Stock subjects are illustrative and do not endorse the site.
+
+## How It Works
+
+The enquiry, planning and first-lesson photographs are original AI-generated illustrations. They do not depict Elwira or actual clients. Responsive WebP variants are in `public/images/how`.

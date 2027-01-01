@@ -8,7 +8,14 @@ const html = path => readFile(new URL('../dist/' + path, import.meta.url), 'utf8
 test('both homepages link to pricing and contain three responsive service panels', async () => {
   for (const [home, pricing] of [['index.html', '/pricing/'], ['pl/index.html', '/pl/pricing/']]) {
     const page = await html(home);
-    assert.equal((page.match(/class="service-panel"/g) || []).length, 3);
+    assert.equal((page.match(/data-photo-carousel(?:[= >])/g) || []).length, 2);
+    assert.equal((page.match(/data-carousel-slide(?:[= >])/g) || []).length, 6);
+    assert.ok(page.includes('service-gold-light'));
+    assert.ok(page.includes('id="how"'));
+    for (const step of ['how-enquiry', 'how-planning', 'how-lesson']) {
+      await access(new URL('../dist/images/how/' + step + '-1536.webp', import.meta.url));
+      assert.ok(page.includes('/images/how/' + step + '-portrait-480.webp'));
+    }
     assert.ok(page.includes('href="' + pricing + '"'));
     assert.ok(!page.includes('data-portal-enquiry'));
     assert.ok(!page.includes('data-lesson-calculator'));

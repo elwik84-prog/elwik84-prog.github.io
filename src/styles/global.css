@@ -349,7 +349,7 @@ body > header .wrap > a { color: var(--color-gold-ink); }
 .home-about .portrait-frame { margin: 0; }
 .home-about .portrait-frame::after { display: none; }
 .home-contact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem; padding-block: 3rem; }
-.home > main > #how, .home > main > #faq { margin-block: 2rem; padding-block: 2rem; }
+.home > main > #faq { margin-block: 2rem; padding-block: 2rem; }
 .pricing-page { padding-block: clamp(2rem, 5vw, 5rem); }
 .pricing-page [data-lesson-calculator] { margin-top: 2rem; }
 .pricing-details { max-width: 52rem; padding-block: 1.5rem; }
@@ -413,4 +413,30 @@ body > header .wrap > a { color: var(--color-gold-ink); }
 }
 @media (prefers-reduced-motion: reduce) {
   .is-carousel .service-panel { will-change: auto; }
+}
+
+/* Warm light moves over the accompaniment photograph while it is on screen. */
+.service-panel-kicker {
+  color: var(--color-gold-light); font-size: .9rem; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase; margin-bottom: .6rem;
+}
+.service-gold-light {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  overflow: hidden; mix-blend-mode: screen;
+}
+.service-gold-light::before {
+  content: ""; position: absolute; inset: -20%;
+  background: linear-gradient(112deg, transparent 35%, rgb(255 194 82 / .07) 47%, rgb(255 219 140 / .20) 50%, transparent 59%);
+  transform: translateX(-45%); animation: gold-stage-light 12s ease-in-out infinite;
+  animation-play-state: paused;
+}
+[data-in-view] .gold-panel[aria-hidden="false"] .service-gold-light::before,
+[data-in-view]:not(.is-carousel) .gold-panel .service-gold-light::before { animation-play-state: running; }
+@keyframes gold-stage-light {
+  0%, 15% { transform: translateX(-45%); opacity: 0; }
+  35% { opacity: 1; }
+  70%, 100% { transform: translateX(45%); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .service-gold-light { display: none; }
 }
