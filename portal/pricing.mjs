@@ -38,6 +38,16 @@ export function quoteLessons({ kind, minutes, visits, pupilCount, version = pric
     recurringSavingPerVisit: basePerVisit - perVisit, perVisit, total: perVisit * visits, visits };
 }
 export const money = pence => '£' + (pence / 100).toFixed(2);
+// Keep the review concise when a discount does not apply.
+export function reviewPriceRows(quote) {
+  if (!quote || !(quote.siblingSavingPerVisit > 0 || quote.recurringSavingPerVisit > 0)) return [];
+  return [
+    ['base', quote.standardPerVisit],
+    ...(quote.siblingSavingPerVisit > 0 ? [['siblingSaving', -quote.siblingSavingPerVisit]] : []),
+    ...(quote.recurringSavingPerVisit > 0 ? [['recurring', -quote.recurringSavingPerVisit]] : []),
+    ['perVisit', quote.perVisit],
+  ];
+}
 export const formatHour = hour => String(Math.floor(hour)).padStart(2, '0') + ':' +
   String(Math.round((hour % 1) * 60)).padStart(2, '0');
 

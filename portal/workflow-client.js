@@ -1,5 +1,5 @@
 import { mountCalendar } from './calendar.mjs';
-import { pricing, quoteLessons, money, formatHour, calculatorSelection, calculatorParams } from './pricing.mjs';
+import { pricing, quoteLessons, reviewPriceRows, money, formatHour, calculatorSelection, calculatorParams } from './pricing.mjs';
 const app = document.getElementById('app');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
 const page = document.body.dataset.page;
@@ -164,6 +164,19 @@ async function booking() {
     guardianConsent:'I confirm I am the parent or guardian authorised to book for these children and acknowledge the safeguarding arrangements.',
     requestConsent:'I confirm these details and request a booking.', changed:'Changing the booking option cleared the selected dates.'
   };
+  const reviewUi=lang==='pl' ? {
+    intro:'Sprawdź dane przed wysłaniem.', booking:'Rezerwacja', dates:'Daty i godziny', contact:'Kontakt',
+    edit:'Zmień', price:'Szacowana cena lekcji', visits:'wizyty', perVisit:'za wizytę',
+    info:'Informacje o cenach', infoTitle:'Ceny i rabaty', close:'Zamknij', tiers:'Rabaty za cykl lekcji',
+    travel:'Dojazd zostanie potwierdzony osobno.', travelEstimate:'Szacowana suma z dojazdem', credit:'Wykorzystany kredyt',
+    more:'Pokaż wszystkie terminy', sibling:'Stawka dla rodzeństwa obowiązuje przy wspólnej wizycie.'
+  } : {
+    intro:'Check your details before sending.', booking:'Booking', dates:'Dates and times', contact:'Contact',
+    edit:'Edit', price:'Estimated lesson total', visits:'visits', perVisit:'per visit',
+    info:'About pricing', infoTitle:'Pricing and discounts', close:'Close', tiers:'Recurring lesson discounts',
+    travel:'Travel is confirmed separately.', travelEstimate:'Estimated total with travel', credit:'Prepaid credit used',
+    more:'Show all dates', sibling:'The sibling rate applies when children share a visit.'
+  };
   const step=(n,content)=>'<div class="booking-step" data-step="'+n+'"'+(n?' hidden':'')+'><h2 tabindex="-1">'+(n===0?ui.who:ui.steps[n])+'</h2>'+content+'</div>';
   const recipientChoice=(value,label)=>'<label class="recipient-choice"><input type="radio" name="recipient" value="'+value+'" required> <span>'+label+'</span></label>';
   app.innerHTML += '<p>'+w.intro+'</p><form id="booking" novalidate>'+
@@ -176,16 +189,21 @@ async function booking() {
     step(2,'<p id="schedule-note" class="notice" hidden>'+ui.changed+'</p><div id="schedule"></div>')+
     step(3,'<label><span id="contact-name-label"></span><input name="customer" required></label>'+
       field(w.email,'email','','email')+field(w.area,'area'))+
-    step(4,'<h3>'+ui.review+'</h3><dl id="review-details"></dl><section aria-live="polite"><strong id="estimate"></strong>'+
-      '<dl id="breakdown"></dl><p>'+w.travel+'</p><h3>'+w.tierLabel+'</h3><ul>'+pricing.tiers.slice().reverse().map((t,i,a)=>
-      '<li>'+t.visits+(i===a.length-1?'+':a[i+1].visits===t.visits+1?'':'–'+(a[i+1].visits-1))+' '+w.visitUnit+' · '+t.percent+'%</li>').join('')+
-      '</ul></section><div id="consent"></div>')+
+    step(4,'<p class="review-intro">'+reviewUi.intro+'</p>'+
+      '<section class="review-price" aria-live="polite"><div class="review-price-heading"><span id="price-heading">'+reviewUi.price+'</span>'+
+      '<button type="button" class="info-button" id="price-info-button" aria-label="'+reviewUi.info+'" aria-haspopup="dialog">i</button></div>'+
+      '<strong id="estimate"></strong><p id="price-meta" class="muted"></p><dl id="breakdown" hidden></dl>'+
+      '<p id="travel-estimate" hidden></p><p class="muted">'+reviewUi.travel+'</p></section>'+
+      '<div id="review-details"></div><div id="consent"></div>'+
+      '<dialog id="price-info" aria-labelledby="price-info-title"><h3 id="price-info-title">'+reviewUi.infoTitle+'</h3>'+
+      '<p>'+reviewUi.sibling+'</p><div id="price-tiers"><h4>'+reviewUi.tiers+'</h4><ul id="tier-list"></ul></div>'+
+      '<p>'+w.travel+'</p><button type="button" id="price-info-close">'+reviewUi.close+'</button></dialog>')+
     '<div class="wizard-actions"><button type="button" id="wizard-back" hidden>'+w.back+'</button>'+
     '<button type="button" id="wizard-next">'+ui.next+'</button><button type="submit" id="wizard-submit" hidden>'+w.submit+'</button></div></form>';
   const f=document.getElementById('booking'), e=f.elements;
   const preset=calculatorSelection(new URLSearchParams(location.search));
   const sample=params.get('sample');
-  let calendar=null, currentStep=0, childCount=member?.pupils.length || (sample==='siblings'?2:preset.pupils);
+  let calendar=null, currentStep=0, editingReview=false, childCount=member?.pupils.length || (sample==='siblings'?2:preset.pupils);
   let childNames=member?.pupils.slice() || [], childAges=member?.pupilAges?.map(String) || [], contactNames={adult:'',guardian:''};
   const pupilCount=()=>Number(e.pupilCount.value);
   const setLength=(value=60)=>{
@@ -253,22 +271,33 @@ async function booking() {
     const q=quoteLessons({kind:e.kind.value,pupilCount:pupilCount(),minutes:Number(e.minutes.value),visits:count(),version:member?.pricingVersion || pricing.version});
     const prepaid=e.plan.value==='redeem';
     const shown=prepaid ? quoteLessons({kind:e.kind.value,pupilCount:pupilCount(),minutes:Number(e.minutes.value),visits:4,version:member.pricingVersion}) : q;
-    document.getElementById('estimate').textContent=prepaid?extra.prepaid+' · '+money(shown.perVisit):
-      w.estimate+' · '+money(q.total)+' · '+count()+' '+visitLabel();
+    document.getElementById('price-heading').textContent=prepaid?reviewUi.credit:reviewUi.price;
+    document.getElementById('estimate').textContent=money(prepaid?shown.perVisit:q.total);
+    document.getElementById('price-meta').textContent=count()+' '+visitLabel()+' · '+(n*pupilCount())+' min'+
+      (count()>1?' · '+money(shown.perVisit)+' '+reviewUi.perVisit:'');
     document.getElementById('live-price').textContent=(prepaid?extra.prepaid:w.estimate)+' · '+money(shown.total)+' · '+count()+' '+visitLabel();
-    document.getElementById('breakdown').innerHTML=[
-      [w.base,money(shown.standardPerVisit)],[w.siblingSaving,'−'+money(shown.siblingSavingPerVisit)],
-      [w.recurring+' ('+shown.percent+'%)','−'+money(shown.recurringSavingPerVisit)],[w.perVisit,money(shown.perVisit)]
-    ].map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('');
-    if(!member && preset.miles!=null) {
+    const rows=reviewPriceRows(shown);
+    const breakdown=document.getElementById('breakdown');
+    breakdown.hidden=!rows.length;
+    breakdown.innerHTML=rows.map(([key,amount])=>'<dt>'+esc(w[key]+(key==='recurring'?' ('+shown.percent+'%)':''))+
+      '</dt><dd>'+esc((amount<0?'−':'')+money(Math.abs(amount)))+'</dd>').join('');
+    const travelEstimate=document.getElementById('travel-estimate');
+    travelEstimate.hidden=true;
+    if(!member && preset.miles>0) {
       const travel=Math.round(preset.miles*50);
-      document.getElementById('breakdown').innerHTML+='<dt>'+esc(lang==='pl'?'Szacowany dojazd za wizytę':'Estimated travel per visit')+
-        '</dt><dd>'+money(travel)+'</dd><dt>'+esc(lang==='pl'?'Szacowana suma z dojazdem':'Estimated total with travel')+
-        '</dt><dd>'+money(shown.total+travel*count())+'</dd>';
+      travelEstimate.hidden=false;
+      travelEstimate.textContent=reviewUi.travelEstimate+' · '+money(shown.total+travel*count());
     }
+    const tiers=[3,4,8,12,16].map(visits=>({visits,percent:quoteLessons({kind:e.kind.value,
+      pupilCount:pupilCount(),minutes:n,visits,version:member?.pricingVersion || pricing.version})?.percent || 0}))
+      .filter((t,i,a)=>t.percent>0 && (i===0 || t.percent!==a[i-1].percent));
+    document.getElementById('price-tiers').hidden=!tiers.length;
+    document.getElementById('tier-list').innerHTML=tiers.map((t,i)=>
+      '<li>'+t.visits+(i===tiers.length-1?'+':tiers[i+1].visits===t.visits+1?'':'–'+(tiers[i+1].visits-1))+
+      ' '+w.visitUnit+' · '+t.percent+'%</li>').join('');
     if(!calendar?.getVisits().length && e.plan.value!=='membership') {
       document.getElementById('estimate').textContent=lang==='pl'?'Wybierz termin, aby zobaczyć cenę.':'Choose a lesson to see the price.';
-      document.getElementById('breakdown').innerHTML='';
+      breakdown.hidden=true;travelEstimate.hidden=true;
     }
   };
   const people=()=>{
@@ -336,24 +365,56 @@ async function booking() {
       childNames=Array.from({length:childCount},(_,i)=>e['pupil'+i].value);
       childAges=Array.from({length:childCount},(_,i)=>e['pupilAge'+i].value);
     }
-    const planText=e.plan.selectedOptions[0].textContent;
-    const scheduleText=e.plan.value==='membership'?extra.membershipInfo:
-      (calendar?.getVisits() || []).map(v=>v.date+' '+formatHour(v.hour)+'–'+formatHour(v.hour+Number(e.minutes.value)*pupilCount()/60)).join(' · ');
-    const rows=[[ui.who,isAdult()?ui.myself:ui.children],...(isAdult()?[]:[[ui.child,childCount]]),
-      [ui.plan,planText],[ui.totalTime,(Number(e.minutes.value)*pupilCount())+' min'+(isAdult()?'':' · '+e.minutes.value+' '+ui.each)],
-      [ui.schedule,scheduleText],[isAdult()?ui.adultLabel:ui.guardianLabel,e.customer.value],[w.email,e.email.value],[w.area,e.area.value],
-      ...Array.from({length:isAdult()?0:childCount},(_,i)=>[ui.child+' '+(i+1),childNames[i]+(childAges[i]!=='' && childAges[i]!=null?' · '+childAges[i]+' '+ui.childAge:'')])];
-    document.getElementById('review-details').innerHTML=rows.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('');
+    const group=(title,step,body)=>'<section class="review-group"><div class="review-group-heading"><h3>'+esc(title)+'</h3>'+
+      '<button type="button" class="review-edit" data-review-edit="'+step+'" aria-label="'+esc(reviewUi.edit+' '+title)+'">'+reviewUi.edit+'</button></div>'+body+'</section>';
+    const line=value=>'<p>'+esc(value)+'</p>';
+    const learners=isAdult()?ui.myself:childNames.map((name,i)=>name+(childAges[i]!=='' && childAges[i]!=null?' · '+childAges[i]+' '+ui.childAge:'')).join(', ');
+    const duration=Number(e.minutes.value)*pupilCount();
+    const dates=(calendar?.getVisits() || []).map(v=>{
+      const date=new Intl.DateTimeFormat(lang==='pl'?'pl-PL':'en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
+        .format(new Date(v.date+'T00:00:00Z'));
+      return esc(date+' · '+formatHour(v.hour)+'–'+formatHour(v.hour+duration/60));
+    });
+    const dateList=items=>'<ul class="review-dates">'+items.map(d=>'<li>'+d+'</li>').join('')+'</ul>';
+    const scheduleBody=e.plan.value==='membership'?line(extra.membershipInfo):
+      dateList(dates.slice(0,3))+(dates.length>3?'<details><summary>'+reviewUi.more+' ('+dates.length+')</summary>'+dateList(dates.slice(3))+'</details>':'');
+    document.getElementById('review-details').innerHTML=
+      group(reviewUi.booking,1,line(learners)+line(e.plan.selectedOptions[0].textContent+' · '+duration+' min'))+
+      group(reviewUi.dates,2,scheduleBody)+
+      group(reviewUi.contact,3,line(e.customer.value)+line(e.email.value)+line(e.area.value));
     consent();updateEstimate();
   };
   const next=()=>{
     if(!validStep(currentStep)) return;
     if(currentStep===1) schedule();
+    if(editingReview) {
+      const from=currentStep;editingReview=false;
+      for(let i=from+1;i<=3;i++) {
+        if(i===2) schedule();
+        currentStep=i;renderStep(false);
+        if(!validStep(i)) {renderStep();return;}
+      }
+      review();currentStep=4;renderStep();return;
+    }
     if(currentStep===3) review();
     currentStep=Math.min(4,currentStep+1);renderStep();updateEstimate();
   };
+  document.getElementById('review-details').onclick=event=>{
+    const button=event.target.closest('[data-review-edit]');if(!button) return;
+    editingReview=true;currentStep=Number(button.dataset.reviewEdit);renderStep();
+  };
+  const info=document.getElementById('price-info');
+  document.getElementById('price-info-button').onclick=()=>{if(info.showModal) info.showModal();else info.setAttribute('open','');};
+  document.getElementById('price-info-close').onclick=()=>{if(info.close) info.close();else info.removeAttribute('open');};
+  info.onclick=event=>{
+    if(event.target!==info) return;
+    const r=info.getBoundingClientRect();
+    if(event.clientX<r.left || event.clientX>r.right || event.clientY<r.top || event.clientY>r.bottom) {
+      if(info.close) info.close();else info.removeAttribute('open');
+    }
+  };
   document.getElementById('wizard-next').onclick=next;
-  document.getElementById('wizard-back').onclick=()=>{currentStep=Math.max(0,currentStep-1);renderStep();};
+  document.getElementById('wizard-back').onclick=()=>{editingReview=false;currentStep=Math.max(0,currentStep-1);renderStep();};
   renderStep(false);updateEstimate();
   f.onsubmit=async event=>{
     event.preventDefault();

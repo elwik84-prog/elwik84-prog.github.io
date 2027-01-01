@@ -5,7 +5,18 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createPortal } from './server.mjs';
 import { fakeGoogle, testConfig, testLogin } from './test-google.mjs';
-import { quoteLessons } from './pricing.mjs';
+import { quoteLessons, reviewPriceRows } from './pricing.mjs';
+
+test('review only shows savings that apply', () => {
+  const quote=(kind,visits)=>quoteLessons({kind,minutes:60,visits});
+  assert.deepEqual(reviewPriceRows(quote('individual',2)),[]);
+  assert.deepEqual(reviewPriceRows(quote('individual',3)),[
+    ['base',3000],['recurring',-150],['perVisit',2850]
+  ]);
+  assert.deepEqual(reviewPriceRows(quote('siblings',4)),[
+    ['base',6000],['siblingSaving',-1000],['recurring',-500],['perVisit',4500]
+  ]);
+});
 
 test('bundle boundaries and historical prices', () => {
   const quote=(kind,minutes,visits,version)=>quoteLessons({kind,minutes,visits,version});
