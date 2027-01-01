@@ -33,6 +33,12 @@ test('booking series, sibling signing, conflicts and per-pupil teaching records 
     const b=await post('request',{...req,customer:'Demo Guardian',pupils:['B','C'],kind:'siblings',
       language:'pl',slots:[{day:1,hour:11}]});
     assert.equal(a.body.lessonTotal,108); assert.equal(b.body.lessonTotal,90);
+    const long=await post('request',{...req,kind:'siblings',pupils:['D','E','F'],minutes:40,
+      slots:[{day:2,hour:10}],weeks:1});
+    assert.equal(long.status,201); assert.equal(long.body.lessonTotal,50);
+    assert.equal((await post('request',{...req,kind:'siblings',pupils:['D','E','F','G','H'],minutes:30})).status,400);
+    const longSlots=await post('availability',{start:req.start,weeks:1,kind:'siblings',pupilCount:3,minutes:40});
+    assert.ok(!longSlots.body.available.some(s=>s.hour>15));
     const details={guardian:true,tutor:'Demo Tutor',businessAddress:'Demo address',businessEmail:'tutor@example.invalid',
       location:'Demo room',miles:2,payment:'Per visit',cancellation:'Contact tutor',supervision:'Parent present'};
     assert.equal((await post('confirm-booking',{...details,id:a.body.id})).status,401);

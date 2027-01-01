@@ -20,6 +20,18 @@ test('bundle boundaries and historical prices', () => {
   assert.equal(quote('individual',60,4,'time-volume-v4').total,14400);
 });
 
+test('long visits and up to four pupils use the sibling hourly rate', () => {
+  const quote=(pupilCount,minutes,visits=1)=>quoteLessons({kind:pupilCount===1?'individual':'siblings',pupilCount,minutes,visits});
+  assert.equal(quote(1,90).perVisit,4500);
+  assert.equal(quote(1,120).perVisit,6000);
+  assert.equal(quote(2,45).duration,90);
+  assert.equal(quote(3,40).perVisit,5000);
+  assert.equal(quote(4,30,4).total,18000);
+  assert.equal(quote(5,30),null);
+  assert.equal(quoteLessons({kind:'siblings',pupilCount:3,minutes:30,visits:1,version:'time-volume-v7'}),null);
+  assert.equal(quoteLessons({kind:'siblings',minutes:60,visits:4,version:'time-volume-v7'}).total,18000);
+});
+
 test('manual membership activation, credit redemption, cancellation and renewal', async () => {
   const dir=await mkdtemp(path.join(tmpdir(),'piano-member-'));
   const google=fakeGoogle(), origin='https://preview.example';

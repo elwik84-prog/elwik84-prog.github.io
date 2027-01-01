@@ -9,7 +9,7 @@ const words = {
     home:'Lesson portal', book:'Request lessons', owner:'Owner workspace', sample:'Try a sample signature',
     intro:'Choose a weekly pattern. Elwira will confirm the dates and travel before sending an agreement.',
     contact:'Parent or guardian name', email:'Contact email', area:'Town or postcode', kind:'Visit type',
-    individual:'Individual', siblings:'Two siblings', length:'Minutes per pupil', count:'Number of visits', tierLabel:'Recurring lesson discounts', visitUnit:'visits', base:'Base lesson price per visit', siblingSaving:'Sibling saving per visit', recurring:'Recurring saving per visit', perVisit:'Lesson price per visit',
+    individual:'Individual', siblings:'Siblings', length:'Minutes per pupil', count:'Number of visits', tierLabel:'Recurring lesson discounts', visitUnit:'visits', base:'Base lesson price per visit', siblingSaving:'Sibling saving per visit', recurring:'Recurring saving per visit', perVisit:'Lesson price per visit',
     pupil:'Pupil first name', start:'First week beginning (Monday)', weeks:'Number of weeks', frequency:'Visits per week',
     slot:'Weekly time', choose:'Choose a time', estimate:'Estimated lesson total', visits:'visits',
     travel:'Travel is extra at 50p per mile per visit, up to 30 miles. Elwira confirms the billable distance.',
@@ -42,7 +42,7 @@ const words = {
     home:'Portal lekcji', book:'Zapytaj o lekcje', owner:'Panel nauczyciela', sample:'Wypróbuj podpis',
     intro:'Wybierz cotygodniowe terminy. Elwira potwierdzi daty i dojazd przed wysłaniem umowy.',
     contact:'Imię i nazwisko rodzica lub opiekuna', email:'Adres e-mail', area:'Miejscowość lub kod pocztowy',
-    kind:'Rodzaj wizyty', individual:'Indywidualna', siblings:'Dwoje rodzeństwa', length:'Minuty na ucznia', count:'Liczba wizyt', tierLabel:'Rabaty za cykl lekcji', visitUnit:'wizyt', base:'Cena podstawowa za wizytę', siblingSaving:'Rabat dla rodzeństwa za wizytę', recurring:'Rabat za cykl za wizytę', perVisit:'Cena lekcji za wizytę',
+    kind:'Rodzaj wizyty', individual:'Indywidualna', siblings:'Rodzeństwo', length:'Minuty na ucznia', count:'Liczba wizyt', tierLabel:'Rabaty za cykl lekcji', visitUnit:'wizyt', base:'Cena podstawowa za wizytę', siblingSaving:'Rabat dla rodzeństwa za wizytę', recurring:'Rabat za cykl za wizytę', perVisit:'Cena lekcji za wizytę',
     pupil:'Imię ucznia', start:'Pierwszy tydzień od poniedziałku', weeks:'Liczba tygodni', frequency:'Wizyty w tygodniu',
     slot:'Termin tygodniowy', choose:'Wybierz termin', estimate:'Szacowana cena lekcji', visits:'wizyt',
     travel:'Dojazd dodatkowo 50 pensów za milę na wizytę, do 30 mil. Elwira potwierdzi odległość.',
@@ -137,32 +137,58 @@ async function booking() {
     adultConsent:'I confirm these details and request a booking.', prepaid:'Prepaid credit used', memberTitle:'Membership',
     remaining:'Remaining credits', expires:'Expires', redeemLink:'Book a prepaid visit'
   };
-  app.innerHTML += '<p>'+w.intro+'</p><form id="booking">'+
-    select(extra.plan,'plan',member ? [['redeem',extra.redeem]] : [['single',extra.single],['bundle',extra.bundle],['membership',extra.membership]])+
-    select(w.kind,'kind',[['individual',w.individual],['siblings',w.siblings]])+
-    select(extra.learner,'learnerType',[['guardian',extra.guardian],['adult',extra.adult]])+
-    select(w.length,'minutes',pricing.durations.map(n=>[n,n]))+
-    '<div id="contact-label"></div>'+field(w.email,'email','','email')+field(w.area,'area')+
-    '<div id="pupils"></div><div id="schedule"></div>'+
-    '<section aria-live="polite"><strong id="estimate"></strong><dl id="breakdown"></dl><p>'+w.travel+'</p>'+
-    '<h3>'+w.tierLabel+'</h3><ul>'+pricing.tiers.slice().reverse().map((t,i,a)=>
-      '<li>'+t.visits+(i===a.length-1?'+':a[i+1].visits===t.visits+1?'':'–'+(a[i+1].visits-1))+' '+w.visitUnit+' · '+t.percent+'%</li>').join('')+'</ul></section>'+
-    '<div id="consent"></div><button type="submit">'+w.submit+'</button></form>';
+  const ui=lang==='pl' ? {
+    steps:['Lekcje','Terminy','Dane kontaktowe','Podsumowanie'], pupils:'Liczba uczniów',
+    length:'Czas całej wizyty', each:'min na ucznia', totalTime:'Czas wizyty', next:'Dalej',
+    review:'Sprawdź zgłoszenie', step:'Krok', of:'z', schedule:'Terminy wizyt', plan:'Sposób rezerwacji'
+  } : {
+    steps:['Lessons','Schedule','Contact details','Review'], pupils:'Number of pupils',
+    length:'Total visit length', each:'min per pupil', totalTime:'Visit length', next:'Next',
+    review:'Review your request', step:'Step', of:'of', schedule:'Visit schedule', plan:'Booking option'
+  };
+  const step=(n,content)=>'<div class="booking-step" data-step="'+n+'"'+(n?' hidden':'')+'><h2 tabindex="-1">'+ui.steps[n]+'</h2>'+content+'</div>';
+  app.innerHTML += '<p>'+w.intro+'</p><form id="booking" novalidate>'+
+    '<div class="wizard-progress" aria-live="polite"><p id="step-status"></p><ol id="step-list"></ol></div>'+
+    step(0,select(extra.plan,'plan',member ? [['redeem',extra.redeem]] : [['single',extra.single],['bundle',extra.bundle],['membership',extra.membership]])+
+      '<input type="hidden" name="kind" value="individual">'+select(ui.pupils,'pupilCount',[1,2,3,4].map(n=>[n,n]))+
+      '<div id="length-choice"></div><p id="live-price" aria-live="polite"></p>')+
+    step(1,'<div id="schedule"></div>')+
+    step(2,select(extra.learner,'learnerType',[['guardian',extra.guardian],['adult',extra.adult]])+
+      '<div id="contact-label"></div>'+field(w.email,'email','','email')+field(w.area,'area')+'<div id="pupils"></div>')+
+    step(3,'<h3>'+ui.review+'</h3><dl id="review-details"></dl><section aria-live="polite"><strong id="estimate"></strong>'+
+      '<dl id="breakdown"></dl><p>'+w.travel+'</p><h3>'+w.tierLabel+'</h3><ul>'+pricing.tiers.slice().reverse().map((t,i,a)=>
+      '<li>'+t.visits+(i===a.length-1?'+':a[i+1].visits===t.visits+1?'':'–'+(a[i+1].visits-1))+' '+w.visitUnit+' · '+t.percent+'%</li>').join('')+
+      '</ul></section><div id="consent"></div>')+
+    '<div class="wizard-actions"><button type="button" id="wizard-back" hidden>'+w.back+'</button>'+
+    '<button type="button" id="wizard-next">'+ui.next+'</button><button type="submit" id="wizard-submit" hidden>'+w.submit+'</button></div></form>';
   const f=document.getElementById('booking'), e=f.elements;
-  let available=[], serial=0;
+  let available=[], serial=0, currentStep=0;
+  const pupilCount=()=>Number(e.pupilCount.value);
+  const setLength=(value=60)=>{
+    const lengths=Array.from({length:32},(_,i)=>(i+1)*15)
+      .map(total=>total/pupilCount()).filter(n=>Number.isInteger(n) && n>=15 && n<=120 && n%5===0 &&
+        (!member || member.pricingVersion===pricing.version || [30,45,60].includes(n)));
+    document.getElementById('length-choice').innerHTML=select(ui.length,'minutes',lengths.map(n=>
+      [n,(n*pupilCount())+' min · '+n+' '+ui.each]));
+    e.minutes.value=String(lengths.includes(value)?value:lengths[0]);
+    if(member) e.minutes.disabled=true;
+  };
+  const syncKind=()=>{e.kind.value=pupilCount()===1?'individual':'siblings';};
   if(member) {
-    e.kind.value=member.kind; e.minutes.value=String(member.minutes); e.learnerType.value=member.learnerType;
+    e.pupilCount.value=String(member.pupils.length); syncKind(); e.pupilCount.disabled=true;
+    e.learnerType.value=member.learnerType;
     e.email.value=member.email; e.area.value=member.area;
-    for(const el of [e.kind,e.minutes,e.learnerType,e.email,e.area]) el.disabled=true;
+    for(const el of [e.learnerType,e.email,e.area]) el.disabled=true;
   }
   const isAdult=()=>e.kind.value==='individual' && e.learnerType.value==='adult';
   const count=()=>e.plan.value==='membership'?4:e.plan.value==='redeem'?1:Number(e.visitCount?.value || 1);
   const updateEstimate=()=>{
-    const q=quoteLessons({kind:e.kind.value,minutes:Number(e.minutes.value),visits:count(),version:member?.pricingVersion || pricing.version});
+    const q=quoteLessons({kind:e.kind.value,pupilCount:pupilCount(),minutes:Number(e.minutes.value),visits:count(),version:member?.pricingVersion || pricing.version});
     const prepaid=e.plan.value==='redeem';
-    const shown=prepaid ? quoteLessons({kind:e.kind.value,minutes:Number(e.minutes.value),visits:4,version:member.pricingVersion}) : q;
+    const shown=prepaid ? quoteLessons({kind:e.kind.value,pupilCount:pupilCount(),minutes:Number(e.minutes.value),visits:4,version:member.pricingVersion}) : q;
     document.getElementById('estimate').textContent=prepaid?extra.prepaid+' · '+money(shown.perVisit):
       w.estimate+' · '+money(q.total)+' · '+count()+' '+w.visits;
+    document.getElementById('live-price').textContent=(prepaid?extra.prepaid:w.estimate)+' · '+money(shown.total)+' · '+count()+' '+w.visits;
     document.getElementById('breakdown').innerHTML=[
       [w.base,money(shown.standardPerVisit)],[w.siblingSaving,'−'+money(shown.siblingSavingPerVisit)],
       [w.recurring+' ('+shown.percent+'%)','−'+money(shown.recurringSavingPerVisit)],[w.perVisit,money(shown.perVisit)]
@@ -177,9 +203,10 @@ async function booking() {
     const old=e.customer?.value || member?.customer || '';
     document.getElementById('contact-label').innerHTML=field(isAdult()?extra.adultName:w.contact,'customer',old);
     if(member) e.customer.readOnly=true;
-    const n=e.kind.value==='siblings'?2:1;
+    const n=pupilCount();
+    const previous=Array.from(document.querySelectorAll('#pupils input')).map(el=>el.value);
     document.getElementById('pupils').innerHTML=isAdult()?'':Array.from({length:n},(_,i)=>
-      field(w.pupil+' '+(i+1),'pupil'+i,member?.pupils[i] || '', 'text', member?'readonly':'')).join('');
+      field(w.pupil+' '+(i+1),'pupil'+i,member?.pupils[i] || previous[i] || '', 'text', member?'readonly':'')).join('');
     document.getElementById('consent').innerHTML=checked('consent',e.plan.value==='membership'?extra.memberConsent:isAdult()?extra.adultConsent:w.consent);
   };
   const slots=()=>{
@@ -192,7 +219,7 @@ async function booking() {
     if(e.plan.value==='membership') return;
     try {
       const weeks=Math.ceil(count()/Number(e.frequency.value));
-      const r=await api('availability',{start:e.start.value,weeks,kind:e.kind.value,minutes:Number(e.minutes.value)});
+      const r=await api('availability',{start:e.start.value,weeks,kind:e.kind.value,pupilCount:pupilCount(),minutes:Number(e.minutes.value)});
       if(current===serial) {available=r.available;slots();}
     } catch(err) {if(current===serial) error(err);}
   };
@@ -217,23 +244,75 @@ async function booking() {
     };
   };
   e.plan.onchange=()=>{schedule();people();updateEstimate();load();};
-  e.kind.onchange=()=>{people();updateEstimate();load();};
+  e.pupilCount.onchange=()=>{
+    const old=Number(e.minutes.value); syncKind(); setLength(old); bindLength(); people(); updateEstimate(); load();
+  };
   e.learnerType.onchange=people;
-  e.minutes.onchange=()=>{updateEstimate();load();};
+  const bindLength=()=>{e.minutes.onchange=()=>{updateEstimate();load();};};
   const sample=params.get('sample');
   if(!member && ['individual','siblings'].includes(sample)) {
-    e.kind.value=sample; e.plan.value='bundle'; e.email.value='parent@example.invalid'; e.area.value='Demo town';
+    e.pupilCount.value=sample==='siblings'?'2':'1'; syncKind(); e.plan.value='bundle'; e.email.value='parent@example.invalid'; e.area.value='Demo town';
   }
-  schedule();people();
+  syncKind(); setLength(member?.minutes || 60); bindLength(); schedule();people();
   if(!member && ['individual','siblings'].includes(sample)) {
     e.customer.value='Demo Parent'; e.pupil0.value='Demo Pupil A';
     if(sample==='siblings') e.pupil1.value='Demo Pupil B';
   }
   updateEstimate();await load();
-  submit('#booking',async()=>{
+  const renderStep=(focus=true)=>{
+    document.querySelectorAll('.booking-step').forEach((el,i)=>{el.hidden=i!==currentStep;});
+    document.getElementById('step-status').textContent=ui.step+' '+(currentStep+1)+' '+ui.of+' 4 · '+ui.steps[currentStep];
+    document.getElementById('step-list').innerHTML=ui.steps.map((s,i)=>'<li'+(i===currentStep?' aria-current="step"':'')+'>'+esc(s)+'</li>').join('');
+    document.getElementById('wizard-back').hidden=currentStep===0;
+    document.getElementById('wizard-next').hidden=currentStep===3;
+    document.getElementById('wizard-submit').hidden=currentStep!==3;
+    if(focus) f.querySelector('[data-step="'+currentStep+'"] h2').focus();
+  };
+  const validStep=i=>{
+    const section=f.querySelector('[data-step="'+i+'"]');
+    for(const el of section.querySelectorAll('input,select,textarea')) {
+      if(!el.disabled && !el.checkValidity()) {currentStep=i;renderStep(false);el.reportValidity();return false;}
+    }
+    if(i===1 && e.plan.value!=='membership') {
+      const selected=Array.from({length:Number(e.frequency.value)},(_,j)=>e['slot'+j]);
+      if(new Set(selected.map(el=>el.value)).size!==selected.length) {
+        selected[selected.length-1].setCustomValidity(lang==='pl'?'Wybierz różne terminy.':'Choose a different time for each visit.');
+        selected[selected.length-1].onchange=ev=>ev.target.setCustomValidity('');
+        selected[selected.length-1].reportValidity();return false;
+      }
+    }
+    return true;
+  };
+  const review=()=>{
+    const planText=e.plan.selectedOptions[0].textContent;
+    const scheduleText=e.plan.value==='membership'?extra.membershipInfo:
+      e.start.value+' · '+count()+' '+w.visits+' · '+Array.from({length:Number(e.frequency.value)},(_,i)=>
+        e['slot'+i].selectedOptions[0]?.textContent || '').join(', ');
+    const rows=[[ui.plan,planText],[ui.pupils,pupilCount()],[ui.totalTime,(Number(e.minutes.value)*pupilCount())+' min · '+e.minutes.value+' '+ui.each],
+      [ui.schedule,scheduleText],[isAdult()?extra.adultName:w.contact,e.customer.value],[w.email,e.email.value],[w.area,e.area.value],
+      ...Array.from({length:isAdult()?0:pupilCount()},(_,i)=>[w.pupil+' '+(i+1),e['pupil'+i].value])];
+    document.getElementById('review-details').innerHTML=rows.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('');
+    updateEstimate();
+  };
+  const next=()=>{
+    if(!validStep(currentStep)) return;
+    if(currentStep===2) review();
+    currentStep=Math.min(3,currentStep+1);renderStep();
+  };
+  document.getElementById('wizard-next').onclick=next;
+  document.getElementById('wizard-back').onclick=()=>{currentStep=Math.max(0,currentStep-1);renderStep();};
+  renderStep(false);
+  f.onsubmit=async event=>{
+    event.preventDefault();
+    if(currentStep<3) {next();return;}
+    for(let i=0;i<4;i++) if(!validStep(i)) return;
+    const button=document.getElementById('wizard-submit');button.disabled=true;
+    try {await sendRequest();} catch(err){error(err);} finally {button.disabled=false;}
+  };
+  async function sendRequest(){
     const data={customer:e.customer.value,email:e.email.value,area:e.area.value,kind:e.kind.value,
       minutes:Number(e.minutes.value),learnerType:isAdult()?'adult':'guardian',language:lang,consent:e.consent.checked,
-      pupils:isAdult()?[e.customer.value]:Array.from({length:e.kind.value==='siblings'?2:1},(_,i)=>e['pupil'+i].value)};
+      pupils:isAdult()?[e.customer.value]:Array.from({length:pupilCount()},(_,i)=>e['pupil'+i].value)};
     let result;
     if(e.plan.value==='membership') result=await api('membership-request',data);
     else {
@@ -245,7 +324,7 @@ async function booking() {
         slots:selected,visitCount:count(),membershipToken:memberToken});
     }
     start(w.sent); app.innerHTML+='<section><p>'+w.pending+'</p><p class="muted">'+esc(result.id)+'</p><a href="'+url('')+'">'+w.back+'</a></section>';
-  });
+  }
 }
 async function memberPage() {
   const token=new URLSearchParams(location.hash.slice(1)).get('token');
@@ -352,7 +431,7 @@ async function owner() {
   for (const b of data.bookings) {
     const card=document.createElement('article');
     card.innerHTML='<h3>'+esc(b.customer)+'</h3><p>'+esc(b.email)+' · '+esc(b.area)+'</p><p>'+esc(b.pupils.join(', '))+
-      ' · '+esc(b.kind==='siblings'?w.siblings:w.individual)+' · '+b.duration_per_pupil+' min</p><p class="muted">'+esc(scheduleText(b))+
+      ' · '+esc(b.pupils.length)+' · '+esc(b.kind==='siblings'?w.siblings:w.individual)+' · '+b.duration_per_pupil+' min</p><p class="muted">'+esc(scheduleText(b))+
       '</p><p>'+w.status+' · '+esc(({requested:lang==='pl'?'Oczekuje':'Requested',confirmed:lang==='pl'?'Potwierdzona':'Confirmed',declined:lang==='pl'?'Odrzucona':'Declined',cancelled:lang==='pl'?'Anulowana':'Cancelled'})[b.status]||b.status)+(b.signed_at?' · '+w.signed:'')+'</p>';
     requests.append(card);
     if (b.status==='requested') {

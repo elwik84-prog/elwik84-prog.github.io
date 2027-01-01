@@ -86,12 +86,12 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
   const quarters = (s, duration) => Array.from({length:duration / 15}, (_, q) => ({ date:s.date, hour:s.hour + q / 4 }));
   const occupied = (s, duration) => quarters(s, duration).some(q =>
     Boolean(db.prepare('SELECT 1 FROM reserved_slots WHERE visit_date=? AND hour=?').get(q.date, q.hour)));
-  const visitDuration = (kind, minutes) => {
-    const quote = quoteLessons({kind, minutes, visits:1});
+  const visitDuration = (kind, minutes, pupilCount) => {
+    const quote = quoteLessons({kind, minutes, pupilCount, visits:1});
     if (!quote) fail('Choose a lesson length and type');
     return quote.duration;
   };
-  const durationFor = r => Number(r.duration_per_pupil) * (r.kind === 'siblings' ? 2 : 1);
+  const durationFor = r => Number(r.duration_per_pupil) * JSON.parse(r.pupils).length;
   const transaction = fn => {
     db.exec('BEGIN IMMEDIATE');
     try { const result = fn(); db.exec('COMMIT'); return result; }
@@ -102,7 +102,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
       if (!validDate(b.start) || !monday(b.start)) fail('Choose a Monday');
       const weeks = b.weeks == null ? 1 : Number(b.weeks);
       if (!Number.isInteger(weeks) || weeks < 1 || weeks > 12) fail('Invalid number of weeks');
-      const duration = visitDuration(b.kind || 'individual', Number(b.minutes || 60));
+      const duration = visitDuration(b.kind || 'individual', Number(b.minutes || 60), b.pupilCount == null ? undefined : Number(b.pupilCount));
       const available = [];
       for (let day = 0; day < 5; day++) for (let quarter = 36; quarter < 68; quarter++) {
         const hour = quarter / 4;
@@ -120,10 +120,10 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
     const pupils = learnerType === 'adult' ? [customer] : Array.isArray(b.pupils) ? b.pupils.map(p => text(p, 80)) : [];
     const weeks = Number(b.weeks), slots = b.slots;
     if (!customer || !email(contact) || !area || !['individual', 'siblings'].includes(kind) ||
-      pupils.length !== (kind === 'siblings' ? 2 : 1) || pupils.some(p => !p) ||
+      (kind === 'individual' ? pupils.length !== 1 : pupils.length < 2 || pupils.length > 4) || pupils.some(p => !p) ||
       new Set(pupils.map(p => p.toLowerCase())).size !== pupils.length || b.consent !== true) fail('Complete the request details');
     const minutes = Number(b.minutes ?? (kind === 'siblings' ? 30 : 60));
-    const duration = visitDuration(kind, minutes);
+    const duration = visitDuration(kind, minutes, pupils.length);
     const visitCount=b.visitCount == null ? null : Number(b.visitCount);
     const visits = slotsFor(b.start, weeks, slots, duration, visitCount);
     if (visits.some(s => !future(s) || occupied(s, duration))) fail('A selected time is no longer available', 409);
@@ -140,7 +140,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
     const key = id();
     db.prepare('INSERT INTO booking_requests (id,customer,email,area,pupils,kind,language,start_week,weeks,slots,status,created_at,duration_per_pupil,pricing_version,learner_type,membership_id,visit_count) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .run(key, customer, contact, area, JSON.stringify(pupils), kind, language, b.start, weeks, JSON.stringify(slots), 'requested', new Date().toISOString(), minutes, member?.pricing_version || pricing.version, learnerType, member?.id || null, visitCount);
-    return { id: key, visits: visits.length, lessonTotal: member ? 0 : quoteLessons({kind, minutes, visits:visits.length}).total / 100 };
+    return { id: key, visits: visits.length, lessonTotal: member ? 0 : quoteLessons({kind, minutes, pupilCount:pupils.length, visits:visits.length}).total / 100 };
   };
   const ownerAction = (action, b) => {
     if (action === 'booking-list') {
@@ -175,7 +175,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
         const miles = Number(b.miles);
         if (b.miles == null || b.miles === '' || !Number.isFinite(miles) || miles < 0 || miles > 30 || Math.abs(miles * 100 - Math.round(miles * 100)) > 0.00001)
           fail('Enter billable miles from 0 to 30');
-        const quote = quoteLessons({kind:r.kind, minutes:r.duration_per_pupil, visits:r.membership_id ? 4 : dates.length, version:r.pricing_version});
+        const quote = quoteLessons({kind:r.kind, minutes:r.duration_per_pupil, pupilCount:item.pupils.length, visits:r.membership_id ? 4 : dates.length, version:r.pricing_version});
         if (!quote) fail('Invalid saved pricing');
         const travelPence = Math.round(miles * 50), feePence = r.membership_id ? 0 : quote.perVisit;
         if (r.membership_id) memberships.consume(r.membership_id,r.id,dates[0].date);

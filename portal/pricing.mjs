@@ -1,28 +1,33 @@
 // Prices are in pence. Travel is calculated separately for each visit.
 export const pricing = Object.freeze({
-  version: 'time-volume-v7',
+  version: 'time-volume-v8',
   individualHourly: 3000,
   siblingHourlyPerPupil: 2500,
-  durations: [30, 45, 60],
+  durations: [30, 45, 60, 90, 120],
   tiers: [{ visits: 16, percent: 25 }, { visits: 12, percent: 20 }, { visits: 8, percent: 15 }, { visits: 4, percent: 10 }, { visits: 3, percent: 5 }],
 });
 
-export function quoteLessons({ kind, minutes, visits, version = pricing.version }) {
+export function quoteLessons({ kind, minutes, visits, pupilCount, version = pricing.version }) {
   if (!['individual', 'siblings'].includes(kind) || !Number.isInteger(visits) || visits < 1 || visits > 48) return null;
-  const pupils = kind === 'siblings' ? 2 : 1;
+  const pupils = pupilCount ?? (kind === 'siblings' ? 2 : 1);
+  if (!Number.isInteger(pupils) || (kind === 'individual' ? pupils !== 1 : pupils < 2 || pupils > 4) ||
+    (version !== pricing.version && pupils > 2)) return null;
   if (version === 'legacy') {
     const basePerVisit = kind === 'siblings' ? 5000 : 4000;
     return { version, minutesPerPupil: kind === 'siblings' ? 30 : 60, duration: 60, pupils,
       standardPerVisit: basePerVisit, siblingSavingPerVisit: 0, basePerVisit, percent: 0,
       recurringSavingPerVisit: 0, perVisit: basePerVisit, total: basePerVisit * visits, visits };
   }
-  if (![pricing.version, 'time-volume-v6', 'time-volume-v5', 'time-volume-v4', 'time-volume-v3', 'time-volume-v2'].includes(version) || !pricing.durations.includes(minutes)) return null;
-  const individualHourly = [pricing.version, 'time-volume-v6', 'time-volume-v5'].includes(version) ? 3000 : 4000;
-  const siblingHourly = version === 'time-volume-v2' ? 3500 : version === 'time-volume-v5' ? 2250 : version === 'time-volume-v6' ? 2500 : version === pricing.version ? pricing.siblingHourlyPerPupil : 3000;
-  const standardPerVisit = individualHourly * minutes / 60 * pupils;
-  const basePerVisit = (kind === 'siblings' ? siblingHourly : individualHourly) * minutes / 60 * pupils;
-  const tiers = version === pricing.version ? pricing.tiers : [
-    ...(['time-volume-v6', 'time-volume-v5', 'time-volume-v4'].includes(version)
+  const validMinutes=version===pricing.version
+    ? Number.isInteger(minutes) && minutes>=15 && minutes<=120 && minutes%5===0 && (minutes*pupils)%15===0
+    : [30,45,60].includes(minutes);
+  if (![pricing.version, 'time-volume-v7', 'time-volume-v6', 'time-volume-v5', 'time-volume-v4', 'time-volume-v3', 'time-volume-v2'].includes(version) || !validMinutes) return null;
+  const individualHourly = [pricing.version, 'time-volume-v7', 'time-volume-v6', 'time-volume-v5'].includes(version) ? 3000 : 4000;
+  const siblingHourly = version === 'time-volume-v2' ? 3500 : version === 'time-volume-v5' ? 2250 : version === 'time-volume-v6' ? 2500 : [pricing.version, 'time-volume-v7'].includes(version) ? pricing.siblingHourlyPerPupil : 3000;
+  const standardPerVisit = Math.round(individualHourly * minutes * pupils / 60);
+  const basePerVisit = Math.round((kind === 'siblings' ? siblingHourly : individualHourly) * minutes * pupils / 60);
+  const tiers = [pricing.version, 'time-volume-v7'].includes(version) ? pricing.tiers : [
+    ...(['time-volume-v7', 'time-volume-v6', 'time-volume-v5', 'time-volume-v4'].includes(version)
       ? [{visits:16,percent:25},{visits:12,percent:20},{visits:8,percent:15},{visits:4,percent:10}]
       : [{visits:8,percent:10},{visits:4,percent:5}])
   ];
