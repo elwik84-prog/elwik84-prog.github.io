@@ -9,7 +9,7 @@ const key = import.meta.env.PUBLIC_FORM_KEY;
 // Optional relay that also messages Elwira on Telegram (worker/). Without it the form emails only.
 const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
 ---
-{!key && showStatus && <p role="status" class="mb-4 rounded-md border-l-2 border-gold bg-neutral-50 px-4 py-3 text-sm leading-relaxed text-ink/70">{f.off}</p>}
+{!key && showStatus && <p role="status" class="mb-4 rounded-md border-l-2 border-secondary bg-neutral-50 px-4 py-3 text-sm leading-relaxed text-ink/70">{f.off}</p>}
 <form id="enquiry" class="card text-left !p-5 sm:!p-7" method="post" action={key ? 'https://api.web3forms.com/submit' : undefined}
   data-monday-error={booking?.mondayError} data-booking={booking ? JSON.stringify(booking) : undefined} data-notify={notifyUrl || undefined} data-sending={f.sending} data-failed={f.failed} data-required={f.required} data-bad-email={f.badEmail}>
   <fieldset disabled={!key && !booking} class="space-y-4">
@@ -53,7 +53,7 @@ const notifyUrl = import.meta.env.PUBLIC_NOTIFY_URL;
     <label class="block text-sm font-semibold">{f.email}<input class="field !py-2.5" type="email" name="email" autocomplete="email" required /><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span></label>
     {booking ? <label class="block text-sm font-semibold">{booking.notes}<textarea class="field !py-2.5" name="notes" rows="3" maxlength="1000"></textarea></label>
       : <label class="block text-sm font-semibold">{f.message}<textarea class="field !py-2.5" name="message" rows="4" required></textarea><span class="error mt-1 block font-normal text-accent" aria-live="polite"></span></label>}
-    <button class="btn w-full disabled:!bg-[#51657a] disabled:!text-white disabled:!opacity-100" type="submit" disabled={!key || Boolean(booking)}>{booking ? booking.send : f.send}</button>
+    <button class="btn w-full disabled:!bg-[#525252] disabled:!text-white disabled:!opacity-100" type="submit" disabled={!key || Boolean(booking)}>{booking ? booking.send : f.send}</button>
   </fieldset>
   <p id="form-failed" role="alert" class="mt-4 hidden font-semibold text-accent"></p>
   {booking && <p class="mt-4 text-sm text-ink/70">
