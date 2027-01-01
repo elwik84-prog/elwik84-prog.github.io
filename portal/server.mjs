@@ -247,7 +247,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'Method not allowed' });
       if (route === '/portal' || route === '/portal/' || route === '/portal/sign' || route === '/portal/owner' || route === '/portal/book' || route === '/portal/member' || route === '/portal/legacy' || route === '/portal/review') {
-        const name = route.endsWith('/sign') ? 'sign' : route.endsWith('/owner') ? 'owner' : route.endsWith('/book') ? 'book' : route.endsWith('/member') ? 'member' : route.endsWith('/legacy') ? 'legacy' : 'home';
+        const name = route.endsWith('/sign') ? 'sign' : route.endsWith('/owner') ? 'owner' : route.endsWith('/book') ? 'book' : route.endsWith('/member') ? 'member' : route.endsWith('/legacy') ? 'legacy' : route.endsWith('/review') ? 'review' : 'home';
         return send(res, 200, page(name), 'text/html; charset=utf-8');
       }
       if (['/portal/client.js', '/portal/workflow-client.js', '/portal/calendar.mjs', '/portal/pricing.mjs', '/portal/styles.css'].includes(route)) {
