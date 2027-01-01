@@ -8,7 +8,7 @@ const words = {
   en: {
     title:'Request piano lessons',
     home:'Lesson portal', book:'Request lessons', owner:'Owner workspace', sample:'Try a sample signature',
-    intro:'Choose a weekly pattern. Elwira will confirm the dates and travel before sending an agreement.',
+    intro:'Choose your lesson dates and times. Elwira will confirm the schedule and travel before sending an agreement.',
     contact:'Parent or guardian name', email:'Contact email', area:'Town or postcode', kind:'Visit type',
     individual:'Individual', siblings:'Siblings', length:'Minutes per pupil', count:'Number of visits', tierLabel:'Recurring lesson discounts', visitUnit:'visits', base:'Base lesson price per visit', siblingSaving:'Sibling saving per visit', recurring:'Recurring saving per visit', perVisit:'Lesson price per visit',
     pupil:'Pupil first name', start:'First week beginning (Monday)', weeks:'Number of weeks', frequency:'Visits per week',
@@ -41,7 +41,7 @@ const words = {
   pl: {
     title:'Zapytaj o lekcje fortepianu',
     home:'Portal lekcji', book:'Zapytaj o lekcje', owner:'Panel nauczyciela', sample:'Wypróbuj podpis',
-    intro:'Wybierz cotygodniowe terminy. Elwira potwierdzi daty i dojazd przed wysłaniem umowy.',
+    intro:'Wybierz daty i godziny lekcji. Elwira potwierdzi terminy i dojazd przed wysłaniem umowy.',
     contact:'Imię i nazwisko rodzica lub opiekuna', email:'Adres e-mail', area:'Miejscowość lub kod pocztowy',
     kind:'Rodzaj wizyty', individual:'Indywidualna', siblings:'Rodzeństwo', length:'Minuty na ucznia', count:'Liczba wizyt', tierLabel:'Rabaty za cykl lekcji', visitUnit:'wizyt', base:'Cena podstawowa za wizytę', siblingSaving:'Rabat dla rodzeństwa za wizytę', recurring:'Rabat za cykl za wizytę', perVisit:'Cena lekcji za wizytę',
     pupil:'Imię ucznia', start:'Pierwszy tydzień od poniedziałku', weeks:'Liczba tygodni', frequency:'Wizyty w tygodniu',
@@ -187,13 +187,14 @@ async function booking() {
   }
   const isAdult=()=>e.kind.value==='individual' && e.learnerType.value==='adult';
   const count=()=>e.plan.value==='membership'?4:Math.max(1,calendar?.getVisits().length || 0);
+  const visitLabel=()=>count()===1?(lang==='pl'?'wizyta':'visit'):w.visits;
   const updateEstimate=()=>{
     const q=quoteLessons({kind:e.kind.value,pupilCount:pupilCount(),minutes:Number(e.minutes.value),visits:count(),version:member?.pricingVersion || pricing.version});
     const prepaid=e.plan.value==='redeem';
     const shown=prepaid ? quoteLessons({kind:e.kind.value,pupilCount:pupilCount(),minutes:Number(e.minutes.value),visits:4,version:member.pricingVersion}) : q;
     document.getElementById('estimate').textContent=prepaid?extra.prepaid+' · '+money(shown.perVisit):
-      w.estimate+' · '+money(q.total)+' · '+count()+' '+w.visits;
-    document.getElementById('live-price').textContent=(prepaid?extra.prepaid:w.estimate)+' · '+money(shown.total)+' · '+count()+' '+w.visits;
+      w.estimate+' · '+money(q.total)+' · '+count()+' '+visitLabel();
+    document.getElementById('live-price').textContent=(prepaid?extra.prepaid:w.estimate)+' · '+money(shown.total)+' · '+count()+' '+visitLabel();
     document.getElementById('breakdown').innerHTML=[
       [w.base,money(shown.standardPerVisit)],[w.siblingSaving,'−'+money(shown.siblingSavingPerVisit)],
       [w.recurring+' ('+shown.percent+'%)','−'+money(shown.recurringSavingPerVisit)],[w.perVisit,money(shown.perVisit)]
