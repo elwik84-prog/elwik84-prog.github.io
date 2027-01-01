@@ -10,7 +10,6 @@ test('both homepages link to pricing and contain three responsive service panels
     const page = await html(home);
     assert.equal((page.match(/data-photo-carousel(?:[= >])/g) || []).length, 2);
     assert.equal((page.match(/data-carousel-slide(?:[= >])/g) || []).length, 6);
-    assert.ok(page.includes('service-gold-light'));
     assert.ok(page.includes('id="how"'));
     for (const step of ['how-enquiry', 'how-planning', 'how-lesson']) {
       await access(new URL('../dist/images/how/' + step + '-1536.webp', import.meta.url));

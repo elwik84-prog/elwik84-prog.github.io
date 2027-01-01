@@ -12,14 +12,13 @@ const headingId = id + '-heading';
   <h2 id={headingId} class="sr-only">{heading}</h2>
   <div class="service-stage" data-carousel-stage>
     {slides.map((panel, index) => (
-      <article class:list={['service-panel', { 'gold-panel': panel.gold }]} aria-labelledby={'slide-' + panel.key} data-carousel-slide
+      <article class="service-panel" aria-labelledby={'slide-' + panel.key} data-carousel-slide
         data-slide-label={`${labels.slide} ${index + 1} ${labels.of} ${slides.length}: ${panel.title}`}>
         <picture class="service-panel-image" aria-hidden="true">
           <source media="(max-width: 767px)" srcset={`${root}${panel.key}-portrait-480.webp 480w, ${root}${panel.key}-portrait-800.webp 800w`} sizes="100vw" />
           <img src={`${root}${panel.key}-1536.webp`} srcset={panel.wide.map(w => `${root}${panel.key}-${w}.webp ${w}w`).join(', ')}
             sizes="100vw" alt="" width="1536" height="1024" loading="eager" decoding="async" fetchpriority="low" />
         </picture>
-        {panel.gold && <div class="service-gold-light" aria-hidden="true"></div>}
         <div class="service-panel-shade" aria-hidden="true"></div>
         <div class="wrap service-panel-content">
           <div class="service-panel-copy">
@@ -171,10 +170,6 @@ const headingId = id + '-heading';
     room.addEventListener('change', configure);
     reduced.addEventListener('change', queue);
     if (header && 'ResizeObserver' in window) new ResizeObserver(measure).observe(header);
-    const visibility = new IntersectionObserver(([entry]) => {
-      track.toggleAttribute('data-in-view', entry.isIntersecting);
-    });
-    visibility.observe(stage);
     configure();
     render();
   }

@@ -374,11 +374,12 @@ body > header .wrap > a { color: var(--color-gold-ink); }
   --showcase-height: calc(var(--showcase-viewport) - var(--showcase-header));
   scroll-margin-top: var(--showcase-header);
 }
-@supports (height: 100dvh) {
-  .service-showcase { --showcase-viewport: 100dvh; }
+/* Keep carousel geometry stable when mobile browser chrome expands or collapses. */
+@supports (height: 100svh) {
+  .service-showcase { --showcase-viewport: 100svh; }
 }
 .service-controls[hidden] { display: none; }
-.service-showcase.is-carousel { height: calc(var(--showcase-height) * 3); }
+.service-showcase.is-carousel { height: calc(var(--showcase-height) * 3); overflow-anchor: none; }
 .is-carousel .service-stage {
   position: sticky; top: var(--showcase-header); height: var(--showcase-height);
   overflow: hidden; isolation: isolate; background: #171717; touch-action: pan-y pinch-zoom;
@@ -415,28 +416,7 @@ body > header .wrap > a { color: var(--color-gold-ink); }
   .is-carousel .service-panel { will-change: auto; }
 }
 
-/* Warm light moves over the accompaniment photograph while it is on screen. */
 .service-panel-kicker {
   color: var(--color-gold-light); font-size: .9rem; font-weight: 700;
   letter-spacing: .12em; text-transform: uppercase; margin-bottom: .6rem;
-}
-.service-gold-light {
-  position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  overflow: hidden; mix-blend-mode: screen;
-}
-.service-gold-light::before {
-  content: ""; position: absolute; inset: -20%;
-  background: linear-gradient(112deg, transparent 35%, rgb(255 194 82 / .07) 47%, rgb(255 219 140 / .20) 50%, transparent 59%);
-  transform: translateX(-45%); animation: gold-stage-light 12s ease-in-out infinite;
-  animation-play-state: paused;
-}
-[data-in-view] .gold-panel[aria-hidden="false"] .service-gold-light::before,
-[data-in-view]:not(.is-carousel) .gold-panel .service-gold-light::before { animation-play-state: running; }
-@keyframes gold-stage-light {
-  0%, 15% { transform: translateX(-45%); opacity: 0; }
-  35% { opacity: 1; }
-  70%, 100% { transform: translateX(45%); opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .service-gold-light { display: none; }
 }
