@@ -274,7 +274,7 @@ async function booking() {
   const review=()=>{
     const planText=e.plan.selectedOptions[0].textContent;
     const scheduleText=e.plan.value==='membership'?extra.membershipInfo:
-      (calendar?.getVisits() || []).map(v=>v.date+' '+formatHour(v.hour)).join(' · ');
+      (calendar?.getVisits() || []).map(v=>v.date+' '+formatHour(v.hour)+'–'+formatHour(v.hour+Number(e.minutes.value)*pupilCount()/60)).join(' · ');
     const rows=[[ui.plan,planText],[ui.pupils,pupilCount()],[ui.totalTime,(Number(e.minutes.value)*pupilCount())+' min · '+e.minutes.value+' '+ui.each],
       [ui.schedule,scheduleText],[isAdult()?extra.adultName:w.contact,e.customer.value],[w.email,e.email.value],[w.area,e.area.value],
       ...Array.from({length:isAdult()?0:pupilCount()},(_,i)=>[w.pupil+' '+(i+1),e['pupil'+i].value])];
