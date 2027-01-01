@@ -45,6 +45,7 @@
     background: #111111; color: white; padding: .5rem .9rem;
     font-size: .8rem; font-weight: 600; cursor: pointer;
   }
+.piano-video-control[hidden] { display: none; }
   .piano-hero-shade { position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.84) 0%, rgb(0 0 0 / 0.64) 42%, rgb(0 0 0 / 0.28) 100%), linear-gradient(0deg, rgb(0 0 0 / 0.38), transparent 38%); }
   .piano-hero-content { width: min(100% - 2.5rem, 1152px); margin-inline: auto; padding-block: 7rem; }
   .piano-hero-eyebrow { display: flex; align-items: center; gap: 0.65rem; color: #ffffff; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
@@ -475,4 +476,35 @@ body > header .wrap > a { color: var(--color-gold-ink); }
   .home-about-copy { width: 100%; }
   .home-reviews .price-rule, .home-contact .price-rule { margin-inline: auto; }
   .home .review-cards article { text-align: left; }
+
+  /* Keep the image behind the browser chrome while keeping controls in view. */
+  .piano-hero { min-height: 0; }
+  .piano-hero-media {
+    height: clamp(150px, 30svh, 300px);
+    background-image: var(--piano-mobile-poster); background-position: center 60%;
+  }
+  .piano-hero-media > video { visibility: hidden; }
+  .piano-hero[data-video-playing] .piano-hero-media > video { visibility: visible; }
+  .piano-hero-content { padding: 1.25rem 1.25rem 1.75rem; }
+  .piano-hero h1 { margin-top: .75rem; font-size: clamp(2rem, 8.5vw, 3.5rem); }
+  .piano-hero-lead { margin-top: .9rem; font-size: 1rem; line-height: 1.5; }
+  .piano-hero-actions { margin-top: 1.25rem; gap: .5rem .75rem; }
+  .piano-video-control {
+    position: static; background: transparent; color: var(--color-gold-ink);
+    border-color: var(--color-secondary); min-height: 44px;
+  }
+  .service-panel h3 { font-size: clamp(2rem, 8.5vw, 3.5rem); }
+  .service-panel-description { font-size: 1rem; line-height: 1.45; }
+}
+
+@supports (height: 100lvh) and (height: 100dvh) {
+  @media (max-width: 767px) {
+    .service-showcase {
+      --showcase-viewport: 100lvh;
+      --showcase-browser-space: max(0px, calc(100lvh - 100dvh));
+    }
+    .is-carousel .service-panel-content { padding-bottom: calc(5.5rem + var(--showcase-browser-space)); }
+    .service-controls { bottom: calc(max(.75rem, env(safe-area-inset-bottom)) + var(--showcase-browser-space)); }
+    .service-progress { bottom: var(--showcase-browser-space); }
+  }
 }
