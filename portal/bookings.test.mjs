@@ -30,8 +30,10 @@ test('booking series, sibling signing, conflicts and per-pupil teaching records 
     assert.equal((await post('request',{...req,start:'2030-01-08'})).status,400);
     assert.equal((await post('request',{...req,slots:[{day:0,hour:10},{day:0,hour:10}]})).status,400);
     const a=await post('request',req), overlap=await post('request',req);
-    const b=await post('request',{...req,customer:'Demo Guardian',pupils:['B','C'],kind:'siblings',
+    const b=await post('request',{...req,customer:'Demo Guardian',pupils:['B','C'],pupilAges:[8,11],kind:'siblings',
       language:'pl',slots:[{day:1,hour:11}]});
+    assert.equal((await post('request',{...req,pupilAges:[18]})).status,400);
+    assert.equal((await post('request',{...req,pupilAges:[-1]})).status,400);
     assert.equal(a.body.lessonTotal,108); assert.equal(b.body.lessonTotal,90);
     const long=await post('request',{...req,kind:'siblings',pupils:['D','E','F'],minutes:40,
       slots:[{day:2,hour:10}],weeks:1});
@@ -94,6 +96,7 @@ test('booking series, sibling signing, conflicts and per-pupil teaching records 
     await stop(); portal=await createPortal(options); await listen();
     const again=await testLogin(base(),google);
     const persisted=await post('booking-list',{},again.session);
+    assert.deepEqual(persisted.body.bookings.find(x=>x.id===b.body.id).pupilAges,[8,11]);
     assert.equal(persisted.body.visits[0].minutes,60);
     assert.equal(persisted.body.bookings.find(x=>x.id===a.body.id).status,'cancelled');
     assert.ok(persisted.body.bookings.find(x=>x.id===a.body.id).signed_at);

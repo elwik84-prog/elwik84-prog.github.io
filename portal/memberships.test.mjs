@@ -47,6 +47,18 @@ test('manual membership activation, credit redemption, cancellation and renewal'
   };
   try {
     const {session}=await testLogin(base,google);
+    const children={customer:'Demo Guardian',email:'guardian@example.invalid',area:'Demo town',
+      kind:'siblings',minutes:30,learnerType:'guardian',pupils:['Demo A','Demo B'],pupilAges:[8,11],consent:true};
+    assert.equal((await post('membership-request',{...children,pupilAges:[8,18]})).status,400);
+    const childMember=await post('membership-request',children);
+    assert.equal(childMember.status,201);
+    await post('membership-activate',{id:childMember.body.id,paid:true},session);
+    const childToken=(await post('membership-link',{id:childMember.body.id},session)).body.token;
+    assert.deepEqual((await post('membership-read',{token:childToken})).body.pupilAges,[8,11]);
+    assert.equal((await post('request',{...children,pupilAges:[8,12],membershipToken:childToken,
+      visits:[{date:'2030-01-08',hour:15}]})).status,400);
+    assert.equal((await post('request',{...children,membershipToken:childToken,
+      visits:[{date:'2030-01-08',hour:15}]})).status,201);
     const person={customer:'Demo Adult',email:'adult@example.invalid',area:'Demo town',
       kind:'individual',minutes:60,learnerType:'adult',consent:true};
     const request=await post('membership-request',person);
