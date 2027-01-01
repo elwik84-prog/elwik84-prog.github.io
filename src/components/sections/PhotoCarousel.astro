@@ -62,20 +62,17 @@ const headingId = id + '-heading';
     const status = controls.querySelector<HTMLElement>('[data-carousel-status]')!;
     const progressBar = track.querySelector<HTMLElement>('[data-carousel-progress]')!;
     const header = document.querySelector<HTMLElement>('body > header');
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const room = matchMedia('(min-height: 501px)');
     let enabled = false;
     let current = -1;
     let frame = 0;
     let touch: { x: number; y: number; slide: number } | undefined;
 
+    let index_ = 0;
     const render = () => {
       frame = 0;
       if (!enabled) return;
-      const height = stage.getBoundingClientRect().height;
-      if (!height) return;
-      const progress = Math.max(0, Math.min(slides.length - 1, -track.getBoundingClientRect().top / height));
-      const { selected, opacities, percent } = carouselFrame(progress, slides.length, reduced.matches);
+      const { selected, opacities, percent } = carouselFrame(index_, slides.length);
       slides.forEach((slide, index) => {
         slide.style.setProperty('--slide-opacity', String(opacities[index]));
       });
@@ -105,9 +102,8 @@ const headingId = id + '-heading';
     };
     const go = (index: number) => {
       if (!enabled) return;
-      const target = Math.max(0, Math.min(slides.length - 1, index));
-      const top = window.scrollY + track.getBoundingClientRect().top;
-      window.scrollTo({ top: top + target * stage.getBoundingClientRect().height, behavior: reduced.matches ? 'instant' : 'smooth' });
+      index_ = Math.max(0, Math.min(slides.length - 1, index));
+      render();
     };
     const configure = () => {
       const shouldEnable = room.matches;
@@ -172,10 +168,8 @@ const headingId = id + '-heading';
       }
     }, { passive: false });
     stage.addEventListener('touchcancel', () => { touch = undefined; });
-    window.addEventListener('scroll', queue, { passive: true });
     window.addEventListener('resize', configure);
     room.addEventListener('change', configure);
-    reduced.addEventListener('change', queue);
     if (header && 'ResizeObserver' in window) new ResizeObserver(measure).observe(header);
     configure();
     render();

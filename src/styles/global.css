@@ -322,6 +322,9 @@ body > header .wrap > a { color: var(--color-gold-ink); }
 .piano-hero-about:hover { background: var(--color-secondary); color: #171717; }
 .piano-hero-scroll-icon { color: var(--color-gold-ink); border-color: var(--color-secondary); }
 .piano-hero .piano-hero-primary { border-color: var(--color-secondary); }
+@media (max-width: 767px) {
+  .piano-hero .piano-hero-primary { background: var(--color-secondary); color: #171717; }
+}
 
 /* Service photography fills the viewport below the sticky header. */
 .service-panel {
@@ -396,7 +399,7 @@ body > header .wrap > a { color: var(--color-gold-ink); }
   .service-panel h3 { font-size: clamp(2.5rem, 11vw, 4.5rem); }
 }
 
-/* Native scrolling crossfades slides on a single sticky stage. */
+/* One screen per carousel: swipe, arrows or dots change the slide. */
 .service-showcase {
   --showcase-header: 69px;
   --showcase-viewport: 100vh;
@@ -408,15 +411,16 @@ body > header .wrap > a { color: var(--color-gold-ink); }
   .service-showcase { --showcase-viewport: 100svh; }
 }
 .service-controls[hidden] { display: none; }
-.service-showcase.is-carousel { height: calc(var(--showcase-height) * 3); overflow-anchor: none; }
 .is-carousel .service-stage {
-  position: sticky; top: 0; height: var(--showcase-height);
+  position: relative; height: var(--showcase-height);
   overflow: hidden; isolation: isolate; background: #171717; touch-action: pan-y pinch-zoom;
 }
 .is-carousel .service-panel {
   position: absolute; inset: 0; height: 100%; min-height: 0;
-  opacity: var(--slide-opacity, 0);
+  opacity: var(--slide-opacity, 0); transition: opacity .25s ease;
 }
+@media (prefers-reduced-motion: reduce) { .is-carousel .service-panel { transition: none; } }
+.is-carousel .service-panel[aria-hidden="true"] .service-panel-copy { visibility: hidden; }
 .is-carousel .service-panel:first-child { opacity: var(--slide-opacity, 1); }
 .is-carousel .service-panel[aria-hidden="true"] { pointer-events: none; }
 .service-progress[hidden] { display: none; }

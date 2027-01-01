@@ -18,11 +18,11 @@ const poster = `${asset}piano-playing-poster.jpg`;
     <div class="piano-hero-actions">
       <a class="btn piano-hero-primary" href={link(lang, 'contact')}>{c.cta}</a>
       <a class="piano-hero-about" href="#about">{c.nav.about}</a>
-      <button type="button" class="piano-video-control" hidden
-        data-pause={lang === 'pl' ? 'Wstrzymaj film' : 'Pause video'}
-        data-play={lang === 'pl' ? 'Odtwórz film' : 'Play video'}></button>
     </div>
   </div>
+  <button type="button" class="piano-video-control" hidden
+    data-pause={lang === 'pl' ? 'Wstrzymaj film' : 'Pause video'}
+    data-play={lang === 'pl' ? 'Odtwórz film' : 'Play video'}></button>
   <div class="piano-hero-scroll-holder">
     <a class="piano-hero-scroll" href="#lessons" aria-label={lang === 'pl' ? 'Przewiń do lekcji' : 'Scroll to lessons'}>
       <span>{lang === 'pl' ? 'PRZEWIŃ' : 'SCROLL'}</span>
