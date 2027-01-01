@@ -366,7 +366,51 @@ body > header .wrap > a { color: var(--color-gold-ink); }
   .service-panel h3 { font-size: clamp(2.5rem, 11vw, 4.5rem); }
   .service-panel-action { width: auto; }
 }
-@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-  html:has(body.home) { scroll-snap-type: y proximity; }
-  .service-panel { scroll-snap-align: start; }
+
+/* Native scrolling moves a single sticky stage through the three services. */
+.service-showcase {
+  --showcase-header: 69px;
+  --showcase-viewport: 100vh;
+  --showcase-height: calc(var(--showcase-viewport) - var(--showcase-header));
+  scroll-margin-top: var(--showcase-header);
+}
+@supports (height: 100dvh) {
+  .service-showcase { --showcase-viewport: 100dvh; }
+}
+.service-controls[hidden] { display: none; }
+.service-showcase.is-carousel { height: calc(var(--showcase-height) * 3); }
+.is-carousel .service-stage {
+  position: sticky; top: var(--showcase-header); height: var(--showcase-height);
+  overflow: hidden; isolation: isolate; background: #171717; touch-action: pan-y pinch-zoom;
+}
+.is-carousel .service-panel {
+  position: absolute; inset: 0; height: 100%; min-height: 0;
+  transform: translate3d(var(--slide-offset, 0%), 0, 0);
+  will-change: transform;
+}
+.is-carousel .service-panel-content { padding-block: 2rem 6rem; }
+.service-controls {
+  position: absolute; z-index: 2; bottom: max(1.25rem, env(safe-area-inset-bottom));
+  left: 0; right: 0; display: flex; align-items: center; justify-content: space-between;
+  pointer-events: none;
+}
+.service-dots, .service-arrows { display: flex; align-items: center; gap: .5rem; pointer-events: auto; }
+.service-controls button {
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+  border: 1px solid rgb(255 255 255 / .65); border-radius: 50%;
+  background: rgb(0 0 0 / .5); color: white; cursor: pointer;
+}
+.service-controls button:disabled { opacity: .45; cursor: default; }
+.service-controls button:focus-visible, .service-stage:focus-visible {
+  outline: 2px solid white; outline-offset: -3px;
+}
+.service-dots button { border: 0; background: transparent; width: 2rem; height: 2.75rem; }
+.service-dots button span { width: .65rem; height: .65rem; border: 1px solid white; border-radius: 50%; }
+.service-dots button[aria-current] span { background: var(--color-gold-light); border-color: var(--color-gold-light); }
+@media (max-width: 767px) {
+  .is-carousel .service-panel-content { padding-block: 1.5rem 5.5rem; }
+  .service-controls { bottom: max(.75rem, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-carousel .service-panel { will-change: auto; }
 }

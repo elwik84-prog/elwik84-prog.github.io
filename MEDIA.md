@@ -6,7 +6,7 @@
 
 ## Service panels
 
-- Piano lessons: RDNE Stock project, [hands playing together](https://www.pexels.com/photo/close-up-shot-of-hands-playing-piano-together-8798923/), [Pexels licence](https://www.pexels.com/license/).
+- Piano lessons: original AI-generated image of a teacher and pupil playing piano. Illustrative only, and does not depict Elwira or an actual pupil.
 - Accompaniment: Pavel Danilyuk, [turning sheet music](https://www.pexels.com/photo/person-holding-musical-notes-7521230/), Pexels licence.
 - In-person visits: original AI-generated home interior created with Codex image generation. Illustrative, with no depiction of Elwira or an actual client home.
 - The WebP variants in `public/images/services` are responsive landscape and portrait crops. Stock subjects are illustrative and do not endorse the site.
