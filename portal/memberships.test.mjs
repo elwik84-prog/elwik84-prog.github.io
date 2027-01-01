@@ -36,7 +36,7 @@ test('bundle boundaries and historical prices', () => {
 test('long visits and up to four pupils use the sibling hourly rate', () => {
   const quote=(pupilCount,minutes,visits=1)=>quoteLessons({kind:pupilCount===1?'individual':'siblings',pupilCount,minutes,visits});
   assert.equal(quote(1,90).perVisit,5250);
-  assert.equal(quote(1,120).perVisit,6000);
+  assert.equal(quote(1,120).perVisit,7000);
   assert.equal(quote(2,45).duration,90);
   assert.equal(quote(3,40).perVisit,5000);
   assert.equal(quote(4,30,4).total,18000);
