@@ -19,7 +19,6 @@ const showError = error => {
 };
 const field = (label, name, value = '', type = 'text', extra = '') =>
   '<label>' + esc(label) + '<input name="' + name + '" type="' + type + '" value="' + esc(value) + '" required ' + extra + '></label>';
-const note = '<p class="notice">Development preview. Use fictional information only. This service is not approved for real pupil records.</p>';
 const agreementText = record => {
   const s = record.snapshot;
   return [
@@ -42,21 +41,12 @@ const download = record => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 const home = () => {
-  app.innerHTML = '<h1>Lesson agreement portal</h1>' + note +
-    '<section><h2>Try signing</h2><p>Open a fictional agreement, review its terms and sign it electronically.</p>' +
-    '<button id="demo">Open sample agreement</button></section>' +
-    '<section><h2>Owner workspace</h2><p>Manage invitations and record completed lessons.</p>' +
-    '<a class="button" href="/portal/owner">Owner sign-in</a></section>';
-  document.getElementById('demo').onclick = async event => {
-    event.target.disabled = true;
-    try { const r = await api('demo-invite'); location.href = '/portal/sign#token=' + r.invite; }
-    catch (e) { showError(e); event.target.disabled = false; }
-  };
+  app.innerHTML = '<h1>Lesson agreements</h1><section><a class="button" href="/portal/owner">Owner workspace</a></section>';
 };
 const renderSign = async () => {
   const invite = new URLSearchParams(location.hash.slice(1)).get('token');
   history.replaceState(null, '', '/portal/sign');
-  app.innerHTML = '<h1>Review your agreement</h1>' + note;
+  app.innerHTML = '<h1>Review your agreement</h1>';
   if (!invite) { showError(new Error('Open the original invitation link to review the agreement.')); return; }
   try {
     let record = await api('read', { token: invite });
@@ -100,7 +90,7 @@ const renderSign = async () => {
   } catch (e) { showError(e); }
 };
 const login = () => {
-  app.innerHTML = '<h1>Owner sign-in</h1>' + note +
+  app.innerHTML = '<h1>Owner sign-in</h1>' +
     '<a class="button" href="/portal/owner">Continue to Google sign in</a>';
 };
 const owner = async () => {
@@ -109,14 +99,14 @@ const owner = async () => {
   catch (e) { if (e.status === 401) return login(); throw e; }
   const signed = data.agreements.filter(a => a.signedAt);
   const minutes = data.visits.reduce((sum, v) => sum + v.minutes, 0);
-  app.innerHTML = '<h1>Owner workspace</h1>' + note +
+  app.innerHTML = '<h1>Owner workspace</h1>' +
     '<section><h2>Teaching summary</h2><p>' + data.visits.length + ' completed visits · ' +
     (minutes / 60).toFixed(2) + ' teaching hours</p></section>' +
     '<section><h2>Agreements</h2><p>After signing, download the signed copy and provide it to the customer privately.</p><div id="agreements"></div></section>' +
-    '<form id="create"><h2>Create invitation</h2><p>Enter fictional details for this preview. The invitation link is shown once for manual sharing.</p><div class="grid">' +
-    field('Customer name', 'customer', 'Demo Parent') + field('Customer email', 'email', 'parent@example.invalid', 'email') +
-    field('Tutor or business name', 'tutor', 'Demo Piano Tutor') + field('Business email', 'businessEmail', 'tutor@example.invalid', 'email') +
-    field('Business address', 'businessAddress', 'Demo business address') + field('Lesson location', 'location', 'Demo teaching room') +
+    '<form id="create"><h2>Create invitation</h2><p>Enter the agreement details. The invitation link is shown once for manual sharing.</p><div class="grid">' +
+    field('Customer name', 'customer') + field('Customer email', 'email', '', 'email') +
+    field('Tutor or business name', 'tutor') + field('Business email', 'businessEmail', '', 'email') +
+    field('Business address', 'businessAddress') + field('Lesson location', 'location') +
     field('First lesson date', 'firstDate', new Date(Date.now() + 21 * 86400000).toISOString().slice(0,10), 'date') +
     field('Schedule and weeks', 'schedule', 'Four Mondays at 10:00') +
     field('Minutes per visit', 'duration', '60', 'number', 'min="1" max="480"') +

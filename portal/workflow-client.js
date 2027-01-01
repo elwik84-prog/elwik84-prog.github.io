@@ -5,7 +5,7 @@ const page = document.body.dataset.page;
 const lang = new URLSearchParams(location.search).get('lang') === 'pl' ? 'pl' : 'en';
 const words = {
   en: {
-    title:'Request piano lessons', notice:'Private development preview · Use fictional information only.',
+    title:'Request piano lessons',
     home:'Lesson portal', book:'Request lessons', owner:'Owner workspace', sample:'Try a sample signature',
     intro:'Choose a weekly pattern. Elwira will confirm the dates and travel before sending an agreement.',
     contact:'Parent or guardian name', email:'Contact email', area:'Town or postcode', kind:'Visit type',
@@ -35,10 +35,10 @@ const words = {
     noSlots:'No available times', error:'Something went wrong. Check the details or try again.',
     conflict:'A selected time is no longer available. Choose another time.',
     invalid:'Please check all required details and try again.', confirmAction:'Confirm this action?',
-    sampleTitle:'Sample agreement', preview:'Fictional sample', examples:'Try a fictional booking', language:'Polski'
+    language:'Polski'
   },
   pl: {
-    title:'Zapytaj o lekcje fortepianu', notice:'Prywatny podgląd testowy · Używaj wyłącznie fikcyjnych danych.',
+    title:'Zapytaj o lekcje fortepianu',
     home:'Portal lekcji', book:'Zapytaj o lekcje', owner:'Panel nauczyciela', sample:'Wypróbuj podpis',
     intro:'Wybierz cotygodniowe terminy. Elwira potwierdzi daty i dojazd przed wysłaniem umowy.',
     contact:'Imię i nazwisko rodzica lub opiekuna', email:'Adres e-mail', area:'Miejscowość lub kod pocztowy',
@@ -68,7 +68,7 @@ const words = {
     noSlots:'Brak wolnych terminów', error:'Wystąpił błąd. Sprawdź dane lub spróbuj ponownie.',
     conflict:'Wybrany termin jest już niedostępny. Wybierz inny.',
     invalid:'Sprawdź wymagane dane i spróbuj ponownie.', confirmAction:'Potwierdzić tę czynność?',
-    sampleTitle:'Przykładowa umowa', preview:'Fikcyjny przykład', examples:'Wypróbuj fikcyjną rezerwację', language:'English'
+    language:'English'
   }
 };
 let w = words[lang];
@@ -78,11 +78,10 @@ const api = async (action, data={}) => {
   if (!r.ok) throw Object.assign(new Error(result.error), { status:r.status });
   return result;
 };
-const notice = () => '<p class="notice">' + w.notice + '</p>';
 const url = p => '/portal/' + p + '?lang=' + lang;
 const nav = () => '<nav class="portal-nav"><a href="/portal/?lang=' + lang + '">' + w.home + '</a><a href="' +
   location.pathname + '?lang=' + (lang === 'en' ? 'pl' : 'en') + '">' + w.language + '</a></nav>';
-const start = title => { document.documentElement.lang = lang; app.innerHTML = nav() + '<h1>' + title + '</h1>' + notice(); };
+const start = title => { document.documentElement.lang = lang; app.innerHTML = nav() + '<h1>' + title + '</h1>'; };
 const error = e => {
   let p = document.getElementById('portal-error');
   if (!p) { p = document.createElement('p'); p.id='portal-error'; p.className='error'; p.setAttribute('role','alert'); app.append(p); }
@@ -108,8 +107,12 @@ const dayNames = lang === 'pl' ? ['Poniedziałek','Wtorek','Środa','Czwartek','
 const slotLabel = s => dayNames[s.day] + ' ' + formatHour(s.hour);
 const home = () => {
   start(w.home);
-  app.innerHTML += '<section><h2>' + w.book + '</h2><p>' + w.intro + '</p><a class="button" href="' + url('book') + '">' + w.book +
-    '</a><p>' + w.examples + '</p><a class="button" href="' + url('book') + '&sample=individual">' + w.individual + '</a><a class="button" href="' + url('book') + '&sample=siblings">' + w.siblings + '</a></section><section><a class="button" href="' + url('owner') + '">' + w.owner + '</a></section>';
+  const label=lang==='pl'?'Ceny lekcji':'Lesson prices';
+  const examples=[['individual',60,w.individual],['siblings',30,w.siblings+' · 30 min'],['siblings',60,w.siblings+' · 60 min']];
+  app.innerHTML+='<section><h2>'+w.book+'</h2><p>'+w.intro+'</p><a class="button" href="'+url('book')+'">'+w.book+'</a></section>'+
+    '<section><h2>'+label+'</h2><dl>'+examples.map(([kind,minutes,name])=>
+      '<dt>'+esc(name)+'</dt><dd>'+money(quoteLessons({kind,minutes,visits:1}).perVisit)+'</dd>').join('')+
+    '</dl><p>'+w.travel+'</p></section><p><a href="'+url('owner')+'">'+w.owner+'</a></p>';
 };
 async function booking() {
   start(w.title);
@@ -274,7 +277,7 @@ async function sign() {
   let record=await api('read',{token:invite});
   const s=record.snapshot;
   w=words[s.language] || words.en; document.documentElement.lang=s.language || 'en';
-  app.innerHTML='<h1>'+w.review+'</h1>'+notice()+'<section><h2>'+w.details+'</h2><dl>'+
+  app.innerHTML='<h1>'+w.review+'</h1><section><h2>'+w.details+'</h2><dl>'+
     agreementRows(s).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+
     '</dl><h2>'+w.terms+'</h2>'+s.terms.map(t=>'<p>'+esc(t)+'</p>').join('')+
     '<p class="muted">'+esc(s.version)+' · SHA-256 '+esc(record.hash)+'</p></section>';
@@ -341,9 +344,9 @@ async function owner() {
     requests.append(card);
     if (b.status==='requested') {
       const f=document.createElement('form');
-      f.innerHTML='<div class="grid">'+field(w.tutor,'tutor','Demo Piano Tutor')+
-        field(w.businessAddress,'businessAddress','Demo business address')+field(w.businessEmail,'businessEmail','tutor@example.invalid','email')+
-        field(w.location,'location','Demo teaching room')+field(w.miles,'miles','0','number','min="0" max="30" step="0.01"')+
+      f.innerHTML='<div class="grid">'+field(w.tutor,'tutor')+
+        field(w.businessAddress,'businessAddress')+field(w.businessEmail,'businessEmail','','email')+
+        field(w.location,'location')+field(w.miles,'miles','0','number','min="0" max="30" step="0.01"')+
         field(w.payment,'payment',lang==='pl'?'Płatność po każdej wizycie':'Pay after each visit')+
         field(w.cancellation,'cancellation',lang==='pl'?'Powiadom nauczyciela jak najszybciej':'Contact tutor as soon as possible')+
         field(w.supervision,'supervision',lang==='pl'?'Opiekun pozostaje na miejscu':'Parent remains on premises')+

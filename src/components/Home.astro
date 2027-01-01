@@ -26,9 +26,7 @@ const hasPrices = c.prices.length > 0 || c.availability;
           <ul class="divide-y divide-ink/10">{c.prices.map(([what, price]) => <li class="flex justify-between gap-4 py-3"><span>{what}</span><span class="font-semibold">{price}</span></li>)}</ul>
           {c.availability && <p class="mt-4 text-ink/70">{c.availability}</p>}
           <a class="btn mt-5" href={link(lang, 'book')}>{c.book}</a>
-          {import.meta.env.PUBLIC_PORTAL_PREVIEW === '1' && <a class="ml-4 inline-block text-sm font-semibold underline" href={'/portal/?lang=' + lang}>
-            {lang === 'pl' ? 'Wypróbuj podpis i rejestr lekcji' : 'Try signing and lesson records'}
-          </a>}
+
         </div>
       </div>
     </section>

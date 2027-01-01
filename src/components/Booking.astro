@@ -31,12 +31,9 @@ const copy = lang === 'pl' ? {
     {import.meta.env.PUBLIC_PORTAL_PREVIEW === '1' ? (
       <div class="card">
         <p class="mb-4">{lang === 'pl' ? 'Wybierz plan i terminy w portalu rezerwacji.' : 'Choose your plan and weekly times in the booking portal.'}</p>
-        <a class="btn" href={'/portal/book?lang=' + lang}>{lang === 'pl' ? 'Przejdź do rezerwacji' : 'Open booking portal'}</a>
+        <a class="btn" href={'/portal/book?lang=' + lang}>{lang === 'pl' ? 'Przejdź do rezerwacji' : 'Choose a lesson plan'}</a>
       </div>
     ) : <EnquiryForm lang={lang} booking={copy} />}
-    {import.meta.env.PUBLIC_PORTAL_PREVIEW === '1' && <p class="mt-5">
-      <a class="font-semibold underline" href={'/portal/?lang=' + lang}>{lang === 'pl' ? 'Wypróbuj podpis i rejestr lekcji' : 'Try signing and lesson records'}</a>
-    </p>}
     <a class="mt-5 inline-block text-sm font-semibold underline underline-offset-4" href={link(lang) + '#prices'}>{c.pricesTitle}</a>
   </section>
 </Base>
