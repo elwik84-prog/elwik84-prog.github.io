@@ -8,7 +8,7 @@ const { c, lang = 'en' } = Astro.props;
   <div class="portrait-frame">
     <Image src={portrait} alt={c.photoAlt} widths={[480, 800, 1200]} sizes="(min-width: 768px) 40vw, 100vw" class="aspect-[4/5] w-full rounded-md object-cover object-[45%_30%]" />
   </div>
-  <div>
+  <div class="home-about-copy">
     <h2 class="text-3xl font-semibold">{c.aboutTitle}</h2>
     <p class="mt-4 text-lg text-ink/75">{c.bio[0]}</p>
     <a href={link(lang, 'about')} class="btn mt-6">{c.readMore} <span aria-hidden="true">→</span></a>
