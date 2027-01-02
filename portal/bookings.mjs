@@ -167,9 +167,11 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), { veri
     const dates = datesFor(r), ahead = dates.filter(future), amount = amountDue(r, dates.length);
     const late = byElwira ? 0 : ahead.filter(s => startsAt(s) - clock().getTime() < noticeHours * 3600000).length;
     const free = ahead.length - late, share = n => Math.round(amount * n / dates.length);
+    const kept = dates.length - free, owed = byElwira ? share(kept) : kept ? amountDue(r, kept) : 0;
     const fee = byElwira || !r.paid_at ? 0 : r.card_fee;
-    return { free, late, upcoming: ahead.length, charge: r.paid_at ? 0 : share(late),
-      refund: r.paid_at ? Math.max(0, share(free) - (fee || 0)) : 0, fee: free ? fee : 0 };
+    // Pay in person: lessons already taken were paid at the booked rate.
+    return { free, late, upcoming: ahead.length, charge: r.paid_at || !free && !late ? 0 : Math.max(0, owed - share(dates.length - ahead.length)),
+      refund: r.paid_at && free ? Math.max(0, amount - owed - (fee || 0)) : 0, fee: free ? fee : 0 };
   };
   const cancellable = r => ['requested', 'proposed', 'confirmed'].includes(r.status) && datesFor(r).some(future);
   const payable = token => {

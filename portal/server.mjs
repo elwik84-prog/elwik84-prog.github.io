@@ -80,6 +80,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
         'Nauczyciel zapisuje obecność i krótkie notatki o postępach. Zdjęcia i nagrania wymagają osobnej zgody. W nagłym zagrożeniu dzwoń pod 999.',
         'Jeśli mają zastosowanie ustawowe prawa odstąpienia, klient ma zwykle 14 dni od dnia po zawarciu umowy na zgłoszenie odstąpienia na adres kontaktowy firmy. Wyraźnie zamówiona wcześniejsza realizacja może wiązać się z proporcjonalną opłatą, gdy prawo na to pozwala. Po pełnym wykonaniu prawo może wygasnąć po spełnieniu warunków prawnych.',
         'Odwołanie jest bezpłatne do 24 godzin przed lekcją; późniejsze odwołanie lub nieobecność jest płatne w całości. Gdy klient odwołuje opłaconą kartą lekcję, opłata Stripe za kartę nie jest zwracana.',
+        'Przy spóźnieniu lekcja kończy się później, jeśli grafik pozwala; w przeciwnym razie nauczyciel postara się odrobić do 15 minut. Po przerwaniu serii odbyte i płatne lekcje są wyceniane według stawki dla ich liczby.',
         'Jeśli nauczyciel odwoła lekcję, zaproponuje termin zastępczy lub zwrot za niewykonane usługi. Prawa ustawowe pozostają bez zmian.'
       ] : [
         'Piano tuition will be provided with reasonable care and skill. Dates, location and price changes must be agreed in writing.',
@@ -88,6 +89,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
         'The tutor keeps brief attendance and progress notes. Photos and recordings require separate permission. Concerns can be raised with the tutor. Call 999 for immediate danger.',
         'Where statutory distance or off-premises cancellation rights apply, the customer generally has 14 days from the day after agreement to cancel by a clear statement to the business contact. An expressly requested early start may incur a proportionate charge for services supplied where lawful. The right may end after full performance only if the legal conditions are met.',
         'Cancelling is free up to 24 hours before a lesson; a later cancellation or a missed lesson is charged in full. When the customer cancels a lesson paid by card, the Stripe card fee is not refunded.',
+        'A late lesson finishes later where the diary allows; otherwise the tutor will try to make up to 15 minutes back. If a multi-lesson booking stops early, lessons taken or charged are priced at the rate for that number.',
         'If the tutor cancels, offer a replacement or refund for services not provided. Statutory rights remain unaffected.'
       ],
     };

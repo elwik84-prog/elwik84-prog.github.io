@@ -325,8 +325,9 @@ async function requestStatus() {
 // Says exactly what cancelling now costs, before the customer presses the button.
 const cancelSummary = c => [
   c.refund ? held.getBack+' '+money(c.refund)+(c.fee ? ' ('+held.cardFee+' '+money(c.fee)+')' : c.fee===null ? ' '+held.lessFee : '') : '',
-  c.late ? c.late+' × '+held.lateLesson+(c.charge ? ' '+held.stillDue+' '+money(c.charge) : '') : '',
-  !c.refund && !c.late ? held.noCharge : ''
+  c.late ? c.late+' × '+held.lateLesson : '',
+  c.charge ? held.stillDue+' '+money(c.charge) : '',
+  !c.refund && !c.late && !c.charge ? held.noCharge : ''
 ].filter(Boolean).join('. ')+'.';
 const cancelPanel = r => r.cancel ? '<section><h2>'+held.cancelTitle+'</h2><p class="muted">'+held.policy+'</p><p>'+esc(cancelSummary(r.cancel))+
   '</p><button type="button" class="plain" id="cancel-mine">'+held.cancelTitle+'</button></section>' : '';

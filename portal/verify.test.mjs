@@ -133,6 +133,12 @@ test('cancelling is free with 24 hours’ notice, and the card fee stays with St
     const cookie = (await testLogin(base, google)).session;
     const row = (await post('booking-list', {}, cookie)).body.bookings.find(b => b.late_charge);
     assert.equal(row.cancelled_by, 'customer');
+
+    // Four lessons earn 10% off; stopping after one reprices that one at the full £35.
+    const block = await book([14, 21, 28].map(d => ({ date: '2030-01-' + d, hour: 15 })).concat({ date: '2030-02-04', hour: 15 }));
+    await post('pay', { token: block });
+    clock = new Date('2030-01-15T08:00:00Z');
+    assert.equal((await post('cancel-request', { token: block })).body.refund, 12600 - 3500 - 73);
   } finally {
     await new Promise(r => portal.server.close(r)); portal.close(); await rm(dir, { recursive: true, force: true });
   }
