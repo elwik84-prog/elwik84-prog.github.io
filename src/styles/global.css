@@ -259,11 +259,20 @@ html:has(.site-menu[open]) { overflow: hidden; }
   .site-menu-links a { min-height: clamp(3.5rem, 12dvh, 5rem); font-size: clamp(2rem, 8vw, 3.5rem); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .site-menu[open] .site-menu-panel { animation: sweep-site-menu .55s cubic-bezier(.22,.8,.22,1) both; }
-  @keyframes sweep-site-menu {
-    from { clip-path: inset(0 0 100% 100%); }
-    to { clip-path: inset(0); }
-  }
+  .site-menu[open] .site-menu-panel { animation: menu-in .45s cubic-bezier(.22,.8,.22,1) both; }
+  .site-menu[open] .site-menu-links a { animation: menu-link-in .45s cubic-bezier(.22,.8,.22,1) both; }
+  .site-menu[open] .site-menu-links a:nth-child(2) { animation-delay: .05s; }
+  .site-menu[open] .site-menu-links a:nth-child(3) { animation-delay: .1s; }
+  .site-menu[open] .site-menu-links a:nth-child(4) { animation-delay: .15s; }
+  .site-menu[open] .site-menu-links a:nth-child(5) { animation-delay: .2s; }
+  .site-menu[open] .site-menu-links a:nth-child(6) { animation-delay: .25s; }
+  .site-menu[open] .menu-close-icon { animation: icon-turn .35s ease both; }
+  .site-menu.is-closing .site-menu-panel { animation: menu-out .38s cubic-bezier(.6,0,.8,.4) both; }
+  .site-menu.is-closing .site-menu-links a { animation: none; }
+  @keyframes menu-in { from { transform: translateX(100%); } }
+  @keyframes menu-out { to { transform: translateX(100%); } }
+  @keyframes menu-link-in { from { opacity: 0; translate: 48px 0; } }
+  @keyframes icon-turn { from { rotate: -90deg; opacity: 0; } }
 }
 
 /* White surfaces and gold accents. */
@@ -582,3 +591,64 @@ body > header .wrap > a { color: var(--color-gold-ink); }
   .site-foot .site-foot-legal { column-gap: 1rem; }
   .site-foot .site-foot-legal a { min-height: 30px; }
 }
+
+/* The last home section sits on a photograph, tinted navy so the text stays readable. */
+.home .site-end { background: linear-gradient(rgb(20 38 58 / .78), rgb(20 38 58 / .94)), url('/images/services/accompaniment-1536.webp') center / cover no-repeat #14263a; }
+@media (max-width: 767px) {
+  .home .site-end { background-image: linear-gradient(rgb(20 38 58 / .68), rgb(20 38 58 / .95) 68%), url('/images/services/accompaniment-portrait-800.webp'); }
+}
+
+/* Movement. Everything here is off for people who ask for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation: page-out .22s ease both; }
+  ::view-transition-new(root) { animation: page-in .38s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes page-out { to { opacity: 0; translate: 0 -12px; } }
+  @keyframes page-in { from { opacity: 0; translate: 0 24px; } }
+
+  .btn, .language-pill, .site-menu-toggle, .service-controls button, .faq-item summary, .site-foot nav a { transition: transform .18s ease, background-color .2s, box-shadow .2s; }
+  .btn:active, .language-pill:active, .site-menu-toggle:active, .service-controls button:active, .site-foot nav a:active { transform: scale(.94); }
+  .btn > span[aria-hidden] { display: inline-block; animation: arrow-nudge 1.8s ease-in-out infinite; }
+  @keyframes arrow-nudge { 50% { translate: 5px 0; } }
+  .piano-hero-scroll-icon { animation: scroll-bob 1.6s ease-in-out infinite; }
+  @keyframes scroll-bob { 50% { translate: 0 7px; } }
+  @media (hover: hover) {
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgb(0 0 0 / .18); }
+    .faq-item summary:hover { transform: translateX(4px); }
+  }
+
+  /* Carousels slide sideways; the words arrive after the picture. */
+  .is-carousel .service-stage { overflow: clip; }
+  .is-carousel .service-panel { transition: opacity .5s ease, transform .55s cubic-bezier(.22,.8,.22,1); transform: translateX(100%); }
+  .is-carousel .service-panel[aria-hidden="false"] { transform: none; }
+  .is-carousel .service-panel:has(~ .service-panel[aria-hidden="false"]) { transform: translateX(-100%); }
+  .is-carousel .service-panel[aria-hidden="false"] .service-panel-copy > * { animation: slide-copy .6s cubic-bezier(.2,.7,.2,1) both; }
+  .is-carousel .service-panel[aria-hidden="false"] .service-panel-copy > :nth-child(2) { animation-delay: .1s; }
+  .is-carousel .service-panel[aria-hidden="false"] .service-panel-copy > :nth-child(3) { animation-delay: .18s; }
+  .is-carousel .service-panel[aria-hidden="false"] .service-panel-copy > :nth-child(4) { animation-delay: .26s; }
+  .is-carousel .service-panel[aria-hidden="false"] .service-panel-image { animation: slow-zoom 6s ease-out both; }
+  @keyframes slide-copy { from { opacity: 0; translate: 0 26px; } }
+  @keyframes slow-zoom { from { scale: 1.09; } }
+  .service-dots button span { transition: scale .25s ease, background-color .25s; }
+  .service-dots button[aria-current="true"] span { scale: 1.35; }
+
+  .portrait-frame.reveal { translate: -40px 0; scale: .94; }
+  .portrait-frame.reveal.in { translate: 0 0; scale: 1; transition: opacity .9s ease, translate .9s cubic-bezier(.2,.7,.2,1), scale .9s cubic-bezier(.2,.7,.2,1); }
+  .faq-item.reveal { translate: 40px 0; }
+  .faq-item.reveal.in { translate: 0 0; }
+
+  /* Footer: its lines rise one after another when it comes into view. */
+  .site-end.waiting :is(.home-contact .price-rule, .home-contact h2, .home-contact p, .home-contact .btn, .site-foot > *) { opacity: 0; translate: 0 28px; }
+  .site-end.arrived :is(.home-contact .price-rule, .home-contact h2, .home-contact p, .home-contact .btn, .site-foot > *) { animation: slide-copy .7s cubic-bezier(.2,.7,.2,1) both; }
+  .site-end.arrived :is(.home-contact h2) { animation-delay: .08s; }
+  .site-end.arrived .home-contact p { animation-delay: .16s; }
+  .site-end.arrived .home-contact .btn { animation-delay: .24s; }
+  .site-end.arrived .site-foot > :nth-child(1) { animation-delay: .3s; }
+  .site-end.arrived .site-foot > :nth-child(2) { animation-delay: .36s; }
+  .site-end.arrived .site-foot > :nth-child(3) { animation-delay: .42s; }
+  .site-end.arrived .site-foot > :nth-child(4) { animation-delay: .48s; }
+  .site-end.arrived .site-foot > :nth-child(n+5) { animation-delay: .54s; }
+}
+
+/* Side entrances must never widen the page. */
+main, .site-end { overflow-x: clip; }

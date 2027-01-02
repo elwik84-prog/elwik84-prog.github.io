@@ -116,21 +116,29 @@ const title = `Elwira Kitala – ${c.title}`;
         header.addEventListener('focusin', show);
         menu?.addEventListener('toggle', () => { if (menu.open) show(); });
       }
+      // Closing plays the slide-out before the menu is actually shut.
+      const closeMenu = () => {
+        if (!menu?.open || menu.classList.contains('is-closing')) return;
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) { menu.open = false; return; }
+        menu.classList.add('is-closing');
+        setTimeout(() => { menu.open = false; menu.classList.remove('is-closing'); }, 380);
+      };
       if (menu && toggle) {
+        toggle.addEventListener('click', event => { if (menu.open) { event.preventDefault(); closeMenu(); } });
         document.addEventListener('keydown', event => {
           if (event.key === 'Escape' && menu.open) {
-            menu.open = false;
+            closeMenu();
             toggle.focus();
           }
         });
         document.addEventListener('pointerdown', event => {
-          if (menu.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+          if (menu.open && event.target instanceof Node && !menu.contains(event.target)) closeMenu();
         });
         menu.addEventListener('focusout', event => {
-          if (event.relatedTarget instanceof Node && !menu.contains(event.relatedTarget)) menu.open = false;
+          if (event.relatedTarget instanceof Node && !menu.contains(event.relatedTarget)) closeMenu();
         });
         menu.querySelectorAll('nav a').forEach(link => {
-          link.addEventListener('click', () => { menu.open = false; });
+          link.addEventListener('click', () => { closeMenu(); });
         });
       }
     </script>
@@ -153,6 +161,9 @@ const title = `Elwira Kitala – ${c.title}`;
         {notifyUrl && <p class="site-foot-small">{visitNote}</p>}
       </div>
     </footer>
+    <script>
+      import '../motion.js';
+    </script>
     <script>
       // Anonymous visit alert, once per browser session. Opening the site with ?me=1 switches it off on that device.
       const visitUrl = document.body.dataset.visitUrl;
@@ -242,9 +253,9 @@ const title = `Elwira Kitala – ${c.title}`;
       }
       // Gentle entrances: anything still below the screen starts hidden and slides in once. Without this script it just shows.
       if (!document.querySelector('[data-legal-page]') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const found = [...document.querySelectorAll<HTMLElement>('main :is(h2, p, a.btn, #about a, #enquire span.block, .service-card, .step, .portrait-frame, .timeline li, .enquire-points li, .faq-item, .enquire-card, .card li)')];
+        const found = [...document.querySelectorAll<HTMLElement>('main :is(h2, p, a.btn, #about a, #enquire span.block, .service-card, .step, .portrait-frame, .timeline li, .enquire-points li, .faq-item, .enquire-card, .card li, .home-price-rate, .home-about-copy > h2, .review-cards article, .pricing-details dl > div)')];
         // Only the outermost match moves, so a card and the text inside it arrive together.
-        const items = found.filter((el) => !el.closest('.service-panel, .home-about') && el.getBoundingClientRect().top > innerHeight && !found.some((other) => other !== el && other.contains(el)));
+        const items = found.filter((el) => !el.closest(phone ? '.service-panel' : '.service-panel, .home-about') && el.getBoundingClientRect().top > innerHeight && !found.some((other) => other !== el && other.contains(el)));
         const enter = new IntersectionObserver((entries) => {
           entries.filter((e) => e.isIntersecting).forEach((e, i) => {
             const el = e.target as HTMLElement;
@@ -256,8 +267,6 @@ const title = `Elwira Kitala – ${c.title}`;
         }, { rootMargin: '100000px 0px -10% 0px' });
         items.forEach((el) => { el.classList.add('reveal'); enter.observe(el); });
       }
-      const menu = document.getElementById('menu');
-      menu?.addEventListener('click', (e) => { if ((e.target as Element).closest('nav a')) menu.removeAttribute('open'); });
       document.querySelectorAll<HTMLElement>('[data-topic]').forEach((a) => a.addEventListener('click', () => {
         const radio = document.querySelectorAll<HTMLInputElement>('input[name="topic"]')[Number(a.dataset.topic)];
         if (radio) radio.checked = true;
