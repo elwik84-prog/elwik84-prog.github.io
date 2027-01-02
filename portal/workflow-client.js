@@ -186,7 +186,7 @@ async function booking() {
       : 'I agree to the '+legal('booking','booking terms')+' and have read the '+legal('privacy','privacy notice')+'.';
     const who=isAdult()?'':(lang==='pl'?' Jestem rodzicem lub opiekunem i akceptuję '+legal('safeguarding','zasady bezpieczeństwa')+'.'
       : ' I am the parent or guardian and accept the '+legal('safeguarding','safeguarding arrangements')+'.');
-    document.getElementById('consent').innerHTML='<label class="check"><input type="checkbox" required name="consent"><span>'+agree+who+'</span></label>';
+    document.getElementById('consent').innerHTML='<p class="muted">'+held.policy+'</p><label class="check"><input type="checkbox" required name="consent"><span>'+agree+who+'</span></label>';
     document.getElementById('contact-name-label').textContent=isAdult()?ui.adultLabel:ui.guardianLabel;
   };
   const update=()=>{
@@ -274,6 +274,7 @@ async function booking() {
 const previewNote = r => r.previewMail ? '<div class="notice"><p>'+(lang==='pl'?'Tylko wersja testowa: e-mail nie jest wysyłany. Oto jego treść.':'Preview only: no email is sent. This is what it would say.')+
   '</p><p><strong>'+esc(r.previewMail.subject)+'</strong></p>'+(r.previewMail.link?'<a class="button" href="'+esc(r.previewMail.link)+'" target="_blank" rel="noopener">'+(lang==='pl'?'Otwórz link z e-maila':'Open the email link')+'</a>':'')+'</div>' : '';
 const held = lang==='pl' ? {
+  cancelTitle:'Odwołaj rezerwację', policy:'Bezpłatnie do 24 godzin przed lekcją. Późniejsze odwołanie lekcji jest płatne w całości. Przy płatności kartą opłata za obsługę karty nie jest zwracana.', cancelAsk:'Odwołać rezerwację?', getBack:'Otrzymasz zwrot', cardFee:'bez opłaty za kartę', lessFee:'minus opłata Stripe za kartę', lateLesson:'lekcja za mniej niż 24 godziny, płatna w całości', stillDue:'Do zapłaty:', noCharge:'Bez opłat', willRefund:'Elwira zwróci', noRefund:'Zwrot nie przysługuje.', byCustomer:'Odwołane przez klienta', lateDue:'Późne odwołanie, należność:', giveBackSum:'Zwróć w Stripe:',
   paid:'Zapłacono online', refund:'Zwrot wykona Elwira.', payNow:'Zapłać teraz', inPerson:'Płatność na lekcji', payPreview:'Wersja testowa: płatność kartą nie jest jeszcze podłączona, nic nie zostało pobrane.', unpaid:'Online, jeszcze nie zapłacono', payment:'Płatność', giveBack:'Zwróć te pieniądze w Stripe.', paidTerms:'Zapłacono online',
   check:'Sprawdź e-mail', sentTo:'Wysłaliśmy link na', tap:'Kliknij go w ciągu 24 godzin, aby wysłać prośbę. Potem Elwira potwierdzi termin lub zaproponuje inny, również e-mailem.',
   verified:'E-mail potwierdzony. Prośba została wysłana do Elwiry.', expired:'Link wygasł i termin został zwolniony. Zarezerwuj ponownie.', emailed:'Wysłano e-mail do klienta.',
@@ -283,6 +284,7 @@ const held = lang==='pl' ? {
   accept:'Przyjmuję nowy termin', refuse:'Nie pasuje mi', suggest:'Zaproponuj inny termin', note:'Wiadomość (opcjonalnie)', lesson:'Lekcja', date:'Data', time:'Godzina',
   send:'Wyślij propozycję', tell:'E-mail się nie wysłał. Wyślij ten link klientowi samodzielnie.', email:'Napisz e-mail', subject:'Twoja lekcja fortepianu', status:'Czeka na odpowiedź klienta', said:'Klient przyjął nowy termin', copy:'Link dla klienta'
 } : {
+  cancelTitle:'Cancel booking', policy:'Free up to 24 hours before a lesson. A lesson cancelled later is charged in full. If you paid by card, the card processing fee is not refunded.', cancelAsk:'Cancel this booking?', getBack:'You get back', cardFee:'after the card fee of', lessFee:'less Stripe’s card fee', lateLesson:'lesson starts within 24 hours and is charged in full', stillDue:'Still to pay:', noCharge:'Nothing to pay', willRefund:'Elwira will refund', noRefund:'No refund is due.', byCustomer:'Cancelled by the customer', lateDue:'Late cancellation, owed to you:', giveBackSum:'Refund in Stripe:',
   paid:'Paid online', refund:'Elwira will refund you.', payNow:'Pay now', inPerson:'Pay in person', payPreview:'Preview only: card payment is not connected yet, so nothing was taken.', unpaid:'Online, not paid yet', payment:'Payment', giveBack:'Refund this in Stripe.', paidTerms:'Paid online',
   check:'Check your email', sentTo:'We sent a link to', tap:'Tap it within 24 hours to send your request. Elwira then confirms the time or suggests another, also by email.',
   verified:'Email confirmed. Your request has gone to Elwira.', expired:'This link has expired and the time was released. Please book again.', emailed:'Emailed to the customer.',
@@ -304,22 +306,34 @@ async function requestStatus() {
     app.innerHTML+='<section><p role="status">'+esc(text)+'</p>'+(r.status==='proposed'
       ? '<h2>'+held.proposed+'</h2>'+dateList(r.proposed)+(r.note?'<p>'+esc(r.note)+'</p>':'')+'<h3>'+held.was+'</h3>'+dateList(r.visits)+
         '<button type="button" id="accept-time">'+held.accept+'</button> <button type="button" id="refuse-time">'+held.refuse+'</button>'
-      : ['requested','confirmed'].includes(r.status)?'<h2>'+held.times+'</h2>'+dateList(r.visits):'')+'</section>'+payPanel(r);
+      : ['requested','confirmed'].includes(r.status)?'<h2>'+held.times+'</h2>'+dateList(r.visits):'')+'</section>'+payPanel(r)+cancelPanel(r);
     if(document.getElementById('pay-now')) bind('#pay-now',async()=>{
       const p=await api('pay',{token});
       if(p.url) location.assign(p.url);
       else if(p.paid) await show();
       else document.getElementById('pay-now').insertAdjacentHTML('afterend','<p class="notice" role="status">'+held.payPreview+'</p>');
     });
+    if(document.getElementById('cancel-mine')) bind('#cancel-mine',async()=>{
+      if(!confirm(held.cancelAsk+' '+cancelSummary(r.cancel))) return;
+      await api('cancel-request',{token});await show();
+    });
     for(const [selector,accept] of [['#accept-time',true],['#refuse-time',false]]) if(document.querySelector(selector))
       bind(selector,async()=>{if(!accept && !confirm(w.confirmAction)) return;await api('answer-proposal',{token,accept});await show();});
   };
   await show();
 }
+// Says exactly what cancelling now costs, before the customer presses the button.
+const cancelSummary = c => [
+  c.refund ? held.getBack+' '+money(c.refund)+(c.fee ? ' ('+held.cardFee+' '+money(c.fee)+')' : c.fee===null ? ' '+held.lessFee : '') : '',
+  c.late ? c.late+' × '+held.lateLesson+(c.charge ? ' '+held.stillDue+' '+money(c.charge) : '') : '',
+  !c.refund && !c.late ? held.noCharge : ''
+].filter(Boolean).join('. ')+'.';
+const cancelPanel = r => r.cancel ? '<section><h2>'+held.cancelTitle+'</h2><p class="muted">'+held.policy+'</p><p>'+esc(cancelSummary(r.cancel))+
+  '</p><button type="button" class="plain" id="cancel-mine">'+held.cancelTitle+'</button></section>' : '';
 const payPanel = r => {
   const live=['requested','proposed','confirmed'].includes(r.status);
-  if(r.paid) return '<section><p><strong>'+held.paid+' · '+money(r.amount)+'</strong></p>'+(live?'':'<p>'+held.refund+'</p>')+'</section>';
-  if(!live) return '';
+  if(r.paid) return '<section><p><strong>'+held.paid+' · '+money(r.amount)+'</strong></p>'+(live?'':'<p>'+(r.refund==null?held.refund:r.refund?held.willRefund+' '+money(r.refund)+'.':held.noRefund)+'</p>')+'</section>';
+  if(!live) return r.charge?'<section><p>'+held.stillDue+' '+money(r.charge)+'.</p></section>':'';
   return '<section>'+(r.payment==='online'?'<button type="button" id="pay-now">'+held.payNow+' · '+money(r.amount)+'</button>':'<p>'+held.inPerson+' · '+money(r.amount)+'</p>')+'</section>';
 };
 const needLink = title => {
@@ -534,7 +548,9 @@ async function owner() {
       '</p>'+(b.estimated_miles==null?'':'<p>'+esc(lang==='pl'?'Szacowany dojazd':'Estimated travel')+' · '+esc(b.estimated_miles)+' mi</p>')+
       '<p>'+w.status+' · '+esc(({requested:lang==='pl'?'Oczekuje':'Requested',confirmed:lang==='pl'?'Potwierdzona':'Confirmed',declined:lang==='pl'?'Odrzucona':'Declined',cancelled:lang==='pl'?'Anulowana':'Cancelled',proposed:lang==='pl'?'Zaproponowano inny termin':'New time suggested'})[b.status]||b.status)+(b.signed_at?' · '+w.signed:'')+'</p>';
     card.insertAdjacentHTML('beforeend','<p>'+held.payment+' · '+(b.paid?held.paid:b.payment==='online'?held.unpaid:held.inPerson)+' · '+money(b.amount)+'</p>'+
-      (b.paid && ['declined','cancelled'].includes(b.status)?'<p class="error">'+held.giveBack+'</p>':''));
+      (b.cancelled_by==='customer'?'<p>'+held.byCustomer+'</p>':'')+
+      (b.late_charge?'<p class="error">'+held.lateDue+' '+money(b.late_charge)+'</p>':'')+
+      (b.paid && ['declined','cancelled'].includes(b.status) && b.refund_due!==0?'<p class="error">'+(b.refund_due==null?held.giveBack:held.giveBackSum+' '+money(b.refund_due)+(b.cancelled_by==='customer'&&b.card_fee==null?' '+held.lessFee:''))+'</p>':''));
     if(b.status==='requested' && b.customer_answer==='accepted') card.insertAdjacentHTML('beforeend','<p><strong>'+held.said+'</strong></p>');
     requests.append(card);
     if(b.status==='proposed') {
@@ -548,7 +564,7 @@ async function owner() {
         field(w.businessAddress,'businessAddress',business.businessAddress)+field(w.businessEmail,'businessEmail',business.businessEmail,'email')+
         field(w.location,'location')+field(w.miles,'miles',String(b.estimated_miles??0),'number','min="0" max="30" step="0.01"')+
         field(w.payment,'payment',b.paid?held.paidTerms:lang==='pl'?'Płatność po każdej wizycie':'Pay after each visit')+
-        field(w.cancellation,'cancellation',lang==='pl'?'Powiadom nauczyciela jak najszybciej':'Contact tutor as soon as possible')+
+        field(w.cancellation,'cancellation',lang==='pl'?'Bezpłatnie do 24 godzin przed lekcją, później płatne w całości. Opłata za kartę nie jest zwracana.':'Free up to 24 hours before a lesson, then charged in full. Card fee not refunded.')+
         field(w.supervision,'supervision',lang==='pl'?'Opiekun pozostaje na miejscu':'Parent remains on premises')+
         '</div>'+checked('checked',w.confirmCheck)+'<button type="submit">'+w.confirm+'</button>';
       const fold=document.createElement('details');fold.innerHTML='<summary>'+w.confirm+'</summary>';fold.append(f);card.append(fold);

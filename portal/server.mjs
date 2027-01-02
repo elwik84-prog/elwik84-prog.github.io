@@ -79,6 +79,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
         'Nauczyciel może opuścić niebezpieczne miejsce. Pomoc fizyczna wymaga wyjaśnienia i swobodnej zgody. Nauczyciel nie przewozi uczniów ani nie zapewnia opieki poza lekcją.',
         'Nauczyciel zapisuje obecność i krótkie notatki o postępach. Zdjęcia i nagrania wymagają osobnej zgody. W nagłym zagrożeniu dzwoń pod 999.',
         'Jeśli mają zastosowanie ustawowe prawa odstąpienia, klient ma zwykle 14 dni od dnia po zawarciu umowy na zgłoszenie odstąpienia na adres kontaktowy firmy. Wyraźnie zamówiona wcześniejsza realizacja może wiązać się z proporcjonalną opłatą, gdy prawo na to pozwala. Po pełnym wykonaniu prawo może wygasnąć po spełnieniu warunków prawnych.',
+        'Odwołanie jest bezpłatne do 24 godzin przed lekcją; późniejsze odwołanie lub nieobecność jest płatne w całości. Gdy klient odwołuje opłaconą kartą lekcję, opłata Stripe za kartę nie jest zwracana.',
         'Jeśli nauczyciel odwoła lekcję, zaproponuje termin zastępczy lub zwrot za niewykonane usługi. Prawa ustawowe pozostają bez zmian.'
       ] : [
         'Piano tuition will be provided with reasonable care and skill. Dates, location and price changes must be agreed in writing.',
@@ -86,6 +87,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
         'The tutor may leave an unsafe environment. Physical guidance must be explained and freely agreed to. No pupil transport or childcare outside the lesson.',
         'The tutor keeps brief attendance and progress notes. Photos and recordings require separate permission. Concerns can be raised with the tutor. Call 999 for immediate danger.',
         'Where statutory distance or off-premises cancellation rights apply, the customer generally has 14 days from the day after agreement to cancel by a clear statement to the business contact. An expressly requested early start may incur a proportionate charge for services supplied where lawful. The right may end after full performance only if the legal conditions are met.',
+        'Cancelling is free up to 24 hours before a lesson; a later cancellation or a missed lesson is charged in full. When the customer cancels a lesson paid by card, the Stripe card fee is not refunded.',
         'If the tutor cancels, offer a replacement or refund for services not provided. Statutory rights remain unaffected.'
       ],
     };
@@ -106,10 +108,12 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
   };
   const bookings = initBookings(db, makeAgreement, bookingClock, { verify: Boolean(mailer), origin: allowedOrigin, online: Boolean(payments) });
   // Ask Stripe about checkouts not yet marked paid; only its answer marks a booking paid.
+  // The fee is kept from a customer's refund. If Stripe cannot say yet, Elwira checks it by hand.
+  const cardFee = async session => { try { return await payments.fee(session); } catch { return null; } };
   const settle = async link => {
     if (!payments?.paid) return;
     for (const p of bookings.unpaid().filter(p => !link || p.link === link))
-      try { if (await payments.paid(p.session, p.amount)) bookings.markPaid(p.id); }
+      try { if (await payments.paid(p.session, p.amount)) bookings.markPaid(p.id, await cardFee(p.session)); }
       catch (e) { console.error('Payment check failed:', e.message); }
   };
   // Sends the email a booking step produced. The preview shows it on screen instead.
@@ -174,7 +178,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
           if (!payments) return send(res, 409, { error: 'Online payment is not available' });
           if (payments.preview) return send(res, 200, { preview: true });
           // Do not open a second checkout if the first one was already paid.
-          if (due.session && await payments.paid(due.session, due.amount)) { bookings.markPaid(due.id); return send(res, 200, { paid: true }); }
+          if (due.session && await payments.paid(due.session, due.amount)) { bookings.markPaid(due.id, await cardFee(due.session)); return send(res, 200, { paid: true }); }
           const session = await payments.create(due);
           bookings.setSession(due.id, session.id);
           return send(res, 200, { url: session.url });
@@ -194,9 +198,9 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
             .run(id,name,email,topic,message,now());
           return send(res, 201, {ok:true});
         }
-        if (['availability','request','request-status','answer-proposal','verify'].includes(action)) {
+        if (['availability','request','request-status','answer-proposal','verify','cancel-request'].includes(action)) {
           if (limited('booking:' + action + ':' + remote, action === 'request' ? 30 : 300, 3600000)) return send(res, 429, { error: 'Try again later' });
-          if (action === 'request-status' && /^[a-f0-9]{48}$/.test(body.token || '')) await settle(body.token);
+          if (['request-status','cancel-request'].includes(action) && /^[a-f0-9]{48}$/.test(body.token || '')) await settle(body.token);
           const result = await deliver(bookings.publicAction(action, body));
           if (action === 'request' && result.mailFailed) {
             bookings.abandon(result.id);
@@ -204,6 +208,8 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
           }
           if (action === 'verify' && result.first && ownerEmail)
             await deliver({ mail: { to: ownerEmail, subject: 'New piano lesson request', text: allowedOrigin + '/portal/owner' } });
+          if (action === 'cancel-request' && ownerEmail)
+            await deliver({ mail: { to: ownerEmail, subject: 'A piano booking was cancelled', text: allowedOrigin + '/portal/owner' } });
           return send(res, action === 'request' ? 201 : 200, result);
         }
         if (action === 'demo-invite') {

@@ -94,3 +94,46 @@ test('paying now goes through Stripe and only Stripe’s answer marks it paid', 
     await new Promise(r => portal.server.close(r)); portal.close(); await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('cancelling is free with 24 hours’ notice, and the card fee stays with Stripe', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'piano-cancel-'));
+  const google = fakeGoogle(), origin = 'https://preview.example', sent = [];
+  let clock = new Date('2030-01-01T08:00:00Z');
+  const payments = { create: async () => ({ id: 'cs_1', url: 'https://checkout.example' }), paid: async () => true, fee: async () => 73 };
+  const portal = await createPortal({ databasePath: path.join(dir, 'test.sqlite'), googleConfig: testConfig, googleClient: google, origin,
+    bookingClock: () => clock, payments, ownerEmail: 'owner@example.invalid', mailer: { send: async m => sent.push(m) } });
+  await new Promise(r => portal.server.listen(0, '127.0.0.1', r));
+  const base = 'http://127.0.0.1:' + portal.server.address().port;
+  const post = async (action, body = {}, cookie = '') => {
+    const r = await fetch(base + '/portal/api/' + action, { method: 'POST',
+      headers: { Origin: origin, 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) }, body: JSON.stringify(body) });
+    return { status: r.status, body: await r.json() };
+  };
+  const book = async visits => {
+    await post('request', { customer: 'Demo Parent', email: 'parent@example.invalid', area: 'Demo town', pupils: ['A'], kind: 'individual',
+      language: 'en', visits, consent: true, payment: 'online' });
+    const token = sent.at(-1).link.split('#token=')[1];
+    await post('verify', { token });
+    return token;
+  };
+  try {
+    const early = await book([{ date: '2030-01-10', hour: 13 }]);
+    await post('pay', { token: early });
+    const before = (await post('request-status', { token: early })).body;
+    assert.deepEqual([before.cancel.refund, before.cancel.fee, before.cancel.late], [3427, 73, 0]);
+    assert.equal((await post('cancel-request', { token: early })).body.refund, 3427);
+    assert.equal(sent.at(-1).to, 'owner@example.invalid');
+    assert.equal((await post('cancel-request', { token: early })).status, 409);
+
+    // One lesson tomorrow inside 24 hours, one the week after: only the later one is free.
+    const late = await book([{ date: '2030-01-10', hour: 13 }, { date: '2030-01-17', hour: 13 }]);
+    clock = new Date('2030-01-09T14:00:00Z');
+    const done = (await post('cancel-request', { token: late })).body;
+    assert.deepEqual([done.refund, done.charge], [0, 3500]);
+    const cookie = (await testLogin(base, google)).session;
+    const row = (await post('booking-list', {}, cookie)).body.bookings.find(b => b.late_charge);
+    assert.equal(row.cancelled_by, 'customer');
+  } finally {
+    await new Promise(r => portal.server.close(r)); portal.close(); await rm(dir, { recursive: true, force: true });
+  }
+});

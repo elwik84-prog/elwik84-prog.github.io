@@ -15,6 +15,11 @@ const ukParts = (date = new Date()) => Object.fromEntries(new Intl.DateTimeForma
 const ukNow = clock => { const p = ukParts(clock()); return { date: p.year + '-' + p.month + '-' + p.day, hour: Number(p.hour) + Number(p.minute || 0) / 60 }; };
 const monday = date => new Date(date + 'T00:00:00Z').getUTCDay() === 1;
 const holdHours = 24;
+// A customer who cancels with less than this notice still pays for that lesson.
+export const noticeHours = 24;
+const ukWall = date => { const p = ukParts(date); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute); };
+// Slots are UK clock times, so allow for summer time when measuring notice.
+const startsAt = s => { const wall = Date.parse(s.date + 'T00:00:00Z') + s.hour * 3600000; return wall - (ukWall(new Date(wall)) - wall); };
 const emails = {
   en: {
     verify: ['Confirm your piano lesson request', 'Tap this link to confirm your email and send your request to Elwira. Your time is held for 24 hours.'],
@@ -69,6 +74,9 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), { veri
       db.exec("ALTER TABLE booking_requests ADD COLUMN pricing_version TEXT NOT NULL DEFAULT 'legacy'");
     for (const column of ['link_token', 'proposed_visits', 'proposal_note', 'customer_answer', 'terms_accepted', 'payment', 'paid_at', 'pay_session'])
       if (!columns.includes(column)) db.exec('ALTER TABLE booking_requests ADD COLUMN ' + column + ' TEXT');
+    if (!columns.includes('cancelled_by')) db.exec('ALTER TABLE booking_requests ADD COLUMN cancelled_by TEXT');
+    for (const column of ['card_fee', 'refund_due', 'late_charge'])
+      if (!columns.includes(column)) db.exec('ALTER TABLE booking_requests ADD COLUMN ' + column + ' INTEGER');
     db.exec('CREATE TABLE IF NOT EXISTS portal_migrations (name TEXT PRIMARY KEY)');
     if (!db.prepare("SELECT 1 FROM portal_migrations WHERE name='quarter-hour-reservations'").get()) {
       for (const offset of [0.25, 0.5, 0.75])
@@ -143,21 +151,34 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), { veri
     return quote.duration;
   };
   const pageLink = (r, token = r.link_token) => origin + '/portal/request?lang=' + r.language + '#token=' + token;
-  const mailFor = (r, kind, link) => {
+  const mailFor = (r, kind, link, extra = '') => {
     const [subject, line] = emails[r.language === 'pl' ? 'pl' : 'en'][kind];
-    return { to: r.email, subject, text: line + (link ? '\n\n' + link : '') + '\n\nElwira Kitala · piano', link };
+    return { to: r.email, subject, text: line + (link ? '\n\n' + link : '') + extra + '\n\nElwira Kitala · piano', link };
   };
+  const cancelLine = r => r.link_token ? '\n\n' + (r.language === 'pl'
+    ? 'Bezpłatne odwołanie do 24 godzin przed lekcją:' : 'Cancel free up to 24 hours before a lesson:') + '\n' + pageLink(r) : '';
   // Lessons plus estimated travel, in pence. Moving a lesson keeps the number of lessons, so the sum does not change.
   const amountDue = (r, visits) => quoteLessons({kind:r.kind, minutes:r.duration_per_pupil, pupilCount:JSON.parse(r.pupils).length,
     visits, version:r.pricing_version}).total + Math.round((r.estimated_miles || 0) * 50) * visits;
   const money = r => ({ payment: r.payment === 'online' ? 'online' : 'person', paid: Boolean(r.paid_at), amount: amountDue(r, datesFor(r).length) });
+  // What cancelling now would mean. Only lessons with enough notice are free or refundable; the customer
+  // loses Stripe's card fee, which is not returned to Elwira. When Elwira cancels, nothing is kept back.
+  const cancellation = (r, byElwira = false) => {
+    const dates = datesFor(r), ahead = dates.filter(future), amount = amountDue(r, dates.length);
+    const late = byElwira ? 0 : ahead.filter(s => startsAt(s) - clock().getTime() < noticeHours * 3600000).length;
+    const free = ahead.length - late, share = n => Math.round(amount * n / dates.length);
+    const fee = byElwira || !r.paid_at ? 0 : r.card_fee;
+    return { free, late, upcoming: ahead.length, charge: r.paid_at ? 0 : share(late),
+      refund: r.paid_at ? Math.max(0, share(free) - (fee || 0)) : 0, fee: free ? fee : 0 };
+  };
+  const cancellable = r => ['requested', 'proposed', 'confirmed'].includes(r.status) && datesFor(r).some(future);
   const payable = token => {
     const r = byLink(token);
     if (r.payment !== 'online' || r.paid_at || !['requested', 'proposed', 'confirmed'].includes(r.status)) fail('There is nothing to pay online', 409);
     return { id: r.id, amount: money(r).amount, email: r.email, language: r.language, back: pageLink(r), session: r.pay_session };
   };
   const setSession = (key, session) => db.prepare('UPDATE booking_requests SET pay_session=? WHERE id=?').run(session, key);
-  const markPaid = key => db.prepare('UPDATE booking_requests SET paid_at=? WHERE id=? AND paid_at IS NULL').run(clock().toISOString(), key);
+  const markPaid = (key, fee = null) => db.prepare('UPDATE booking_requests SET paid_at=?, card_fee=? WHERE id=? AND paid_at IS NULL').run(clock().toISOString(), fee, key);
   const unpaid = () => db.prepare('SELECT * FROM booking_requests WHERE pay_session IS NOT NULL AND paid_at IS NULL').all()
     .map(r => ({ id: r.id, session: r.pay_session, amount: money(r).amount, link: r.link_token }));
   // A request nobody confirmed by email gives its time back.
@@ -223,7 +244,20 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), { veri
     if (action === 'request-status') {
       const r = byLink(b.token);
       return { status: r.status, language: r.language, visits: datesFor(r), answer: r.customer_answer, ...money(r),
+        cancel: cancellable(r) ? cancellation(r) : null, refund: r.refund_due, charge: r.late_charge,
         proposed: r.status === 'proposed' ? JSON.parse(r.proposed_visits) : null, note: r.status === 'proposed' ? r.proposal_note : null };
+    }
+    if (action === 'cancel-request') {
+      return transaction(() => {
+        const r = byLink(b.token);
+        if (!cancellable(r)) fail('This booking can no longer be cancelled here', 409);
+        const due = cancellation(r);
+        release(r.id);
+        db.prepare("UPDATE booking_requests SET status='cancelled', cancelled_by='customer', refund_due=?, late_charge=? WHERE id=?")
+          .run(due.refund, due.charge, r.id);
+        if (r.agreement_id) db.prepare('UPDATE agreements SET revoked_at=? WHERE id=? AND signed_at IS NULL').run(clock().toISOString(), r.agreement_id);
+        return { status: 'cancelled', refund: due.refund, charge: due.charge, ...(verify ? { mail: mailFor(r, 'cancelled') } : {}) };
+      });
     }
     if (action === 'answer-proposal') {
       return transaction(() => {
@@ -301,7 +335,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), { veri
       if (action === 'decline-booking') {
         if (!['requested', 'proposed'].includes(r.status)) fail('Request is no longer pending', 409);
         release(r.id);
-        db.prepare("UPDATE booking_requests SET status='declined' WHERE id=?").run(r.id);
+        db.prepare("UPDATE booking_requests SET status='declined', refund_due=? WHERE id=?").run(r.paid_at ? amountDue(r, dates.length) : 0, r.id);
         return { ok: true, ...(verify ? { mail: mailFor(r, 'declined') } : {}) };
       }
       if (action === 'propose-booking') {
@@ -317,7 +351,8 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), { veri
       }
       if (action === 'cancel-booking') {
         if (r.status !== 'confirmed') fail('Booking is not confirmed', 409);
-        db.prepare("UPDATE booking_requests SET status='cancelled' WHERE id=?").run(r.id);
+        db.prepare("UPDATE booking_requests SET status='cancelled', cancelled_by='tutor', refund_due=?, late_charge=0 WHERE id=?")
+          .run(cancellation(r, true).refund, r.id);
         release(r.id);
         db.prepare('UPDATE agreements SET revoked_at=? WHERE id=? AND signed_at IS NULL').run(new Date().toISOString(), r.agreement_id);
         return { ok: true, ...(verify ? { mail: mailFor(r, 'cancelled') } : {}) };
@@ -345,7 +380,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), { veri
         hold(r.id, dates, duration);
         db.prepare("UPDATE booking_requests SET status='confirmed', agreement_id=?, agreement_input=? WHERE id=?")
           .run(agreement.id, JSON.stringify(input), r.id);
-        return { ...agreement, total: input.total, ...(verify ? { mail: mailFor(r, 'confirmed', origin + '/portal/sign#token=' + agreement.invite) } : {}) };
+        return { ...agreement, total: input.total, ...(verify ? { mail: mailFor(r, 'confirmed', origin + '/portal/sign#token=' + agreement.invite, cancelLine(r)) } : {}) };
       }
       if (action === 'replace-invite') {
         if (r.status !== 'confirmed') fail('Booking is not confirmed', 409);
@@ -354,7 +389,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), { veri
         db.prepare('UPDATE agreements SET revoked_at=? WHERE id=?').run(new Date().toISOString(), r.agreement_id);
         const agreement = makeAgreement(JSON.parse(r.agreement_input));
         db.prepare('UPDATE booking_requests SET agreement_id=? WHERE id=?').run(agreement.id, r.id);
-        return { ...agreement, ...(verify ? { mail: mailFor(r, 'confirmed', origin + '/portal/sign#token=' + agreement.invite) } : {}) };
+        return { ...agreement, ...(verify ? { mail: mailFor(r, 'confirmed', origin + '/portal/sign#token=' + agreement.invite, cancelLine(r)) } : {}) };
       }
       if (r.status !== 'confirmed' || !db.prepare('SELECT signed_at FROM agreements WHERE id=?').get(r.agreement_id)?.signed_at)
         fail('A confirmed, signed booking is required');

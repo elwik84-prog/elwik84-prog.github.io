@@ -22,6 +22,11 @@ export function createPayments(env = process.env, request = fetch) {
     paid: async (session, amount) => {
       const s = await call('checkout/sessions/' + encodeURIComponent(session));
       return s.payment_status === 'paid' && s.amount_total === amount;
+    },
+    // What Stripe took from this payment, in pence. It is not returned when the payment is refunded.
+    fee: async session => {
+      const s = await call('checkout/sessions/' + encodeURIComponent(session) + '?expand[]=payment_intent.latest_charge.balance_transaction');
+      return s.payment_intent?.latest_charge?.balance_transaction?.fee ?? null;
     }
   };
 }
