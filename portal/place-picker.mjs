@@ -45,7 +45,6 @@ export function placePicker(input, { lang = 'en', onMiles }) {
         list.replaceChildren(...places.map((p, i) => {
           const o = document.createElement('li'); o.id = list.id + '-' + i; o.textContent = p.text;
           o.setAttribute('role', 'option'); o.setAttribute('aria-selected', 'false');
-          o.addEventListener('pointerdown', e => e.preventDefault());
           o.addEventListener('click', e => { e.preventDefault(); choose(p); });
           return o;
         }));
@@ -61,5 +60,9 @@ export function placePicker(input, { lang = 'en', onMiles }) {
     else if (e.key === 'Enter') { e.preventDefault(); choose(places[Math.max(0, at)]); }
     else if (e.key === 'Escape') close();
   });
-  input.addEventListener('blur', close);
+  // Keep the box focused while a suggestion is pressed. Some phones blur it anyway, so close a moment later.
+  list.addEventListener('mousedown', e => e.preventDefault());
+  let leaving;
+  input.addEventListener('blur', () => { leaving = setTimeout(close, 400); });
+  input.addEventListener('focus', () => clearTimeout(leaving));
 }
