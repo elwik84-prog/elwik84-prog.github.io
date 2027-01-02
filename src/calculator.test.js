@@ -6,9 +6,9 @@ test('calculator uses portal pricing and adds travel per visit', () => {
   const selection = calculatorSelection(new URLSearchParams('plan=membership&pupils=2&minutes=60&miles=10'));
   const quote = calculatorQuote(selection);
   assert.equal(quote.total, quoteLessons({kind:'siblings', pupilCount:2, minutes:60, visits:4}).total);
-  assert.equal(quote.total, 18000);
+  assert.equal(quote.total, 21600);
   assert.equal(quote.travelPerVisit, 500);
-  assert.equal(quote.totalWithTravel, 20000);
+  assert.equal(quote.totalWithTravel, 23600);
 });
 
 test('public selections round trip without unrelated parameters', () => {

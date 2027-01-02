@@ -34,10 +34,10 @@ test('booking series, sibling signing, conflicts and per-pupil teaching records 
       language:'pl',slots:[{day:1,hour:11}]});
     assert.equal((await post('request',{...req,pupilAges:[18]})).status,400);
     assert.equal((await post('request',{...req,pupilAges:[-1]})).status,400);
-    assert.equal(a.body.lessonTotal,126); assert.equal(b.body.lessonTotal,90);
+    assert.equal(a.body.lessonTotal,126); assert.equal(b.body.lessonTotal,108);
     const long=await post('request',{...req,kind:'siblings',pupils:['D','E','F'],minutes:40,
       slots:[{day:2,hour:10}],weeks:1});
-    assert.equal(long.status,201); assert.equal(long.body.lessonTotal,50);
+    assert.equal(long.status,201); assert.equal(long.body.lessonTotal,60);
     assert.equal((await post('request',{...req,kind:'siblings',pupils:['D','E','F','G','H'],minutes:30})).status,400);
     const longSlots=await post('availability',{start:req.start,weeks:1,kind:'siblings',pupilCount:3,minutes:40});
     assert.ok(!longSlots.body.available.some(s=>s.hour<10 || s.hour>17));
@@ -83,7 +83,7 @@ test('booking series, sibling signing, conflicts and per-pupil teaching records 
     assert.equal((await sign(replacement.body.invite)).status,409);
     assert.equal((await post('replace-invite',{id:a.body.id},cookie)).status,409);
     const sibling=await post('confirm-booking',{...details,id:b.body.id,miles:0},cookie);
-    assert.equal(sibling.body.total,90);
+    assert.equal(sibling.body.total,108);
     const read=await post('read',{token:sibling.body.invite});
     assert.equal(read.body.snapshot.language,'pl'); assert.equal(read.body.snapshot.pupils.length,2);
     assert.equal((await post('sign',{token:sibling.body.invite,signer:'Demo Guardian',accept:true,authority:true,earlyStart:true})).status,200);

@@ -4,7 +4,7 @@ import { lessonEstimate, weeklyAvailability } from './booking.js';
 
 test('estimates visits and lesson costs for both rates', () => {
   assert.deepEqual(lessonEstimate('individual', 1, 4), { visits: 4, total: 126 });
-  assert.deepEqual(lessonEstimate('siblings', 2, 6), { visits: 12, total: 240 });
+  assert.deepEqual(lessonEstimate('siblings', 2, 6), { visits: 12, total: 288 });
 });
 
 test('rejects unsupported rates and quantities', () => {

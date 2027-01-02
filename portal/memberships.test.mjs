@@ -14,7 +14,7 @@ test('review only shows savings that apply', () => {
     ['base',3500],['recurring',-175],['perVisit',3325]
   ]);
   assert.deepEqual(reviewPriceRows(quote('siblings',4)),[
-    ['base',7000],['siblingSaving',-2000],['recurring',-500],['perVisit',4500]
+    ['base',7000],['siblingSaving',-1000],['recurring',-600],['perVisit',5400]
   ]);
 });
 
@@ -24,9 +24,9 @@ test('bundle boundaries and historical prices', () => {
     assert.equal(quote('individual',60,n).percent,p);
   }
   assert.equal(quote('individual',60,3).total,9975);
-  assert.equal(quote('siblings',30,3).total,7125);
-  assert.equal(quote('siblings',60,4).total,18000);
-  assert.equal(quote('siblings',45,3).perVisit,3563);
+  assert.equal(quote('siblings',30,3).total,8550);
+  assert.equal(quote('siblings',60,4).total,21600);
+  assert.equal(quote('siblings',45,3).perVisit,4275);
   assert.equal(quote('siblings',30,3,'time-volume-v6').total,7500);
   assert.equal(quote('individual',60,4,'time-volume-v4').total,14400);
   assert.equal(quote('individual',60,4,'time-volume-v8').total,10800);
@@ -38,8 +38,8 @@ test('long visits and up to four pupils use the sibling hourly rate', () => {
   assert.equal(quote(1,90).perVisit,5250);
   assert.equal(quote(1,120).perVisit,7000);
   assert.equal(quote(2,45).duration,90);
-  assert.equal(quote(3,40).perVisit,5000);
-  assert.equal(quote(4,30,4).total,18000);
+  assert.equal(quote(3,40).perVisit,6000);
+  assert.equal(quote(4,30,4).total,21600);
   assert.equal(quote(5,30),null);
   assert.equal(quoteLessons({kind:'siblings',pupilCount:3,minutes:30,visits:1,version:'time-volume-v7'}),null);
   assert.equal(quoteLessons({kind:'siblings',minutes:60,visits:4,version:'time-volume-v7'}).total,18000);
@@ -111,4 +111,10 @@ test('manual membership activation, credit redemption, cancellation and renewal'
   } finally {
     await new Promise(r=>portal.server.close(r)); portal.close(); await rm(dir,{recursive:true,force:true});
   }
+});
+
+test('the £30 sibling rate applies now; £25 stays on bookings priced before it', () => {
+  assert.equal(quoteLessons({kind:'siblings',minutes:30,visits:1}).total,3000);
+  assert.equal(quoteLessons({kind:'siblings',minutes:30,visits:1,version:'time-volume-v9'}).total,2500);
+  assert.equal(quoteLessons({kind:'individual',minutes:60,visits:1,version:'time-volume-v9'}).total,3500);
 });
