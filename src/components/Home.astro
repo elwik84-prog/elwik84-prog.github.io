@@ -6,10 +6,11 @@ import Steps from './sections/Steps.astro';
 import AboutTimeline from './sections/AboutTimeline.astro';
 import Faq from './sections/Faq.astro';
 import Reviews from './sections/Reviews.astro';
-import { t, link } from '../content.js';
+import { t, link, bookLink, booking } from '../content.js';
 import { pricing, money } from '../../portal/pricing.mjs';
 const { lang = 'en' } = Astro.props;
 const c = t[lang];
+const book = bookLink(lang, import.meta.env.PUBLIC_PORTAL_PREVIEW === '1');
 const hourly = money(pricing.individualHourly).replace(/\.00$/, '');
 ---
 <Base lang={lang} footer={false}>
@@ -23,6 +24,7 @@ const hourly = money(pricing.individualHourly).replace(/\.00$/, '');
       <p class="home-price-rate"><span>{lang === 'pl' ? 'Od' : 'From'} </span>{hourly}<span> / {lang === 'pl' ? 'godz.' : 'hour'}</span></p>
       <p class="text-lg">{lang === 'pl' ? 'Indywidualne lekcje fortepianu' : 'Individual piano lessons'}</p>
       <p class="mt-2 text-ink/70">{lang === 'pl' ? 'Dostępne są zniżki dla rodzeństwa i na cykle lekcji.' : 'Sibling and recurring lesson discounts are available.'}</p>
+      {book && <a class="btn mr-3 mt-6" href={book}>{booking[lang].now}</a>}
       <a class="btn mt-6" href={link(lang, 'pricing')}>{lang === 'pl' ? 'Sprawdź ceny' : 'Explore pricing'} <span aria-hidden="true">→</span></a>
     </div>
   </section>

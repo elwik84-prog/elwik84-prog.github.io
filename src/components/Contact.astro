@@ -2,15 +2,16 @@
 import Base from '../layouts/Base.astro';
 import EnquiryForm from './EnquiryForm.astro';
 import PortalEnquiry from './PortalEnquiry.astro';
-import { t, link } from '../content.js';
+import { t, link, bookLink, booking } from '../content.js';
 const { lang = 'en' } = Astro.props;
 const c = t[lang];
+const book = bookLink(lang, import.meta.env.PUBLIC_PORTAL_PREVIEW === '1');
 ---
 <Base lang={lang} page="contact">
   <section class="wrap max-w-2xl py-8">
     <h1 class="text-4xl font-semibold sm:text-5xl">{c.contactTitle}</h1>
     <p class="mb-6 mt-4 text-lg text-ink/70">{c.contactIntro}</p>
-    <a class="btn mb-6" href={link(lang, 'book')}>{c.book}</a>
+    <a class="btn mb-6" href={book || link(lang, 'book')}>{book ? booking[lang].now : c.book}</a>
     {import.meta.env.PUBLIC_PORTAL_PREVIEW === '1' ? <PortalEnquiry lang={lang} /> : <EnquiryForm lang={lang} />}
   </section>
 </Base>

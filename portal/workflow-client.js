@@ -8,7 +8,7 @@ const lang = new URLSearchParams(location.search).get('lang') === 'pl' ? 'pl' : 
 const words = {
   en: {
     title:'Request piano lessons',
-    home:'Lesson portal', book:'Request lessons', owner:'Owner workspace', sample:'Try a sample signature',
+    home:'Lesson portal', book:'Book a lesson', owner:'Owner workspace', sample:'Try a sample signature',
     intro:'Choose your lesson dates and times. They are held for you, and Elwira will confirm them or suggest another time.',
     contact:'Parent or guardian name', email:'Contact email', area:'Town or postcode', kind:'Visit type',
     individual:'Individual', siblings:'Siblings', length:'Minutes per pupil', count:'Number of visits', tierLabel:'Recurring lesson discounts', visitUnit:'visits', base:'Base lesson price per visit', siblingSaving:'Sibling saving per visit', recurring:'Recurring saving per visit', perVisit:'Lesson price per visit',
@@ -41,7 +41,7 @@ const words = {
   },
   pl: {
     title:'Zapytaj o lekcje fortepianu',
-    home:'Portal lekcji', book:'Zapytaj o lekcje', owner:'Panel nauczyciela', sample:'Wypróbuj podpis',
+    home:'Portal lekcji', book:'Zarezerwuj lekcję', owner:'Panel nauczyciela', sample:'Wypróbuj podpis',
     intro:'Wybierz daty i godziny lekcji. Zarezerwujemy je dla Ciebie, a Elwira je potwierdzi lub zaproponuje inny termin.',
     contact:'Imię i nazwisko rodzica lub opiekuna', email:'Adres e-mail', area:'Miejscowość lub kod pocztowy',
     kind:'Rodzaj wizyty', individual:'Indywidualna', siblings:'Rodzeństwo', length:'Minuty na ucznia', count:'Liczba wizyt', tierLabel:'Rabaty za cykl lekcji', visitUnit:'wizyt', base:'Cena podstawowa za wizytę', siblingSaving:'Rabat dla rodzeństwa za wizytę', recurring:'Rabat za cykl za wizytę', perVisit:'Cena lekcji za wizytę',

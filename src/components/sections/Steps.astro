@@ -1,7 +1,9 @@
 ---
 import PhotoCarousel from './PhotoCarousel.astro';
 const { c, lang = 'en' } = Astro.props;
+import { booking } from '../../content.js';
 const keys = ['how-enquiry', 'how-planning', 'how-lesson'];
-const slides = c.how.map(([title, text], index) => ({ key: keys[index], title, text, wide: [960, 1536] }));
+const how = import.meta.env.PUBLIC_PORTAL_PREVIEW === '1' ? [...booking[lang].how, c.how[2]] : c.how;
+const slides = how.map(([title, text], index) => ({ key: keys[index], title, text, wide: [960, 1536] }));
 ---
 <PhotoCarousel id="how" heading={c.howTitle} slides={slides} lang={lang} imageDirectory="how" showHeading />

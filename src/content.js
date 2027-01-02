@@ -115,3 +115,10 @@ export const link = (lang, page = '') => {
   const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   return base + (lang === 'pl' ? 'pl/' : '') + (page ? page + '/' : '');
 };
+
+// Online booking exists only where the portal runs; the static public site keeps the enquiry form.
+export const bookLink = (lang, portal) => portal ? '/portal/book?lang=' + lang : null;
+export const booking = {
+  en: { now: 'Book a lesson', short: 'Book', how: [['Book online', 'Pick a day and time. No enquiry needed.'], ['Confirm your email', 'Tap the link we send. Elwira then confirms the time or suggests another.']] },
+  pl: { now: 'Zarezerwuj lekcję', short: 'Rezerwuj', how: [['Zarezerwuj online', 'Wybierz dzień i godzinę. Bez wysyłania zapytania.'], ['Potwierdź e-mail', 'Kliknij link z e-maila. Elwira potwierdzi termin lub zaproponuje inny.']] }
+};

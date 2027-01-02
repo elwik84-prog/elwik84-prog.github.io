@@ -1,7 +1,8 @@
 ---
-import { t, link } from '../content.js';
+import { t, link, bookLink, booking } from '../content.js';
 const { lang = 'en' } = Astro.props;
 const c = t[lang];
+const book = bookLink(lang, import.meta.env.PUBLIC_PORTAL_PREVIEW === '1');
 const asset = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}videos/`;
 const poster = `${asset}piano-playing-poster.jpg`;
 ---
@@ -16,7 +17,7 @@ const poster = `${asset}piano-playing-poster.jpg`;
     <h1 id="piano-hero-title">{c.title}</h1>
     <p class="piano-hero-lead">{c.intro}</p>
     <div class="piano-hero-actions">
-      <a class="btn piano-hero-primary" href={link(lang, 'contact')}>{c.cta}</a>
+      <a class="btn piano-hero-primary" href={book || link(lang, 'contact')}>{book ? booking[lang].now : c.cta}</a>
       <a class="piano-hero-about" href="#about">{c.nav.about}</a>
     </div>
   </div>

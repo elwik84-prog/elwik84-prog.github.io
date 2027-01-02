@@ -1,6 +1,6 @@
 ---
 import { pricing, money } from '../../portal/pricing.mjs';
-import { link } from '../content.js';
+import { link, booking } from '../content.js';
 const { lang = 'en', portal = false } = Astro.props;
 const pl = lang === 'pl';
 const c = pl ? {
@@ -55,7 +55,7 @@ const base = link(lang, 'book');
     <p class="text-lg font-semibold" data-calc-total>{money(pricing.individualHourly)}</p>
     <dl class="mt-2 space-y-1 text-sm text-ink/70" data-calc-breakdown></dl>
   </div>
-  <a class="btn" data-calc-request href={portal ? '/portal/book?lang=' + lang : base + '#enquiry'}>{c.request}</a>
+  <a class="btn" data-calc-request href={portal ? '/portal/book?lang=' + lang : base + '#enquiry'}>{portal ? booking[lang].now : c.request}</a>
 </section>
 <script>
   import { calculatorSelection, calculatorQuote, calculatorParams, money } from '../../portal/pricing.mjs';

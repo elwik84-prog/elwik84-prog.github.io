@@ -1,6 +1,7 @@
 ---
-import { link } from '../../content.js';
+import { link, bookLink, booking } from '../../content.js';
 const { c, lang = 'en' } = Astro.props;
+const book = bookLink(lang, import.meta.env.PUBLIC_PORTAL_PREVIEW === '1');
 ---
 <section id="enquire" class="wrap home-contact" aria-labelledby="enquire-title">
   <div>
@@ -8,5 +9,8 @@ const { c, lang = 'en' } = Astro.props;
     <h2 id="enquire-title" class="text-3xl font-semibold sm:text-4xl">{c.closing}</h2>
     <p class="mt-3 text-ink/70">{c.contactIntro}</p>
   </div>
-  <a class="btn" href={link(lang, 'contact')}>{c.cta} <span aria-hidden="true">→</span></a>
+  <div class="flex flex-wrap items-center gap-4">
+    {book && <a class="btn" href={book}>{booking[lang].now}</a>}
+    <a class={book ? 'font-semibold underline' : 'btn'} href={link(lang, 'contact')}>{c.cta} <span aria-hidden="true">→</span></a>
+  </div>
 </section>

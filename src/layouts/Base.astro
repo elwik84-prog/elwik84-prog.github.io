@@ -2,7 +2,7 @@
 import '@fontsource-variable/fraunces';
 import '@fontsource-variable/inter';
 import '../styles/global.css';
-import { t, link } from '../content.js';
+import { t, link, bookLink, booking } from '../content.js';
 import { legal, legalSlugs } from '../legal.js';
 import EnquiryBand from '../components/sections/EnquiryBand.astro';
 const { lang = 'en', page = '', footer = true, pageTitle = '' } = Astro.props;
@@ -19,7 +19,8 @@ const language = lang === 'en' ? 'EN' : 'PL';
 const flag = lang === 'en' ? 'gb' : 'pl';
 const names = { '': c.nav.home, about: c.nav.about, contact: c.nav.contact, book: c.book, pricing: c.pricesTitle };
 const home = link(lang);
-const nav = page === '' ? [
+const book = bookLink(lang, import.meta.env.PUBLIC_PORTAL_PREVIEW === '1');
+const nav = [...(book ? [[book, booking[lang].now]] : []), ...(page === '' ? [
   [home + '#lessons', c.nav.lessons],
   [home + '#how', c.howTitle],
   [link(lang, 'pricing'), c.pricesTitle, 'pricing'],
@@ -33,7 +34,7 @@ const nav = page === '' ? [
   [link(lang, 'about'), c.nav.about, 'about'],
   [home + '#faq', c.nav.faq],
   [link(lang, 'contact'), c.nav.contact, 'contact'],
-];
+])];
 const abs = (path) => new URL(path, Astro.site).href;
 const title = `Elwira Kitala – ${c.title}`;
 ---
@@ -66,6 +67,7 @@ const title = `Elwira Kitala – ${c.title}`;
       <div class="wrap flex items-center justify-between gap-3 py-3">
         <a href={link(lang)} class="whitespace-nowrap font-display text-xl font-semibold">{page ? c.nav.home : 'Elwira Kitala'}</a>
         <div class="flex items-center gap-2 md:gap-6">
+          {book && <a href={book} class="btn !min-h-[42px] !rounded-full !px-4 !py-2">{booking[lang].short}</a>}
           <a href={link(other, page)} hreflang={other} lang={other} class="language-pill" aria-label={c.switchTo} title={c.switchTo}>
             <img src={`${import.meta.env.BASE_URL.replace(/\/?$/, '/')}images/flags/${flag}.svg`} width="24" height="24" alt="" aria-hidden="true" />
             <span aria-hidden="true">{language}</span>

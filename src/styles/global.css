@@ -661,3 +661,13 @@ main, .site-end { overflow-x: clip; }
 .place-list [role="option"]:hover, .place-list [aria-selected="true"] { background: #f3eee2; }
 .place-credit { padding: 6px 12px; color: #5e5e5e; font-size: 12px; font-weight: 400; }
 .place-note { display: block; margin-top: 4px; font-weight: 600; }
+
+/* Narrow phones: keep the header's Book button and fit the rest round it. */
+@media (max-width: 24rem) {
+  [data-site-header] .wrap { gap: 0.4rem; padding-inline: 0.6rem; width: 100%; }
+  [data-site-header] .wrap > a { font-size: 1rem; }
+  [data-site-header] .wrap > div { gap: 0.3rem; }
+  [data-site-header] .language-pill { padding: 0 0.45rem; }
+  [data-site-header] .language-pill span { display: none; }
+  [data-site-header] .btn { padding-inline: 0.7rem !important; }
+}
