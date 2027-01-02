@@ -553,3 +553,14 @@ body > header .wrap > a { color: var(--color-gold-ink); }
   .piano-hero :focus-visible { outline-color: white; }
   .piano-hero-scroll-holder { display: none; }
 }
+
+/* Phones: one arrow at each side, dots between them. */
+@media (max-width: 767px) {
+  .home .service-controls { justify-content: space-between; padding-inline: 1rem; }
+  .service-controls .service-arrows { display: contents; }
+  .service-controls button { pointer-events: auto; }
+  .service-controls [data-slide-prev] { order: -1; }
+  .service-controls [data-slide-next] { order: 1; }
+  .service-arrows [data-slide-prev], .service-arrows [data-slide-next] { border: 0; background: rgb(255 255 255 / .14); }
+  .service-controls button:disabled { opacity: .3; }
+}

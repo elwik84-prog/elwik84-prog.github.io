@@ -54,6 +54,11 @@ test('private invitations, signing and teaching records', async () => {
     assert.ok(list.agreements[0].signedAt);
     const detail = await (await post('detail', { id }, cookie)).json();
     assert.equal(detail.signer, 'Demo Parent');
+    const saved = await (await post('business', {}, cookie)).json();
+    assert.deepEqual(saved.business, { tutor: 'Demo Tutor', businessAddress: 'Demo address', businessEmail: 'tutor@example.invalid' });
+    assert.equal((await post('business')).status, 401);
+    const moved = await fetch(base + '/pl/book/?plan=bundle', { redirect: 'manual' });
+    assert.equal(moved.headers.get('location'), '/portal/book?plan=bundle&lang=pl');
     const soon = await (await post('create', { ...data, firstDate: new Date().toISOString().slice(0,10) }, cookie)).json();
     assert.equal((await post('sign', { token: soon.invite, signer: 'Demo Parent', accept: true, authority: true })).status, 400);
     assert.equal((await post('revoke', { id: soon.id }, cookie)).status, 200);

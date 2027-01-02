@@ -120,7 +120,7 @@ const home = () => {
     '<section><h2>'+label+'</h2><dl>'+examples.map(([kind,minutes,name])=>
       '<dt>'+esc(name)+'</dt><dd>'+money(quoteLessons({kind,minutes,visits:1}).perVisit)+'</dd>').join('')+
     '</dl><p>'+w.travel+'</p></section><p><a href="/'+(lang==='pl'?'pl/':'')+'">'+
-    (lang==='pl'?'Strona główna':'Main website')+'</a></p><p><a href="'+url('owner')+'">'+w.owner+'</a></p>';
+    (lang==='pl'?'Strona główna':'Main website')+'</a></p>';
 };
 async function booking() {
   start(w.title);
@@ -625,6 +625,7 @@ async function owner() {
   };
   const refresh=async r=>{await owner(); if(r?.invite) result(r);};
   const requests=document.getElementById('requests');
+  const {business}=await api('business');
   if(!data.bookings.length) requests.textContent=w.none;
   for (const b of data.bookings) {
     const card=document.createElement('article');
@@ -635,8 +636,8 @@ async function owner() {
     requests.append(card);
     if (b.status==='requested') {
       const f=document.createElement('form');
-      f.innerHTML='<div class="grid">'+field(w.tutor,'tutor')+
-        field(w.businessAddress,'businessAddress')+field(w.businessEmail,'businessEmail','','email')+
+      f.innerHTML='<div class="grid">'+field(w.tutor,'tutor',business.tutor)+
+        field(w.businessAddress,'businessAddress',business.businessAddress)+field(w.businessEmail,'businessEmail',business.businessEmail,'email')+
         field(w.location,'location')+field(w.miles,'miles',String(b.estimated_miles??0),'number','min="0" max="30" step="0.01"')+
         field(w.payment,'payment',lang==='pl'?'Płatność po każdej wizycie':'Pay after each visit')+
         field(w.cancellation,'cancellation',lang==='pl'?'Powiadom nauczyciela jak najszybciej':'Contact tutor as soon as possible')+

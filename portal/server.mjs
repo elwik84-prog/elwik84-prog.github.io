@@ -221,6 +221,13 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
           return send(res, 200, { snapshot: JSON.parse(row.snapshot), hash: row.snapshot_hash,
             signedAt: row.signed_at, signer: row.signer, earlyStart: Boolean(row.early_start) });
         }
+        if (action === 'business') {
+          // The last agreement already holds these, so the tutor types them once.
+          const row = db.prepare('SELECT snapshot FROM agreements ORDER BY rowid DESC').all()
+            .map(r => JSON.parse(r.snapshot)).find(s => s.tutor && s.tutor !== 'Demo Piano Tutor');
+          const { tutor = '', businessAddress = '', businessEmail = '' } = row || {};
+          return send(res, 200, { business: { tutor, businessAddress, businessEmail } });
+        }
         if (action === 'list') {
           const agreements = db.prepare('SELECT id,snapshot,created_at,signed_at,revoked_at FROM agreements ORDER BY created_at DESC').all()
             .map(row => ({ id: row.id, customer: JSON.parse(row.snapshot).customer, createdAt: row.created_at,
@@ -252,6 +259,12 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
       }
       if (['/portal/client.js', '/portal/workflow-client.js', '/portal/calendar.mjs', '/portal/pricing.mjs', '/portal/styles.css'].includes(route)) {
         return send(res, 200, await readFile(path.join(here, path.basename(route))), types[path.extname(route)]);
+      }
+      if (route === '/book/' || route === '/book' || route === '/pl/book/' || route === '/pl/book') {
+        const query = new URLSearchParams(url.search);
+        query.set('lang', route.startsWith('/pl/') ? 'pl' : 'en');
+        res.writeHead(302, { Location: '/portal/book?' + query });
+        return res.end();
       }
       if (staticRoot && !route.startsWith('/portal/')) {
         const root = path.resolve(staticRoot);

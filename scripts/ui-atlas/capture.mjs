@@ -21,7 +21,7 @@ await new Promise((done) => portal.server.listen(port, '127.0.0.1', done));
 
 const sizes = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 } };
 const slugs = ['privacy', 'cookies', 'booking', 'safeguarding', 'business'];
-const pages = ['', 'pl/'].flatMap((l) => ['', 'about/', 'contact/', 'pricing/', 'book/', ...slugs.map((s) => `legal/${s}/`)].map((p) => `/${l}${p}`));
+const pages = ['', 'pl/'].flatMap((l) => ['', 'about/', 'contact/', 'pricing/', ...slugs.map((s) => `legal/${s}/`)].map((p) => `/${l}${p}`));
 const portalPages = ['/portal/', '/portal/?lang=pl', '/portal/book', '/portal/book?lang=pl', '/portal/member', '/portal/sign', '/portal/review', '/portal/owner', '/portal/legacy'];
 const findings = [], shots = [];
 const browser = await chromium.launch();
