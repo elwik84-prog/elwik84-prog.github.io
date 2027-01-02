@@ -24,7 +24,6 @@ const hourly = pence => money(pence).replace(/\.00$/, '');
           const range = tiers[index + 1] ? (tiers[index + 1].visits === tier.visits + 1 ? String(tier.visits) : `${tier.visits}–${tiers[index + 1].visits - 1}`) : `${tier.visits}+`;
           return <div><dt>{range} {pl ? 'wizyt' : 'visits'}</dt><dd>{tier.percent}% {pl ? 'rabatu' : 'off'}</dd></div>;
         })}
-        <div><dt>{pl ? 'Członkostwo miesięczne · 4 wizyty' : 'Monthly membership · 4 visits'}</dt><dd>{pricing.tiers.find(tier => tier.visits === 4)?.percent}% {pl ? 'rabatu' : 'off'}</dd></div>
       </dl>
       <p class="mt-4 text-sm text-ink/70">{pl ? 'Elwira potwierdzi termin, odległość i ostateczną cenę.' : 'Elwira will confirm the time, billable distance and final price.'}</p>
       <a class="mt-4 inline-block font-semibold underline underline-offset-4" href={link(lang, 'contact')}>{c.nav.contact} →</a>

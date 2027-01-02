@@ -14,7 +14,7 @@ const ukParts = (date = new Date()) => Object.fromEntries(new Intl.DateTimeForma
 }).formatToParts(date).map(p => [p.type, p.value]));
 const ukNow = clock => { const p = ukParts(clock()); return { date: p.year + '-' + p.month + '-' + p.day, hour: Number(p.hour) + Number(p.minute || 0) / 60 }; };
 const monday = date => new Date(date + 'T00:00:00Z').getUTCDay() === 1;
-export function initBookings(db, makeAgreement, clock = () => new Date(), memberships = null) {
+export function initBookings(db, makeAgreement, clock = () => new Date()) {
   const now = () => ukNow(clock);
   db.exec(`
     CREATE TABLE IF NOT EXISTS booking_requests (
@@ -48,7 +48,6 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
     if (!columns.includes('visit_count')) db.exec('ALTER TABLE booking_requests ADD COLUMN visit_count INTEGER');
     if (!columns.includes('learner_type')) db.exec("ALTER TABLE booking_requests ADD COLUMN learner_type TEXT NOT NULL DEFAULT 'guardian'");
     if (!columns.includes('pupil_ages')) db.exec('ALTER TABLE booking_requests ADD COLUMN pupil_ages TEXT');
-    if (!columns.includes('membership_id')) db.exec('ALTER TABLE booking_requests ADD COLUMN membership_id TEXT REFERENCES memberships(id)');
     if (!columns.includes('pricing_version'))
       db.exec("ALTER TABLE booking_requests ADD COLUMN pricing_version TEXT NOT NULL DEFAULT 'legacy'");
     db.exec('CREATE TABLE IF NOT EXISTS portal_migrations (name TEXT PRIMARY KEY)');
@@ -169,7 +168,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
     const kind = text(b.kind), language = b.language === 'pl' ? 'pl' : 'en';
     const learnerType = b.learnerType === 'adult' && kind === 'individual' ? 'adult' : 'guardian';
     const pupils = learnerType === 'adult' ? [customer] : Array.isArray(b.pupils) ? b.pupils.map(p => text(p, 80)) : [];
-    let ages = pupilAges(b.pupilAges, pupils.length, learnerType);
+    const ages = pupilAges(b.pupilAges, pupils.length, learnerType);
     const weeks = Number(b.weeks), slots = b.slots;
     if (!customer || !email(contact) || !area || !['individual', 'siblings'].includes(kind) ||
       (kind === 'individual' ? pupils.length !== 1 : pupils.length < 2 || pupils.length > 4) || pupils.some(p => !p) ||
@@ -181,25 +180,13 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
     const visits = explicit ? selectedDates(b.visits,duration,true) : slotsFor(b.start, weeks, slots, duration, visitCount, 10);
     if (visits.some(s => !future(s) || occupied(s, duration))) fail('A selected time is no longer available', 409);
     if (!explicit && b.start > plusDays(now().date, 365)) fail('Choose a start within one year');
-    let member=null;
-    if (b.membershipToken) {
-      if (!memberships || visits.length!==1) fail('Membership credits book one visit at a time');
-      const redemption=memberships.prepareRedemption(b.membershipToken,visits[0].date);
-      member=redemption.member;
-      if (member.customer!==customer || member.email!==contact || member.area!==area || member.kind!==kind ||
-        member.minutes!==minutes || member.learner_type!==learnerType || member.pupils!==JSON.stringify(pupils))
-        fail('Membership details do not match');
-      const memberAges = member.pupil_ages ? JSON.parse(member.pupil_ages) : null;
-      if (ages && JSON.stringify(ages)!==JSON.stringify(memberAges)) fail('Membership details do not match');
-      ages = memberAges;
-    }
     const key = id();
     const first=visits[0].date, firstDay=new Date(first+'T00:00:00Z').getUTCDay();
     const startWeek=explicit ? plusDays(first,-((firstDay+6)%7)) : b.start;
     const span=explicit ? Math.floor((Date.parse(visits.at(-1).date)-Date.parse(startWeek))/86400000/7)+1 : weeks;
-    db.prepare('INSERT INTO booking_requests (id,customer,email,area,pupils,kind,language,start_week,weeks,slots,status,created_at,duration_per_pupil,pricing_version,learner_type,membership_id,visit_count,selected_visits,estimated_miles,pupil_ages) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(key, customer, contact, area, JSON.stringify(pupils), kind, language, startWeek, span, JSON.stringify(explicit?[]:slots), 'requested', new Date().toISOString(), minutes, member?.pricing_version || pricing.version, learnerType, member?.id || null, explicit?visits.length:visitCount, explicit?JSON.stringify(visits):null, b.estimatedMiles??null, ages?JSON.stringify(ages):null);
-    return { id: key, visits: visits.length, lessonTotal: member ? 0 : quoteLessons({kind, minutes, pupilCount:pupils.length, visits:visits.length}).total / 100 };
+    db.prepare('INSERT INTO booking_requests (id,customer,email,area,pupils,kind,language,start_week,weeks,slots,status,created_at,duration_per_pupil,pricing_version,learner_type,visit_count,selected_visits,estimated_miles,pupil_ages) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(key, customer, contact, area, JSON.stringify(pupils), kind, language, startWeek, span, JSON.stringify(explicit?[]:slots), 'requested', new Date().toISOString(), minutes, pricing.version, learnerType, explicit?visits.length:visitCount, explicit?JSON.stringify(visits):null, b.estimatedMiles??null, ages?JSON.stringify(ages):null);
+    return { id: key, visits: visits.length, lessonTotal: quoteLessons({kind, minutes, pupilCount:pupils.length, visits:visits.length}).total / 100 };
   };
   const ownerAction = (action, b) => {
     if (action === 'booking-list') {
@@ -223,7 +210,6 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
       }
       if (action === 'cancel-booking') {
         if (r.status !== 'confirmed') fail('Booking is not confirmed', 409);
-        if (r.membership_id && dates.every(future)) memberships.restore(r.id);
         db.prepare("UPDATE booking_requests SET status='cancelled' WHERE id=?").run(r.id);
         db.prepare('DELETE FROM reserved_slots WHERE booking_id=?').run(r.id);
         db.prepare('UPDATE agreements SET revoked_at=? WHERE id=? AND signed_at IS NULL').run(new Date().toISOString(), r.agreement_id);
@@ -234,16 +220,15 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), member
         const miles = Number(b.miles);
         if (b.miles == null || b.miles === '' || !Number.isFinite(miles) || miles < 0 || miles > 30 || Math.abs(miles * 100 - Math.round(miles * 100)) > 0.00001)
           fail('Enter billable miles from 0 to 30');
-        const quote = quoteLessons({kind:r.kind, minutes:r.duration_per_pupil, pupilCount:item.pupils.length, visits:r.membership_id ? 4 : dates.length, version:r.pricing_version});
+        const quote = quoteLessons({kind:r.kind, minutes:r.duration_per_pupil, pupilCount:item.pupils.length, visits:dates.length, version:r.pricing_version});
         if (!quote) fail('Invalid saved pricing');
-        const travelPence = Math.round(miles * 50), feePence = r.membership_id ? 0 : quote.perVisit;
-        if (r.membership_id) memberships.consume(r.membership_id,r.id,dates[0].date);
+        const travelPence = Math.round(miles * 50), feePence = quote.perVisit;
         const schedule = dates.map(s => s.date + ' ' + formatHour(s.hour) + ' UK').join('\n');
         const input = {
           customer: r.customer, email: r.email, guardian: r.learner_type !== 'adult', tutor: text(b.tutor),
           businessAddress: text(b.businessAddress, 500), businessEmail: text(b.businessEmail),
           location: text(b.location, 500), firstDate: dates[0].date, schedule,
-          duration, pricing: quote, prepaid:r.membership_id ? {amount:quote.perVisit/100} : null, minutesPerPupil:r.duration_per_pupil, fee: feePence / 100, travel: travelPence / 100,
+          duration, pricing: quote, minutesPerPupil:r.duration_per_pupil, fee: feePence / 100, travel: travelPence / 100,
           total: (feePence + travelPence) * dates.length / 100,
           payment: text(b.payment, 500), cancellation: text(b.cancellation, 500), supervision: text(b.supervision, 500),
           language: r.language, kind: r.kind, pupils: item.pupils, dates, billableMiles: miles,

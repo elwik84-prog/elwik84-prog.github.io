@@ -5,14 +5,14 @@ const { lang = 'en', portal = false } = Astro.props;
 const pl = lang === 'pl';
 const c = pl ? {
   title:'Kalkulator ceny lekcji', intro:'Wybierz plan i czas lekcji. Elwira potwierdzi ostateczną cenę i dojazd.',
-  plan:'Plan', single:'Za wizytę', bundle:'Pakiet lub cykl', membership:'Członkostwo miesięczne',
+  plan:'Plan', single:'Za wizytę', bundle:'Pakiet lub cykl',
   pupils:'Liczba uczniów', minutes:'Minuty na ucznia', visits:'Liczba wizyt', miles:'Szacowane mile dojazdu na wizytę (opcjonalnie)',
   hint:'Dojazd 50 pensów za milę, maksymalnie 30 mil. Odległość rozliczaną potwierdzi Elwira.',
   lesson:'Lekcje łącznie', travel:'Dojazd łącznie', total:'Szacowana suma', discount:'Rabat za cykl',
   unknown:'Dojazd do potwierdzenia', request:'Zapytaj o lekcje', per:'Za wizytę', min:'min na ucznia'
 } : {
   title:'Lesson price calculator', intro:'Choose a plan and lesson length. Elwira will confirm the final price and travel.',
-  plan:'Plan', single:'Pay per visit', bundle:'Bundle or recurring lessons', membership:'Monthly membership',
+  plan:'Plan', single:'Pay per visit', bundle:'Bundle or recurring lessons',
   pupils:'Number of pupils', minutes:'Minutes per pupil', visits:'Number of visits', miles:'Estimated billable miles per visit (optional)',
   hint:'Travel is 50p per mile, up to 30 miles. Elwira confirms the billable distance.',
   lesson:'Lessons total', travel:'Travel total', total:'Estimated total', discount:'Recurring discount',
@@ -30,7 +30,7 @@ const base = link(lang, 'book');
   <div class="grid gap-4 sm:grid-cols-2">
     <label class="block text-sm font-semibold">{c.plan}
       <select class="field" data-calc-field="plan">
-        <option value="single">{c.single}</option><option value="bundle">{c.bundle}</option><option value="membership">{c.membership}</option>
+        <option value="single">{c.single}</option><option value="bundle">{c.bundle}</option>
       </select>
     </label>
     <label class="block text-sm font-semibold">{c.pupils}
@@ -82,7 +82,7 @@ const base = link(lang, 'book');
     const update = () => {
       const fixed = plan.value !== 'bundle';
       visits.readOnly = fixed; visits.min = plan.value === 'bundle' ? '3' : '1';
-      if (fixed) visits.value = plan.value === 'membership' ? '4' : '1';
+      if (fixed) visits.value = '1';
       const input = {plan:plan.value, pupils:pupils.value, minutes:minutes.value, visits:visits.value, miles:miles.value};
       const s = calculatorSelection(input), q = calculatorQuote(s);
       const valid = visits.checkValidity() && miles.checkValidity();

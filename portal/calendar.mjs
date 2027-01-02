@@ -88,12 +88,12 @@ export function mountCalendar(container,{lang='en',today,kind,pupilCount,minutes
           '<button type="button" data-period="'+p+'" aria-pressed="'+(period===p)+'">'+t[p]+'</button>').join('')+'</div>'+
         '<p class="muted">'+t.pickTime+'</p><div class="calendar-time-grid">'+shownTimes.map(h=>{
           const slot={date:active,hour:h};
-          const blocked=editing<0 && mode!=='single' && mode!=='redeem' && collision(slot);
+          const blocked=editing<0 && mode!=='single' && collision(slot);
           return '<button type="button" data-hour="'+h+'" aria-pressed="'+(pendingHour===h)+'"'+(blocked?' disabled':'')+'>'+hourText(h)+'</button>';
         }).join('')+'</div>'+
         (mode==='bundle' && editing<0?'<div class="calendar-repeat">'+repeatUi+'<p class="muted">'+t.repeatHint+'</p></div>':'')+
         '<button type="button" class="calendar-add" data-add="1"'+(pendingHour==null?' disabled':'')+'>'+
-          (editing>=0 || ((mode==='single'||mode==='redeem') && selected.length)?t.saveLesson:t.addLesson)+(pendingHour!=null?' · '+hourText(pendingHour):'')+'</button>')+'</section>' : '';
+          (editing>=0 || (mode==='single' && selected.length)?t.saveLesson:t.addLesson)+(pendingHour!=null?' · '+hourText(pendingHour):'')+'</button>')+'</section>' : '';
     container.innerHTML='<div class="lesson-calendar"><h3 id="calendar-day-heading" tabindex="-1">'+t.dayStep+'</h3><div class="calendar-nav">'+
       '<button type="button" data-nav="-1" aria-label="'+t.prev+'"'+(!allowedMonth(shiftMonth(month,-1))?' disabled':'')+'>‹</button>'+
       '<strong aria-live="polite">'+fmt(first,{month:'long',year:'numeric'})+'</strong>'+
@@ -146,7 +146,7 @@ export function mountCalendar(container,{lang='en',today,kind,pupilCount,minutes
     if(d.add && active && pendingHour!=null) {
       const slot={date:active,hour:pendingHour};
       const base=editing>=0 ? selected.filter((_,i)=>i!==editing) :
-        (mode==='single'||mode==='redeem'?[]:selected);
+        (mode==='single'?[]:selected);
       const n=repeat && editing<0 && mode==='bundle'?repeatCount:1;
       const additions=Array.from({length:n},(_,i)=>({date:addDays(slot.date,i*7),hour:slot.hour}));
       if(base.length+additions.length>48 || additions.some(v=>v.date>end)) {message=t.limit;render();return;}

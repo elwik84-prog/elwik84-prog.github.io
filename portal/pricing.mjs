@@ -61,15 +61,15 @@ export function calculatorSelection(params) {
     const raw = get(key);
     return raw == null || raw === '' || !/^\d+(\.\d+)?$/.test(String(raw)) ? fallback : Number(raw);
   };
-  const plan = ['single', 'bundle', 'membership'].includes(get('plan')) ? get('plan') : 'single';
+  const plan = ['single', 'bundle'].includes(get('plan')) ? get('plan') : 'single';
   const pupils = number('pupils', 1);
-  const count = number('visits', plan === 'bundle' ? 3 : plan === 'membership' ? 4 : 1);
+  const count = number('visits', plan === 'bundle' ? 3 : 1);
   const minutes = number('minutes', 60);
   const miles = number('miles', null);
   const validPupils = Number.isInteger(pupils) && pupils >= 1 && pupils <= 4 ? pupils : 1;
   const kind = validPupils === 1 ? 'individual' : 'siblings';
   const validMinutes = quoteLessons({kind, pupilCount:validPupils, minutes, visits:1}) ? minutes : 60;
-  const visits = plan === 'single' ? 1 : plan === 'membership' ? 4 :
+  const visits = plan === 'single' ? 1 :
     Number.isInteger(count) && count >= 3 && count <= 48 ? count : 3;
   return {plan, pupils:validPupils, minutes:validMinutes, visits,
     miles:isEstimatedMiles(miles) ? miles : null};
