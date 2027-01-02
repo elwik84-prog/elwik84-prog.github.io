@@ -1,0 +1,27 @@
+---
+import { t, link } from '../content.js';
+const { lang = 'en' } = Astro.props;
+const c = t[lang];
+---
+
+<section id="top" class="music-hero" aria-labelledby="music-hero-title">
+  <div class="music-hero-sky" aria-hidden="true"></div>
+  <div class="music-hero-galaxy" aria-hidden="true"><span></span></div>
+  <canvas class="music-hero-score" aria-hidden="true"></canvas>
+  <div class="music-hero-content">
+    <p class="music-hero-eyebrow">{c.area}</p>
+    <h1 id="music-hero-title">{c.title}</h1>
+    <p class="music-hero-lead">{c.intro.replace('In-person', 'In\u2011person')}</p>
+    <div class="music-hero-actions">
+      <a class="btn music-hero-primary" href={link(lang, 'contact')}>{c.cta}</a>
+      <a class="music-hero-about" href="#about">{c.nav.about}</a>
+    </div>
+  </div>
+  <a class="music-hero-scroll" href="#lessons" aria-label={lang === 'pl' ? 'Przewiń do lekcji' : 'Scroll to lessons'}><span aria-hidden="true">↓</span></a>
+</section>
+
+<script>
+  import { startMusicHero } from '../music-hero.js';
+  const hero = document.querySelector<HTMLElement>('.music-hero');
+  if (hero) startMusicHero(hero, document.querySelector<HTMLDetailsElement>('#menu'));
+</script>

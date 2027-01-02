@@ -36,23 +36,6 @@
   /* The picture is taller than its frame and slides within it as the page scrolls (--shift is set in Base.astro). */
   .parallax { @apply relative overflow-hidden; }
   .parallax > img { position: absolute; left: 0; top: -12%; width: 100%; height: 124%; object-fit: cover; transform: translate3d(0, var(--shift, 0), 0); will-change: transform; }
-  .piano-hero { position: relative; isolation: isolate; display: flex; min-height: max(560px, calc(100svh - 68px)); align-items: center; overflow: hidden; background: #111111; color: white; }
-  .piano-hero-media { position: absolute; z-index: -2; inset: 0; overflow: hidden; background-color: #111111; background-image: var(--piano-poster); background-position: center; background-size: cover; }
-  .piano-hero-media > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 52%; }
-  .piano-hero-shade { position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.84) 0%, rgb(0 0 0 / 0.64) 42%, rgb(0 0 0 / 0.28) 100%), linear-gradient(0deg, rgb(0 0 0 / 0.38), transparent 38%); }
-  .piano-hero-content { width: min(100% - 2.5rem, 1152px); margin-inline: auto; padding-block: 7rem; }
-  .piano-hero-eyebrow { display: flex; align-items: center; gap: 0.65rem; color: #ffffff; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
-  .piano-hero-eyebrow > span { width: 0.45rem; height: 0.45rem; border-radius: 999px; background: var(--color-secondary); }
-  .piano-hero h1 { max-width: 850px; margin-top: 1.2rem; font-size: clamp(2.75rem, 6vw, 5.5rem); line-height: 0.98; text-wrap: balance; }
-  .piano-hero-lead { max-width: 620px; margin-top: 1.5rem; color: rgb(255 255 255 / 0.88); font-size: clamp(1rem, 1.5vw, 1.2rem); line-height: 1.65; }
-  .piano-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 2rem; }
-  .piano-hero .piano-hero-primary { background: var(--color-primary); color: white; border: 1px solid white; }
-  .piano-hero .piano-hero-primary:hover { background: #262626; color: white; }
-  .piano-hero-about { display: inline-flex; min-height: 44px; align-items: center; padding-inline: 0.75rem; color: white; font-size: 0.9rem; font-weight: 600; text-decoration: underline; text-decoration-color: rgb(255 255 255 / 0.58); text-underline-offset: 0.3rem; }
-  .piano-hero-scroll-holder { position: absolute; bottom: 1.5rem; left: 0; display: grid; width: 100%; justify-items: center; }
-  .piano-hero-scroll { display: grid; justify-items: center; gap: 0.55rem; color: white; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.18em; text-decoration: none; }
-  .piano-hero-scroll-icon { display: grid; width: 2.4rem; height: 2.4rem; place-items: center; border: 1px solid rgb(255 255 255 / 0.7); border-radius: 999px; color: #ffffff; font-size: 1.25rem; transition: background-color .2s, transform .2s; }
-  .piano-hero-scroll:hover .piano-hero-scroll-icon { background: rgb(255 255 255 / 0.12); transform: translateY(3px); }
   [data-home-parallax] > [data-parallax-content] {
     --band-shift: inherit;
     --band-rise: inherit;
@@ -91,10 +74,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .reveal { opacity: 0; translate: 0 40px; }
   .reveal.in { opacity: 1; translate: 0 0; transition: opacity 0.8s ease, translate 0.8s cubic-bezier(.2, .7, .2, 1); }
-  .piano-hero-content > * { animation: hero-in 0.8s cubic-bezier(.2, .7, .2, 1) both; }
-  .piano-hero-content > :nth-child(2) { animation-delay: 0.12s; }
-  .piano-hero-content > :nth-child(3) { animation-delay: 0.24s; }
-  .piano-hero-content > :nth-child(4) { animation-delay: 0.36s; }
   @keyframes hero-in { from { opacity: 0; translate: 0 18px; } }
 }
 
@@ -119,17 +98,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   [data-home-parallax] > [data-parallax-content] { transform: none; opacity: 1; will-change: auto; }
-  .piano-hero-media > video { display: none; }
-  .piano-hero-scroll-icon { transition: none; }
-}
-
-@media (max-width: 640px) {
-  .piano-hero { min-height: max(580px, calc(100svh - 68px)); }
-  .piano-hero-media { background-position: 16% center; }
-  .piano-hero-media > video { object-position: 16% center; }
-  .piano-hero-shade { background: linear-gradient(90deg, rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.48)), linear-gradient(0deg, rgb(0 0 0 / 0.44), transparent 46%); }
-  .piano-hero-content { width: min(100% - 2.5rem, 1152px); padding-block: 6rem; }
-  .piano-hero h1 { font-size: clamp(2.75rem, 12vw, 4rem); }
 }
 
 /* Phones: no scroll movement, fade or parallax (entrances only), everything centred and fewer boxes. */
@@ -137,24 +105,13 @@
   [data-home-parallax] > [data-parallax-content],
   [data-home-parallax][data-scroll] > [data-parallax-content] { transform: none !important; opacity: 1 !important; will-change: auto !important; }
   .parallax > img { top: 0; height: 100%; transform: none; will-change: auto; }
-  .piano-hero-media > video { top: 0; height: 100%; transform: none; will-change: auto; }
 
   /* Top section: picture clear at the top, words and a full-width button low down. */
-  .piano-hero { align-items: flex-end; }
-  .piano-hero-content { padding-block: 5rem 2rem; }
-  .piano-hero-shade { background: linear-gradient(0deg, #111111 34%, rgb(0 0 0 / 0.55) 46%, rgb(0 0 0 / 0.05) 70%); }
-  .piano-hero-actions { flex-direction: column; align-items: stretch; gap: 0.5rem; }
-  .piano-hero-about { justify-content: center; }
-  .piano-hero-scroll-holder { display: none; }
-  .piano-hero-media { bottom: 34%; background-position: 30% center; }
-  .piano-hero-media > video { object-position: 30% center; }
 
   /* Home sections sit edge to edge on one white page, with no dividers. */
   main > [data-home-parallax]:not(#top) { margin-top: 0; padding-block: 3rem; }
 
   main, footer { text-align: center; }
-  .piano-hero-eyebrow { justify-content: center; }
-  .piano-hero h1, .piano-hero-lead { margin-inline: auto; }
 
   .service-card { align-items: center; }
 
@@ -280,33 +237,11 @@ header { --header-surface: #ffffff; }
 body > header { background-color: var(--header-surface); }
 body > header .wrap > a { color: var(--color-gold-ink); }
 .home .faq-item { background: var(--color-surface); }
-.piano-hero :focus-visible { outline: 2px solid white; outline-offset: 3px; }
 .btn:focus-visible, .site-menu-toggle:focus-visible, .language-pill:focus-visible {
   outline: 2px solid var(--color-accent); outline-offset: 3px;
 }
 
 /* Keep the opening section white, with the film alongside the text. */
-.piano-hero { background: white; color: var(--color-ink); }
-.piano-hero-media { inset: 0 0 0 50%; }
-.piano-hero-shade { display: none; }
-.piano-hero-content {
-  width: 50%; margin: 0; padding: 5rem clamp(2rem, 4vw, 5rem) 5rem max(1.25rem, calc((100vw - 1152px) / 2));
-}
-.piano-hero h1 { font-size: clamp(2rem, 3.25vw, 4rem); }
-.piano-hero-eyebrow, .piano-hero-lead, .piano-hero-about, .piano-hero-scroll,
-.piano-hero-scroll-icon { color: var(--color-ink); }
-.piano-hero-eyebrow > span { background: black; }
-.piano-hero-about { text-decoration-color: #737373; }
-.piano-hero-scroll-holder { width: 50%; }
-.piano-hero-scroll-icon { border-color: #a3a3a3; }
-.piano-hero .piano-hero-primary { border-color: black; }
-.piano-hero :focus-visible { outline-color: #404040; }
-@media (max-width: 767px) {
-  .piano-hero { flex-direction: column; align-items: stretch; min-height: calc(100svh - 68px); }
-  .piano-hero-media { position: relative; inset: auto; width: 100%; height: clamp(230px, 42svh, 440px); z-index: auto; }
-  .piano-hero-content { width: 100%; padding: 2rem 1.25rem 3rem; }
-  .piano-hero h1 { font-size: clamp(2.5rem, 10vw, 4rem); }
-}
 
 /* Gold is reserved for accents. Primary actions remain black with white text. */
 .site-menu-toggle, .service-icon svg, .site-menu-arrow, .faq-plus,
@@ -314,17 +249,6 @@ body > header .wrap > a { color: var(--color-gold-ink); }
 .service-icon { background: white; border: 1px solid var(--color-secondary); }
 .site-menu-number, .timeline-year { color: var(--color-gold-ink); }
 .step-num { color: var(--color-gold-light); }
-.piano-hero-eyebrow > span { background: var(--color-secondary); }
-.piano-hero-about {
-  color: var(--color-gold-ink); text-decoration: none;
-  border: 1px solid var(--color-secondary); border-radius: 999px; padding-inline: 1.25rem;
-}
-.piano-hero-about:hover { background: var(--color-secondary); color: #171717; }
-.piano-hero-scroll-icon { color: var(--color-gold-ink); border-color: var(--color-secondary); }
-.piano-hero .piano-hero-primary { border-color: var(--color-secondary); }
-@media (max-width: 767px) {
-  .piano-hero .piano-hero-primary { background: var(--color-secondary); color: #171717; }
-}
 
 /* Service photography fills the viewport below the sticky header. */
 .service-panel {
@@ -469,9 +393,7 @@ body > header .wrap > a { color: var(--color-gold-ink); }
 .review-verified { color: var(--color-gold-ink); font-weight: 600; margin-block: .4rem .8rem; }
 
 @media (max-width: 767px) {
-  .home .piano-hero-content, .home .service-panel-content, .home-about-copy,
-  .home .home-contact, .home-reviews { text-align: center; }
-  .home .piano-hero-actions { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; }
+  .home .service-panel-content, .home-about-copy, .home .home-contact, .home-reviews { text-align: center; }
   .home .service-panel-copy, .home .service-panel-description { margin-inline: auto; }
   .home .service-controls { justify-content: center; gap: 1rem; }
   .home .home-contact { justify-content: center; }
@@ -482,69 +404,11 @@ body > header .wrap > a { color: var(--color-gold-ink); }
   .service-panel h3 { font-size: clamp(2rem, 8.5vw, 3.5rem); }
   .service-panel-description { font-size: 1rem; line-height: 1.45; }
 }
-
-/* Fill the first phone screen. The stable large viewport keeps the video
-   covered as browser controls collapse, while content stays in the small one. */
 @media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
-  .piano-hero {
-    --hero-viewport: 100vh;
-    --hero-browser-space: 0px;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    min-height: calc(var(--hero-viewport) - var(--hero-header-height, 68px));
-    background: #111;
-    color: white;
-  }
   @supports (height: 100svh) {
-    .piano-hero { --hero-viewport: 100svh; }
   }
   @supports (height: 100lvh) and (height: 100svh) {
-    .piano-hero {
-      --hero-viewport: 100lvh;
-      --hero-browser-space: max(0px, calc(100lvh - 100svh));
-    }
   }
-  .piano-hero-media {
-    position: absolute;
-    inset: 0;
-    z-index: -2;
-    width: 100%;
-    height: 100%;
-    background-image: var(--piano-poster);
-    background-position: 30% center;
-  }
-  .piano-hero-media > video { visibility: visible; object-position: 30% center; }
-  .piano-hero-shade {
-    display: block;
-    background: linear-gradient(0deg, rgb(0 0 0 / .82), rgb(0 0 0 / .53) 55%, rgb(0 0 0 / .38));
-  }
-  .piano-hero-content {
-    position: relative;
-    width: min(100%, 42rem);
-    margin: 0;
-    padding: 1.5rem 1.25rem calc(1.5rem + var(--hero-browser-space));
-    text-align: center;
-  }
-  .piano-hero h1 {
-    margin: .75rem auto 0;
-    font-size: clamp(2rem, 8.5vw, 3.5rem);
-    color: white;
-  }
-  .piano-hero-eyebrow, .piano-hero-lead, .piano-hero-about { color: white; }
-  .piano-hero-eyebrow { justify-content: center; }
-  .piano-hero-lead { margin: .9rem auto 0; font-size: 1rem; line-height: 1.5; }
-  .piano-hero-actions {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    margin-top: 1.25rem;
-    gap: .5rem .75rem;
-  }
-  .piano-hero-about { border-color: white; }
-  .piano-hero :focus-visible { outline-color: white; }
-  .piano-hero-scroll-holder { display: none; }
 }
 
 /* Phones: one arrow at each side, dots between them. */
@@ -610,7 +474,6 @@ body > header .wrap > a { color: var(--color-gold-ink); }
   .btn:active, .language-pill:active, .site-menu-toggle:active, .service-controls button:active, .site-foot nav a:active { transform: scale(.94); }
   .btn > span[aria-hidden] { display: inline-block; animation: arrow-nudge 1.8s ease-in-out infinite; }
   @keyframes arrow-nudge { 50% { translate: 5px 0; } }
-  .piano-hero-scroll-icon { animation: scroll-bob 1.6s ease-in-out infinite; }
   @keyframes scroll-bob { 50% { translate: 0 7px; } }
   @media (hover: hover) {
     .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgb(0 0 0 / .18); }
@@ -661,3 +524,49 @@ main, .site-end { overflow-x: clip; }
 .place-list [role="option"]:hover, .place-list [aria-selected="true"] { background: #f3eee2; }
 .place-credit { padding: 6px 12px; color: #5e5e5e; font-size: 12px; font-weight: 400; }
 .place-note { display: block; margin-top: 4px; font-weight: 600; }
+
+/* Home hero: gold music over a turning galaxy. */
+.music-hero { position: relative; isolation: isolate; display: grid; place-items: center; min-height: max(470px, calc(100svh - 69px)); overflow: hidden; background: #070e21; color: #fff; text-align: center; }
+.music-hero-sky, .music-hero-galaxy, .music-hero-score { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.music-hero-sky { z-index: -4; inset: -5%; width: 110%; height: 110%; background: url('/images/galaxy/sky-wide.webp') center / cover; }
+.music-hero-galaxy { z-index: -3; transform: translate(26%, -15%) rotate(-24deg) scaleY(.46); }
+.music-hero-galaxy span { position: absolute; left: 50%; top: 50%; width: max(900px, 78vw); aspect-ratio: 1; margin: calc(max(900px, 78vw) / -2); background: url('/images/galaxy/spiral.webp') center / contain no-repeat; opacity: .92; }
+.music-hero-score { z-index: -1; }
+.music-hero::before { content: ''; position: absolute; z-index: -2; inset: 0; background: radial-gradient(58% 46% at 50% 50%, rgb(5 10 26 / .74), rgb(5 10 26 / .5) 55%, transparent); }
+.music-hero-content { width: min(100% - 2.5rem, 820px); padding-block: 6rem; }
+.music-hero-eyebrow { color: #f0d08a; font-weight: 600; }
+.music-hero h1 { margin-top: .75rem; font-size: clamp(2.4rem, 5.6vw, 4.75rem); line-height: 1.04; text-wrap: balance; }
+.music-hero-lead { max-width: 560px; margin: 1.25rem auto 0; font-size: clamp(1rem, 1.5vw, 1.2rem); line-height: 1.6; text-wrap: pretty; }
+.music-hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .9rem; margin-top: 1.9rem; }
+.music-hero .music-hero-primary, .music-hero-about { min-height: 48px; padding: 0 1.6rem; border-radius: 9999px; font-size: .95rem; font-weight: 600; }
+.music-hero .music-hero-primary { background: #d6ae58; color: #171717; }
+.music-hero .music-hero-primary:hover { background: #e6c478; }
+.music-hero-about { display: inline-flex; align-items: center; border: 1px solid rgb(255 255 255 / .7); background: rgb(7 14 33 / .45); transition: background-color .2s, transform .18s ease; }
+.music-hero-about:hover { background: rgb(255 255 255 / .16); }
+.music-hero-about:active { transform: scale(.94); }
+.music-hero :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.music-hero-scroll { position: absolute; bottom: 1.25rem; left: calc(50% - 22px); display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgb(255 255 255 / .6); border-radius: 9999px; background: rgb(7 14 33 / .5); font-size: 1.15rem; }
+@media (max-width: 767px) {
+  .music-hero-sky { background-image: url('/images/galaxy/sky-tall.webp'); }
+  .music-hero-galaxy { transform: translate(8%, -24%) rotate(-28deg) scaleY(.5); }
+  .music-hero-galaxy span { width: 760px; margin: -380px; }
+  .music-hero::before { background: radial-gradient(90% 40% at 50% 52%, rgb(5 10 26 / .78), rgb(5 10 26 / .5) 62%, transparent); }
+  .music-hero-content { padding-block: clamp(3.75rem, 14svh, 5.5rem); }
+  .music-hero h1 { font-size: clamp(2.1rem, 10vw, 3rem); }
+  .music-hero-lead { margin-top: .9rem; line-height: 1.5; }
+  .music-hero-actions { margin-top: 1.4rem; }
+  .music-hero-scroll { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .music-hero-content > * { animation: hero-rise .9s cubic-bezier(.2,.7,.2,1) both; }
+  .music-hero-content > :nth-child(2) { animation-delay: .12s; }
+  .music-hero-content > :nth-child(3) { animation-delay: .24s; }
+  .music-hero-content > :nth-child(4) { animation-delay: .36s; }
+  .music-hero-sky { animation: sky-drift 50s ease-in-out infinite alternate; }
+  .music-hero-galaxy span { animation: galaxy-turn 150s linear infinite; }
+  .music-hero:not([data-moving]) :is(.music-hero-sky, .music-hero-galaxy span) { animation-play-state: paused; }
+  .music-hero-scroll span { animation: scroll-bob 1.6s ease-in-out infinite; }
+  @keyframes hero-rise { from { opacity: 0; translate: 0 22px; } }
+  @keyframes sky-drift { from { transform: translate(-1.5%, -1%); } to { transform: translate(1.5%, 1%) scale(1.04); } }
+  @keyframes galaxy-turn { to { transform: rotate(-360deg); } }
+}
