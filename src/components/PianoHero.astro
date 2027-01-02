@@ -20,9 +20,6 @@ const poster = `${asset}piano-playing-poster.jpg`;
       <a class="piano-hero-about" href="#about">{c.nav.about}</a>
     </div>
   </div>
-  <button type="button" class="piano-video-control" hidden
-    data-pause={lang === 'pl' ? 'Wstrzymaj film' : 'Pause video'}
-    data-play={lang === 'pl' ? 'Odtwórz film' : 'Play video'}></button>
   <div class="piano-hero-scroll-holder">
     <a class="piano-hero-scroll" href="#lessons" aria-label={lang === 'pl' ? 'Przewiń do lekcji' : 'Scroll to lessons'}>
       <span>{lang === 'pl' ? 'PRZEWIŃ' : 'SCROLL'}</span>
@@ -34,14 +31,12 @@ const poster = `${asset}piano-playing-poster.jpg`;
 <script>
   const hero = document.querySelector<HTMLElement>('.piano-hero');
   const video = hero?.querySelector<HTMLVideoElement>('video');
-  const control = hero?.querySelector<HTMLButtonElement>('.piano-video-control');
   const menu = document.querySelector<HTMLDetailsElement>('#menu');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const header = document.querySelector<HTMLElement>('[data-site-header]');
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean; addEventListener?: (type: string, listener: () => void) => void } }).connection;
-  if (hero && video && control) {
+  if (hero && video) {
     let visible = false;
-    let userPaused = false;
     // The header can change height with text zoom and language.
     if (header) {
       const measureHeader = () => hero.style.setProperty('--hero-header-height', `${header.getBoundingClientRect().height}px`);
@@ -49,31 +44,22 @@ const poster = `${asset}piano-playing-poster.jpg`;
       if ('ResizeObserver' in window) new ResizeObserver(measureHeader).observe(header);
       else window.addEventListener('resize', measureHeader);
     }
-    const updateControl = () => {
-      control.textContent = video.paused ? control.dataset.play! : control.dataset.pause!;
+    const markPlaying = () => {
       hero.toggleAttribute('data-video-playing', !video.paused);
     };
     const sync = () => {
       const enabled = !motion.matches && !connection?.saveData;
-      control.hidden = !enabled;
-      if (!enabled || !visible || document.hidden || menu?.open || userPaused) {
+      if (!enabled || !visible || document.hidden || menu?.open) {
         video.pause();
-        updateControl();
+        markPlaying();
         return;
       }
       if (!video.hasAttribute('src') && video.dataset.src) video.src = video.dataset.src;
       video.muted = true;
-      void video.play().catch(updateControl);
+      void video.play().catch(markPlaying);
     };
-    video.addEventListener('play', updateControl);
-    video.addEventListener('pause', updateControl);
-    video.addEventListener('error', () => { control.hidden = true; });
-    control.addEventListener('click', () => {
-      userPaused = !video.paused;
-      if (userPaused) video.pause();
-      else sync();
-      updateControl();
-    });
+    video.addEventListener('play', markPlaying);
+    video.addEventListener('pause', markPlaying);
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       sync();
@@ -83,6 +69,6 @@ const poster = `${asset}piano-playing-poster.jpg`;
     menu?.addEventListener('toggle', sync);
     motion.addEventListener('change', sync);
     connection?.addEventListener?.('change', sync);
-    updateControl();
+    markPlaying();
   }
 </script>

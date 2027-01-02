@@ -39,13 +39,6 @@
   .piano-hero { position: relative; isolation: isolate; display: flex; min-height: max(560px, calc(100svh - 68px)); align-items: center; overflow: hidden; background: #111111; color: white; }
   .piano-hero-media { position: absolute; z-index: -2; inset: 0; overflow: hidden; background-color: #111111; background-image: var(--piano-poster); background-position: center; background-size: cover; }
   .piano-hero-media > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 52%; }
-  .piano-video-control {
-    position: absolute; right: 1rem; bottom: 1rem; z-index: 1;
-    border: 1px solid rgb(255 255 255 / .6); border-radius: 999px;
-    background: #111111; color: white; padding: .5rem .9rem;
-    font-size: .8rem; font-weight: 600; cursor: pointer;
-  }
-.piano-video-control[hidden] { display: none; }
   .piano-hero-shade { position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.84) 0%, rgb(0 0 0 / 0.64) 42%, rgb(0 0 0 / 0.28) 100%), linear-gradient(0deg, rgb(0 0 0 / 0.38), transparent 38%); }
   .piano-hero-content { width: min(100% - 2.5rem, 1152px); margin-inline: auto; padding-block: 7rem; }
   .piano-hero-eyebrow { display: flex; align-items: center; gap: 0.65rem; color: #ffffff; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
@@ -141,7 +134,6 @@
 
 /* Phones: no scroll movement, fade or parallax (entrances only), everything centred and fewer boxes. */
 @media (max-width: 767px) {
-  .piano-video-control { top: 1rem; right: 1rem; bottom: auto; }
   [data-home-parallax] > [data-parallax-content],
   [data-home-parallax][data-scroll] > [data-parallax-content] { transform: none !important; opacity: 1 !important; will-change: auto !important; }
   .parallax > img { top: 0; height: 100%; transform: none; will-change: auto; }
@@ -300,7 +292,6 @@ body > header .wrap > a { color: var(--color-gold-ink); }
 .piano-hero-scroll-icon { border-color: #a3a3a3; }
 .piano-hero .piano-hero-primary { border-color: black; }
 .piano-hero :focus-visible { outline-color: #404040; }
-.piano-video-control:focus-visible { outline-color: white; }
 @media (max-width: 767px) {
   .piano-hero { flex-direction: column; align-items: stretch; min-height: calc(100svh - 68px); }
   .piano-hero-media { position: relative; inset: auto; width: 100%; height: clamp(230px, 42svh, 440px); z-index: auto; }
@@ -543,13 +534,6 @@ body > header .wrap > a { color: var(--color-gold-ink); }
     gap: .5rem .75rem;
   }
   .piano-hero-about { border-color: white; }
-  .piano-video-control {
-    position: static;
-    min-height: 44px;
-    background: transparent;
-    color: white;
-    border-color: rgb(255 255 255 / .7);
-  }
   .piano-hero :focus-visible { outline-color: white; }
   .piano-hero-scroll-holder { display: none; }
 }
