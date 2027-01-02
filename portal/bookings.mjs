@@ -31,7 +31,7 @@ const emails = {
     confirmed: ['Lekcja fortepianu potwierdzona', 'Przeczytaj i podpisz umowę. Link działa przez 7 dni.']
   }
 };
-export function initBookings(db, makeAgreement, clock = () => new Date(), { verify = false, origin = '' } = {}) {
+export function initBookings(db, makeAgreement, clock = () => new Date(), { verify = false, origin = '', online = false } = {}) {
   const now = () => ukNow(clock);
   db.exec(`
     CREATE TABLE IF NOT EXISTS booking_requests (
@@ -67,7 +67,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), { veri
     if (!columns.includes('pupil_ages')) db.exec('ALTER TABLE booking_requests ADD COLUMN pupil_ages TEXT');
     if (!columns.includes('pricing_version'))
       db.exec("ALTER TABLE booking_requests ADD COLUMN pricing_version TEXT NOT NULL DEFAULT 'legacy'");
-    for (const column of ['link_token', 'proposed_visits', 'proposal_note', 'customer_answer', 'terms_accepted'])
+    for (const column of ['link_token', 'proposed_visits', 'proposal_note', 'customer_answer', 'terms_accepted', 'payment', 'paid_at', 'pay_session'])
       if (!columns.includes(column)) db.exec('ALTER TABLE booking_requests ADD COLUMN ' + column + ' TEXT');
     db.exec('CREATE TABLE IF NOT EXISTS portal_migrations (name TEXT PRIMARY KEY)');
     if (!db.prepare("SELECT 1 FROM portal_migrations WHERE name='quarter-hour-reservations'").get()) {
@@ -147,6 +147,19 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), { veri
     const [subject, line] = emails[r.language === 'pl' ? 'pl' : 'en'][kind];
     return { to: r.email, subject, text: line + (link ? '\n\n' + link : '') + '\n\nElwira Kitala · piano', link };
   };
+  // Lessons plus estimated travel, in pence. Moving a lesson keeps the number of lessons, so the sum does not change.
+  const amountDue = (r, visits) => quoteLessons({kind:r.kind, minutes:r.duration_per_pupil, pupilCount:JSON.parse(r.pupils).length,
+    visits, version:r.pricing_version}).total + Math.round((r.estimated_miles || 0) * 50) * visits;
+  const money = r => ({ payment: r.payment === 'online' ? 'online' : 'person', paid: Boolean(r.paid_at), amount: amountDue(r, datesFor(r).length) });
+  const payable = token => {
+    const r = byLink(token);
+    if (r.payment !== 'online' || r.paid_at || !['requested', 'proposed', 'confirmed'].includes(r.status)) fail('There is nothing to pay online', 409);
+    return { id: r.id, amount: money(r).amount, email: r.email, language: r.language, back: pageLink(r), session: r.pay_session };
+  };
+  const setSession = (key, session) => db.prepare('UPDATE booking_requests SET pay_session=? WHERE id=?').run(session, key);
+  const markPaid = key => db.prepare('UPDATE booking_requests SET paid_at=? WHERE id=? AND paid_at IS NULL').run(clock().toISOString(), key);
+  const unpaid = () => db.prepare('SELECT * FROM booking_requests WHERE pay_session IS NOT NULL AND paid_at IS NULL').all()
+    .map(r => ({ id: r.id, session: r.pay_session, amount: money(r).amount, link: r.link_token }));
   // A request nobody confirmed by email gives its time back.
   const expire = () => {
     const before = new Date(clock().getTime() - holdHours * 3600000).toISOString();
@@ -209,7 +222,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), { veri
     }
     if (action === 'request-status') {
       const r = byLink(b.token);
-      return { status: r.status, language: r.language, visits: datesFor(r), answer: r.customer_answer,
+      return { status: r.status, language: r.language, visits: datesFor(r), answer: r.customer_answer, ...money(r),
         proposed: r.status === 'proposed' ? JSON.parse(r.proposed_visits) : null, note: r.status === 'proposed' ? r.proposal_note : null };
     }
     if (action === 'answer-proposal') {
@@ -244,6 +257,8 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), { veri
     if (verify && db.prepare("SELECT COUNT(*) n FROM booking_requests WHERE status='unverified' AND lower(email)=lower(?)").get(contact).n >= 3)
       fail('Check your email first: you already have requests waiting to be confirmed', 429);
     const minutes = Number(b.minutes ?? (kind === 'siblings' ? 30 : 60));
+    const payment = b.payment === 'online' ? 'online' : 'person';
+    if (payment === 'online' && !online) fail('Online payment is not available. Choose payment in person.');
     const duration = visitDuration(kind, minutes, pupils.length);
     const explicit=b.visits != null;
     const visitCount=b.visitCount == null ? null : Number(b.visitCount);
@@ -258,7 +273,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), { veri
     if (visits.some(s => occupied(s, duration))) fail('A selected time is no longer available', 409);
     db.prepare('INSERT INTO booking_requests (id,customer,email,area,pupils,kind,language,start_week,weeks,slots,status,created_at,duration_per_pupil,pricing_version,learner_type,visit_count,selected_visits,estimated_miles,pupil_ages) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .run(key, customer, contact, area, JSON.stringify(pupils), kind, language, startWeek, span, JSON.stringify(explicit?[]:slots), verify ? 'unverified' : 'requested', clock().toISOString(), minutes, pricing.version, learnerType, explicit?visits.length:visitCount, explicit?JSON.stringify(visits):null, b.estimatedMiles??null, ages?JSON.stringify(ages):null);
-    db.prepare('UPDATE booking_requests SET link_token=?, terms_accepted=? WHERE id=?').run(link, clock().toISOString(), key);
+    db.prepare('UPDATE booking_requests SET link_token=?, terms_accepted=?, payment=? WHERE id=?').run(link, clock().toISOString(), payment, key);
     hold(key, visits, duration);
     });
     const done = { id: key, visits: visits.length, lessonTotal: quoteLessons({kind, minutes, pupilCount:pupils.length, visits:visits.length}).total / 100 };
@@ -271,7 +286,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), { veri
     expire();
     if (action === 'booking-list') {
       const bookings = db.prepare("SELECT b.*, a.signed_at FROM booking_requests b LEFT JOIN agreements a ON a.id=b.agreement_id WHERE b.status NOT IN ('unverified','expired') ORDER BY b.created_at DESC").all().map(r => {
-        const item = decode(r); return { ...item, visits: datesFor(r,item) };
+        const item = decode(r); return { ...item, visits: datesFor(r,item), ...money(r) };
       });
       const visits = db.prepare('SELECT * FROM teaching_visits ORDER BY visit_date DESC').all().map(v => ({
         ...v, pupils: db.prepare('SELECT * FROM pupil_progress WHERE visit_id=? ORDER BY pupil_index').all(v.id)
@@ -359,5 +374,5 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), { veri
       return { ok: true };
     });
   };
-  return { publicAction, ownerAction, abandon };
+  return { publicAction, ownerAction, abandon, payable, setSession, markPaid, unpaid };
 }

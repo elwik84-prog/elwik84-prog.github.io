@@ -129,12 +129,12 @@ async function booking() {
   const ui=lang==='pl' ? {
     who:'Dla kogo?', children:'Dla dziecka', myself:'Dla mnie', child:'Dziecko', addChild:'Dodaj dziecko', remove:'Usuń',
     childName:'Imię dziecka', childAge:'Wiek', length:'Długość lekcji', each:'na dziecko', plan:'Ile lekcji?', single:'Jedna', bundle:'Kilka',
-    yours:'Twoje dane', other:'Inna', adultLabel:'Imię i nazwisko', guardianLabel:'Imię i nazwisko rodzica', address:'Adres lekcji lub kod pocztowy',
+    yours:'Twoje dane', other:'Inna', pay:'Płatność', payNow:'Zapłać teraz', payPerson:'Płatność na lekcji', payNote:'Zapłacisz kartą po potwierdzeniu e-maila. Jeśli Elwira odmówi, zwrócimy pieniądze.', adultLabel:'Imię i nazwisko', guardianLabel:'Imię i nazwisko rodzica', address:'Adres lekcji lub kod pocztowy',
     book:'Rezerwuj', choose:'Wybierz godzinę', lessons:'lekcji', travel:'z dojazdem', later:'dojazd osobno', details:'Szczegóły ceny', then:'Po wybraniu godziny wpiszesz swoje dane.'
   } : {
     who:'Who is it for?', children:'My child', myself:'Myself', child:'Child', addChild:'Add another child', remove:'Remove',
     childName:'Child’s first name', childAge:'Age', length:'Lesson length', each:'per child', plan:'How many lessons?', single:'One', bundle:'Several',
-    yours:'Your details', other:'Other', adultLabel:'Your name', guardianLabel:'Your name (parent or guardian)', address:'Lesson address or postcode',
+    yours:'Your details', other:'Other', pay:'Payment', payNow:'Pay now', payPerson:'Pay in person', payNote:'You pay by card right after confirming your email. If Elwira cannot take the booking, you are refunded.', adultLabel:'Your name', guardianLabel:'Your name (parent or guardian)', address:'Lesson address or postcode',
     book:'Book', choose:'Choose a time', lessons:'lessons', travel:'incl. travel', later:'travel added after', details:'Price details', then:'Your details come next, once you pick a time.'
   };
   const choice=(name,value,label,on)=>'<label><input type="radio" name="'+name+'" value="'+value+'"'+(on?' checked':'')+'><span>'+label+'</span></label>';
@@ -149,6 +149,8 @@ async function booking() {
     '<div id="booking-calendar"></div><p class="muted" id="then">'+ui.then+'</p>'+
     '<div id="details" hidden><h3>'+ui.yours+'</h3><label><span id="contact-name-label"></span><input name="customer" autocomplete="name" required></label>'+
     field(w.email,'email','','email','autocomplete="email"')+field(ui.address,'area')+
+    '<div id="pay-choice" hidden><h3>'+ui.pay+'</h3><div class="seg">'+choice('payment','online',ui.payNow)+choice('payment','person',ui.payPerson,true)+'</div>'+
+    '<p class="muted" id="pay-note" hidden>'+ui.payNote+'</p></div>'+
     '<details class="price"><summary>'+ui.details+'</summary><dl id="breakdown"></dl><ul id="tier-list"></ul><p class="muted">'+w.travel+'</p></details>'+
     '<div id="consent"></div></div>'+
     '<div class="bar"><div><strong id="estimate"></strong><small id="price-meta" aria-live="polite"></small></div>'+
@@ -218,6 +220,7 @@ async function booking() {
   calendar=mountCalendar(document.getElementById('booking-calendar'),{
     lang,today:ukDate(),...options(),api,initialRepeatCount:!sample && new URLSearchParams(location.search).has('visits') && plan==='bundle'?preset.visits:null,onChange:()=>update()
   });
+  api('pay-options').then(o=>{document.getElementById('pay-choice').hidden=!o.online;}).catch(()=>{});
   const rebuild=()=>{
     const old=Number(e.minutes.value || 60);
     renderChildren();setLength(old);consent();calendar.setOptions(options());update();
@@ -225,6 +228,7 @@ async function booking() {
   f.onchange=event=>{
     const name=event.target.name;
     if(name==='recipient') rebuild();
+    else if(name==='payment') document.getElementById('pay-note').hidden=e.payment.value!=='online';
     else if(name==='minutes' || name==='plan') {calendar.setOptions(options());update();}
   };
   document.getElementById('length-choice').onclick=event=>{
@@ -258,7 +262,7 @@ async function booking() {
   async function sendRequest(){
     const adult=isAdult(), names=Array.from({length:childCount},(_,i)=>e['pupil'+i]?.value);
     const data={customer:e.customer.value,email:e.email.value,area:e.area.value,kind:kind(),estimatedMiles:preset.miles,
-      minutes:Number(e.minutes.value),learnerType:e.recipient.value,language:lang,consent:e.consent.checked,
+      minutes:Number(e.minutes.value),learnerType:e.recipient.value,language:lang,consent:e.consent.checked,payment:e.payment.value,
       pupils:adult?[e.customer.value]:names,
       pupilAges:adult?null:Array.from({length:childCount},(_,i)=>Number(e['pupilAge'+i].value))};
     const result=await api('request',{...data,visits:calendar.getVisits()});
@@ -270,6 +274,7 @@ async function booking() {
 const previewNote = r => r.previewMail ? '<div class="notice"><p>'+(lang==='pl'?'Tylko wersja testowa: e-mail nie jest wysyłany. Oto jego treść.':'Preview only: no email is sent. This is what it would say.')+
   '</p><p><strong>'+esc(r.previewMail.subject)+'</strong></p>'+(r.previewMail.link?'<a class="button" href="'+esc(r.previewMail.link)+'" target="_blank" rel="noopener">'+(lang==='pl'?'Otwórz link z e-maila':'Open the email link')+'</a>':'')+'</div>' : '';
 const held = lang==='pl' ? {
+  paid:'Zapłacono online', refund:'Zwrot wykona Elwira.', payNow:'Zapłać teraz', inPerson:'Płatność na lekcji', payPreview:'Wersja testowa: płatność kartą nie jest jeszcze podłączona, nic nie zostało pobrane.', unpaid:'Online, jeszcze nie zapłacono', payment:'Płatność', giveBack:'Zwróć te pieniądze w Stripe.', paidTerms:'Zapłacono online',
   check:'Sprawdź e-mail', sentTo:'Wysłaliśmy link na', tap:'Kliknij go w ciągu 24 godzin, aby wysłać prośbę. Potem Elwira potwierdzi termin lub zaproponuje inny, również e-mailem.',
   verified:'E-mail potwierdzony. Prośba została wysłana do Elwiry.', expired:'Link wygasł i termin został zwolniony. Zarezerwuj ponownie.', emailed:'Wysłano e-mail do klienta.',
   title:'Twoja rezerwacja', times:'Zarezerwowane terminy', was:'Wybrane wcześniej', proposed:'Elwira proponuje',
@@ -278,6 +283,7 @@ const held = lang==='pl' ? {
   accept:'Przyjmuję nowy termin', refuse:'Nie pasuje mi', suggest:'Zaproponuj inny termin', note:'Wiadomość (opcjonalnie)', lesson:'Lekcja', date:'Data', time:'Godzina',
   send:'Wyślij propozycję', tell:'E-mail się nie wysłał. Wyślij ten link klientowi samodzielnie.', email:'Napisz e-mail', subject:'Twoja lekcja fortepianu', status:'Czeka na odpowiedź klienta', said:'Klient przyjął nowy termin', copy:'Link dla klienta'
 } : {
+  paid:'Paid online', refund:'Elwira will refund you.', payNow:'Pay now', inPerson:'Pay in person', payPreview:'Preview only: card payment is not connected yet, so nothing was taken.', unpaid:'Online, not paid yet', payment:'Payment', giveBack:'Refund this in Stripe.', paidTerms:'Paid online',
   check:'Check your email', sentTo:'We sent a link to', tap:'Tap it within 24 hours to send your request. Elwira then confirms the time or suggests another, also by email.',
   verified:'Email confirmed. Your request has gone to Elwira.', expired:'This link has expired and the time was released. Please book again.', emailed:'Emailed to the customer.',
   title:'Your booking', times:'Times held for you', was:'You first chose', proposed:'Elwira suggests',
@@ -298,12 +304,24 @@ async function requestStatus() {
     app.innerHTML+='<section><p role="status">'+esc(text)+'</p>'+(r.status==='proposed'
       ? '<h2>'+held.proposed+'</h2>'+dateList(r.proposed)+(r.note?'<p>'+esc(r.note)+'</p>':'')+'<h3>'+held.was+'</h3>'+dateList(r.visits)+
         '<button type="button" id="accept-time">'+held.accept+'</button> <button type="button" id="refuse-time">'+held.refuse+'</button>'
-      : ['requested','confirmed'].includes(r.status)?'<h2>'+held.times+'</h2>'+dateList(r.visits):'')+'</section>';
+      : ['requested','confirmed'].includes(r.status)?'<h2>'+held.times+'</h2>'+dateList(r.visits):'')+'</section>'+payPanel(r);
+    if(document.getElementById('pay-now')) bind('#pay-now',async()=>{
+      const p=await api('pay',{token});
+      if(p.url) location.assign(p.url);
+      else if(p.paid) await show();
+      else document.getElementById('pay-now').insertAdjacentHTML('afterend','<p class="notice" role="status">'+held.payPreview+'</p>');
+    });
     for(const [selector,accept] of [['#accept-time',true],['#refuse-time',false]]) if(document.querySelector(selector))
       bind(selector,async()=>{if(!accept && !confirm(w.confirmAction)) return;await api('answer-proposal',{token,accept});await show();});
   };
   await show();
 }
+const payPanel = r => {
+  const live=['requested','proposed','confirmed'].includes(r.status);
+  if(r.paid) return '<section><p><strong>'+held.paid+' · '+money(r.amount)+'</strong></p>'+(live?'':'<p>'+held.refund+'</p>')+'</section>';
+  if(!live) return '';
+  return '<section>'+(r.payment==='online'?'<button type="button" id="pay-now">'+held.payNow+' · '+money(r.amount)+'</button>':'<p>'+held.inPerson+' · '+money(r.amount)+'</p>')+'</section>';
+};
 const needLink = title => {
   start(title);
   app.innerHTML += '<section><p>' + (lang === 'pl' ? 'Otwórz tę stronę z prywatnego linku od Elwiry. Po odświeżeniu otwórz link ponownie.'
@@ -515,6 +533,8 @@ async function owner() {
       ' · '+esc(b.pupils.length)+' · '+esc(b.kind==='siblings'?w.siblings:w.individual)+' · '+b.duration_per_pupil+' min</p><p class="muted">'+esc(scheduleText(b))+
       '</p>'+(b.estimated_miles==null?'':'<p>'+esc(lang==='pl'?'Szacowany dojazd':'Estimated travel')+' · '+esc(b.estimated_miles)+' mi</p>')+
       '<p>'+w.status+' · '+esc(({requested:lang==='pl'?'Oczekuje':'Requested',confirmed:lang==='pl'?'Potwierdzona':'Confirmed',declined:lang==='pl'?'Odrzucona':'Declined',cancelled:lang==='pl'?'Anulowana':'Cancelled',proposed:lang==='pl'?'Zaproponowano inny termin':'New time suggested'})[b.status]||b.status)+(b.signed_at?' · '+w.signed:'')+'</p>';
+    card.insertAdjacentHTML('beforeend','<p>'+held.payment+' · '+(b.paid?held.paid:b.payment==='online'?held.unpaid:held.inPerson)+' · '+money(b.amount)+'</p>'+
+      (b.paid && ['declined','cancelled'].includes(b.status)?'<p class="error">'+held.giveBack+'</p>':''));
     if(b.status==='requested' && b.customer_answer==='accepted') card.insertAdjacentHTML('beforeend','<p><strong>'+held.said+'</strong></p>');
     requests.append(card);
     if(b.status==='proposed') {
@@ -527,7 +547,7 @@ async function owner() {
       f.innerHTML='<div class="grid">'+field(w.tutor,'tutor',business.tutor)+
         field(w.businessAddress,'businessAddress',business.businessAddress)+field(w.businessEmail,'businessEmail',business.businessEmail,'email')+
         field(w.location,'location')+field(w.miles,'miles',String(b.estimated_miles??0),'number','min="0" max="30" step="0.01"')+
-        field(w.payment,'payment',lang==='pl'?'Płatność po każdej wizycie':'Pay after each visit')+
+        field(w.payment,'payment',b.paid?held.paidTerms:lang==='pl'?'Płatność po każdej wizycie':'Pay after each visit')+
         field(w.cancellation,'cancellation',lang==='pl'?'Powiadom nauczyciela jak najszybciej':'Contact tutor as soon as possible')+
         field(w.supervision,'supervision',lang==='pl'?'Opiekun pozostaje na miejscu':'Parent remains on premises')+
         '</div>'+checked('checked',w.confirmCheck)+'<button type="submit">'+w.confirm+'</button>';

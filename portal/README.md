@@ -27,6 +27,12 @@ The owner workspace can create a private, single-use review invitation after a s
 
 Google review sign-in uses the configured Google web client and its existing `/auth/google/callback` URI. Microsoft, Facebook and X require separate app registrations. Supply a machine-local JSON file through `PIANO_REVIEWER_CONFIG_FILE` with optional `microsoft`, `facebook` and `x` objects containing `clientId` and `clientSecret`. Facebook also needs a supported `graphVersion` such as `v23.0`. Register each exact `/auth/reviewer/{provider}/callback` URL. Microsoft must allow personal Microsoft accounts for Outlook users. X requires a confidential OAuth 2.0 client with user authentication. Provider approval and access may be required. Only configured providers are displayed. Keep secrets outside Git and use separate production registrations and data.
 
+## Payment
+
+Customers choose to pay now or in person. Online payment uses Stripe Checkout and needs `PIANO_STRIPE_KEY` (a restricted
+key, kept outside the repository). `PIANO_PAY_PREVIEW=1` shows the choice without taking money. Refunds are made by hand
+in Stripe; the owner page flags paid bookings that were declined or cancelled.
+
 ## Booking email
 
 A booking is held as unverified until the emailed link is opened; it is released after 24 hours. Set `PIANO_SMTP_URL`

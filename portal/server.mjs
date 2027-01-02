@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { initBookings } from './bookings.mjs';
 import { createMailer } from './mail.mjs';
+import { createPayments } from './payments.mjs';
 import { createGoogleAuth } from './google-auth.mjs';
 import { createReviewerAuth } from './reviewer-auth.mjs';
 import { initReviews } from './reviews.mjs';
@@ -28,7 +29,7 @@ const page = name => `<!doctype html><html lang="en"><head><meta charset="utf-8"
 <header id="portal-header"></header>
 <main id="app" aria-live="polite"></main></body></html>`;
 
-export async function createPortal({ databasePath, googleConfig, googleClient, reviewerConfig, origin, staticRoot, bookingClock, travel = createTravel(), mailer, ownerEmail }) {
+export async function createPortal({ databasePath, googleConfig, googleClient, reviewerConfig, origin, staticRoot, bookingClock, travel = createTravel(), mailer, ownerEmail, payments = null }) {
   if (!databasePath || !origin) throw new Error('Database path and exact origin are required');
   const allowedOrigin = new URL(origin).origin;
   await mkdir(path.dirname(databasePath), { recursive: true, mode: 0o700 });
@@ -103,7 +104,14 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
       .run(id, hash(invite), expires, json, hash(json), created);
     return { id, invite, expires };
   };
-  const bookings = initBookings(db, makeAgreement, bookingClock, { verify: Boolean(mailer), origin: allowedOrigin });
+  const bookings = initBookings(db, makeAgreement, bookingClock, { verify: Boolean(mailer), origin: allowedOrigin, online: Boolean(payments) });
+  // Ask Stripe about checkouts not yet marked paid; only its answer marks a booking paid.
+  const settle = async link => {
+    if (!payments?.paid) return;
+    for (const p of bookings.unpaid().filter(p => !link || p.link === link))
+      try { if (await payments.paid(p.session, p.amount)) bookings.markPaid(p.id); }
+      catch (e) { console.error('Payment check failed:', e.message); }
+  };
   // Sends the email a booking step produced. The preview shows it on screen instead.
   const deliver = async result => {
     const { mail, ...rest } = result;
@@ -159,6 +167,18 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
           return send(res, 200, reviews.publicAction(action, body, reviewerAuth.session(req)));
         }
         if (action === 'travel-ready') return send(res, 200, { ready: travel.ready });
+        if (action === 'pay-options') return send(res, 200, { online: Boolean(payments), preview: Boolean(payments?.preview) });
+        if (action === 'pay') {
+          if (limited('pay:' + remote, 30, 3600000)) return send(res, 429, { error: 'Try again later' });
+          const due = bookings.payable(clean(body.token, 64));
+          if (!payments) return send(res, 409, { error: 'Online payment is not available' });
+          if (payments.preview) return send(res, 200, { preview: true });
+          // Do not open a second checkout if the first one was already paid.
+          if (due.session && await payments.paid(due.session, due.amount)) { bookings.markPaid(due.id); return send(res, 200, { paid: true }); }
+          const session = await payments.create(due);
+          bookings.setSession(due.id, session.id);
+          return send(res, 200, { url: session.url });
+        }
         if (['travel-places', 'travel-distance'].includes(action)) {
           // Each lookup can cost money, so cap one visitor and the whole site.
           if (limited('travel:' + remote, 200, 3600000) || limited('travel-day', 1000, 86400000)) return send(res, 429, { error: 'Try again later' });
@@ -176,6 +196,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
         }
         if (['availability','request','request-status','answer-proposal','verify'].includes(action)) {
           if (limited('booking:' + action + ':' + remote, action === 'request' ? 30 : 300, 3600000)) return send(res, 429, { error: 'Try again later' });
+          if (action === 'request-status' && /^[a-f0-9]{48}$/.test(body.token || '')) await settle(body.token);
           const result = await deliver(bookings.publicAction(action, body));
           if (action === 'request' && result.mailFailed) {
             bookings.abandon(result.id);
@@ -225,6 +246,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
           const result=db.prepare('UPDATE enquiries SET handled_at=? WHERE id=? AND handled_at IS NULL').run(now(),clean(body.id,64));
           return send(res,result.changes ? 200 : 404,{ok:Boolean(result.changes)});
         }
+        if (action === 'booking-list') await settle();
         const bookingResult = bookings.ownerAction(action, body);
         if (bookingResult !== null) return send(res, 200, await deliver(bookingResult));
         if (action === 'logout') {
@@ -320,7 +342,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     ? JSON.parse(await readFile(process.env.PIANO_REVIEWER_CONFIG_FILE, 'utf8')) : undefined;
   const portal = await createPortal({ databasePath: process.env.PIANO_PORTAL_DB, googleConfig, reviewerConfig,
     origin: process.env.PIANO_PORTAL_ORIGIN, staticRoot: process.env.PIANO_PORTAL_STATIC,
-    mailer: await createMailer(), ownerEmail: process.env.PIANO_OWNER_EMAIL,
+    mailer: await createMailer(), ownerEmail: process.env.PIANO_OWNER_EMAIL, payments: createPayments(),
     travel: createTravel({ key: process.env.PIANO_MAPS_KEY, from: process.env.PIANO_TRAVEL_FROM || undefined }) });
   portal.server.listen(Number(process.env.PIANO_PORTAL_PORT || 8132), '127.0.0.1');
 }
