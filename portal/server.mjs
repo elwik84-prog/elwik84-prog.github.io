@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { initBookings } from './bookings.mjs';
+import { createMailer } from './mail.mjs';
 import { createGoogleAuth } from './google-auth.mjs';
 import { createReviewerAuth } from './reviewer-auth.mjs';
 import { initReviews } from './reviews.mjs';
@@ -27,7 +28,7 @@ const page = name => `<!doctype html><html lang="en"><head><meta charset="utf-8"
 <header id="portal-header"></header>
 <main id="app" aria-live="polite"></main></body></html>`;
 
-export async function createPortal({ databasePath, googleConfig, googleClient, reviewerConfig, origin, staticRoot, bookingClock, travel = createTravel() }) {
+export async function createPortal({ databasePath, googleConfig, googleClient, reviewerConfig, origin, staticRoot, bookingClock, travel = createTravel(), mailer, ownerEmail }) {
   if (!databasePath || !origin) throw new Error('Database path and exact origin are required');
   const allowedOrigin = new URL(origin).origin;
   await mkdir(path.dirname(databasePath), { recursive: true, mode: 0o700 });
@@ -102,7 +103,14 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
       .run(id, hash(invite), expires, json, hash(json), created);
     return { id, invite, expires };
   };
-  const bookings = initBookings(db, makeAgreement, bookingClock);
+  const bookings = initBookings(db, makeAgreement, bookingClock, { verify: Boolean(mailer), origin: allowedOrigin });
+  // Sends the email a booking step produced. The preview shows it on screen instead.
+  const deliver = async result => {
+    const { mail, ...rest } = result;
+    if (!mail) return rest;
+    try { await mailer.send(mail); } catch (e) { console.error('Booking email failed:', e.message); return { ...rest, mailFailed: true }; }
+    return { ...rest, mailed: mail.to, ...(mailer.preview ? { previewMail: mail } : {}) };
+  };
   const reviews = initReviews(db);
   const send = (res, status, body, type = 'application/json; charset=utf-8', staticFile = false) => {
     res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store',
@@ -166,9 +174,15 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
             .run(id,name,email,topic,message,now());
           return send(res, 201, {ok:true});
         }
-        if (['availability','request','request-status','answer-proposal'].includes(action)) {
+        if (['availability','request','request-status','answer-proposal','verify'].includes(action)) {
           if (limited('booking:' + action + ':' + remote, action === 'request' ? 30 : 300, 3600000)) return send(res, 429, { error: 'Try again later' });
-          const result = bookings.publicAction(action, body);
+          const result = await deliver(bookings.publicAction(action, body));
+          if (action === 'request' && result.mailFailed) {
+            bookings.abandon(result.id);
+            return send(res, 503, { error: 'We could not send the email. Please try again later.' });
+          }
+          if (action === 'verify' && result.first && ownerEmail)
+            await deliver({ mail: { to: ownerEmail, subject: 'New piano lesson request', text: allowedOrigin + '/portal/owner' } });
           return send(res, action === 'request' ? 201 : 200, result);
         }
         if (action === 'demo-invite') {
@@ -212,7 +226,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
           return send(res,result.changes ? 200 : 404,{ok:Boolean(result.changes)});
         }
         const bookingResult = bookings.ownerAction(action, body);
-        if (bookingResult !== null) return send(res, 200, bookingResult);
+        if (bookingResult !== null) return send(res, 200, await deliver(bookingResult));
         if (action === 'logout') {
           res.setHeader('Set-Cookie', auth.logout(req));
           return send(res, 200, { ok: true });
@@ -306,6 +320,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     ? JSON.parse(await readFile(process.env.PIANO_REVIEWER_CONFIG_FILE, 'utf8')) : undefined;
   const portal = await createPortal({ databasePath: process.env.PIANO_PORTAL_DB, googleConfig, reviewerConfig,
     origin: process.env.PIANO_PORTAL_ORIGIN, staticRoot: process.env.PIANO_PORTAL_STATIC,
+    mailer: await createMailer(), ownerEmail: process.env.PIANO_OWNER_EMAIL,
     travel: createTravel({ key: process.env.PIANO_MAPS_KEY, from: process.env.PIANO_TRAVEL_FROM || undefined }) });
   portal.server.listen(Number(process.env.PIANO_PORTAL_PORT || 8132), '127.0.0.1');
 }

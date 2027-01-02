@@ -26,3 +26,10 @@ Run `node --test portal/*.test.mjs src/booking.test.js` for the API and booking 
 The owner workspace can create a private, single-use review invitation after a signed booking has a recorded teaching visit and the owner confirms payment was received. Share the link privately with the customer. The customer signs in, chooses a public display name, rates the lessons and consents to publication. The owner can publish or reject the submitted review. Moderate for privacy, abuse and relevance, regardless of rating. Published reviews appear on the homepage with a verified purchaser badge. The badge relies on the owner's payment confirmation and delivery of the private link. There is no automatic payment processor verification.
 
 Google review sign-in uses the configured Google web client and its existing `/auth/google/callback` URI. Microsoft, Facebook and X require separate app registrations. Supply a machine-local JSON file through `PIANO_REVIEWER_CONFIG_FILE` with optional `microsoft`, `facebook` and `x` objects containing `clientId` and `clientSecret`. Facebook also needs a supported `graphVersion` such as `v23.0`. Register each exact `/auth/reviewer/{provider}/callback` URL. Microsoft must allow personal Microsoft accounts for Outlook users. X requires a confidential OAuth 2.0 client with user authentication. Provider approval and access may be required. Only configured providers are displayed. Keep secrets outside Git and use separate production registrations and data.
+
+## Booking email
+
+A booking is held as unverified until the emailed link is opened; it is released after 24 hours. Set `PIANO_SMTP_URL`
+(SMTP address with its login, kept outside the repository) and `PIANO_MAIL_FROM` to send real email, and
+`PIANO_OWNER_EMAIL` to tell the teacher about new requests. `PIANO_MAIL_PREVIEW=1` shows each email on screen instead and
+is for the preview only. With none of these, booking returns an error.

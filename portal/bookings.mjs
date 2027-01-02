@@ -14,7 +14,24 @@ const ukParts = (date = new Date()) => Object.fromEntries(new Intl.DateTimeForma
 }).formatToParts(date).map(p => [p.type, p.value]));
 const ukNow = clock => { const p = ukParts(clock()); return { date: p.year + '-' + p.month + '-' + p.day, hour: Number(p.hour) + Number(p.minute || 0) / 60 }; };
 const monday = date => new Date(date + 'T00:00:00Z').getUTCDay() === 1;
-export function initBookings(db, makeAgreement, clock = () => new Date()) {
+const holdHours = 24;
+const emails = {
+  en: {
+    verify: ['Confirm your piano lesson request', 'Tap this link to confirm your email and send your request to Elwira. Your time is held for 24 hours.'],
+    proposed: ['Elwira suggests another lesson time', 'See the suggested time and accept or decline it here.'],
+    declined: ['Your piano lesson request', 'Sorry, Elwira cannot take this booking. The time has been released.'],
+    cancelled: ['Your piano lesson booking is cancelled', 'This booking has been cancelled.'],
+    confirmed: ['Your piano lesson is confirmed', 'Please read and sign your lesson agreement here. The link works for 7 days.']
+  },
+  pl: {
+    verify: ['Potwierdź prośbę o lekcję fortepianu', 'Kliknij link, aby potwierdzić e-mail i wysłać prośbę do Elwiry. Termin jest zarezerwowany przez 24 godziny.'],
+    proposed: ['Elwira proponuje inny termin lekcji', 'Zobacz propozycję i zaakceptuj ją lub odrzuć.'],
+    declined: ['Twoja prośba o lekcję fortepianu', 'Niestety Elwira nie może przyjąć tej rezerwacji. Termin został zwolniony.'],
+    cancelled: ['Rezerwacja lekcji została anulowana', 'Ta rezerwacja została anulowana.'],
+    confirmed: ['Lekcja fortepianu potwierdzona', 'Przeczytaj i podpisz umowę. Link działa przez 7 dni.']
+  }
+};
+export function initBookings(db, makeAgreement, clock = () => new Date(), { verify = false, origin = '' } = {}) {
   const now = () => ukNow(clock);
   db.exec(`
     CREATE TABLE IF NOT EXISTS booking_requests (
@@ -50,7 +67,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
     if (!columns.includes('pupil_ages')) db.exec('ALTER TABLE booking_requests ADD COLUMN pupil_ages TEXT');
     if (!columns.includes('pricing_version'))
       db.exec("ALTER TABLE booking_requests ADD COLUMN pricing_version TEXT NOT NULL DEFAULT 'legacy'");
-    for (const column of ['link_token', 'proposed_visits', 'proposal_note', 'customer_answer'])
+    for (const column of ['link_token', 'proposed_visits', 'proposal_note', 'customer_answer', 'terms_accepted'])
       if (!columns.includes(column)) db.exec('ALTER TABLE booking_requests ADD COLUMN ' + column + ' TEXT');
     db.exec('CREATE TABLE IF NOT EXISTS portal_migrations (name TEXT PRIMARY KEY)');
     if (!db.prepare("SELECT 1 FROM portal_migrations WHERE name='quarter-hour-reservations'").get()) {
@@ -125,6 +142,19 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
     if (!quote) fail('Choose a lesson length and type');
     return quote.duration;
   };
+  const pageLink = (r, token = r.link_token) => origin + '/portal/request?lang=' + r.language + '#token=' + token;
+  const mailFor = (r, kind, link) => {
+    const [subject, line] = emails[r.language === 'pl' ? 'pl' : 'en'][kind];
+    return { to: r.email, subject, text: line + (link ? '\n\n' + link : '') + '\n\nElwira Kitala · piano', link };
+  };
+  // A request nobody confirmed by email gives its time back.
+  const expire = () => {
+    const before = new Date(clock().getTime() - holdHours * 3600000).toISOString();
+    for (const r of db.prepare("SELECT id FROM booking_requests WHERE status='unverified' AND created_at<?").all(before)) {
+      release(r.id);
+      db.prepare("UPDATE booking_requests SET status='expired' WHERE id=?").run(r.id);
+    }
+  };
   const durationFor = r => Number(r.duration_per_pupil) * JSON.parse(r.pupils).length;
   const transaction = fn => {
     db.exec('BEGIN IMMEDIATE');
@@ -132,6 +162,12 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
     catch (e) { db.exec('ROLLBACK'); throw e; }
   };
   const publicAction = (action, b) => {
+    expire();
+    if (action === 'verify') {
+      const r = byLink(b.token);
+      if (r.status === 'unverified') db.prepare("UPDATE booking_requests SET status='requested' WHERE id=?").run(r.id);
+      return { status: r.status === 'unverified' ? 'requested' : r.status, email: r.email, first: r.status === 'unverified' };
+    }
     if (action === 'availability') {
       if (b.from != null || b.to != null) {
         if (!validDate(b.from) || !validDate(b.to) || b.to < b.from ||
@@ -205,6 +241,8 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
     if (!customer || !email(contact) || !area || !['individual', 'siblings'].includes(kind) ||
       (kind === 'individual' ? pupils.length !== 1 : pupils.length < 2 || pupils.length > 4) || pupils.some(p => !p) ||
       new Set(pupils.map(p => p.toLowerCase())).size !== pupils.length || b.consent !== true) fail('Complete the request details');
+    if (verify && db.prepare("SELECT COUNT(*) n FROM booking_requests WHERE status='unverified' AND lower(email)=lower(?)").get(contact).n >= 3)
+      fail('Check your email first: you already have requests waiting to be confirmed', 429);
     const minutes = Number(b.minutes ?? (kind === 'siblings' ? 30 : 60));
     const duration = visitDuration(kind, minutes, pupils.length);
     const explicit=b.visits != null;
@@ -219,15 +257,20 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
     transaction(() => {
     if (visits.some(s => occupied(s, duration))) fail('A selected time is no longer available', 409);
     db.prepare('INSERT INTO booking_requests (id,customer,email,area,pupils,kind,language,start_week,weeks,slots,status,created_at,duration_per_pupil,pricing_version,learner_type,visit_count,selected_visits,estimated_miles,pupil_ages) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(key, customer, contact, area, JSON.stringify(pupils), kind, language, startWeek, span, JSON.stringify(explicit?[]:slots), 'requested', new Date().toISOString(), minutes, pricing.version, learnerType, explicit?visits.length:visitCount, explicit?JSON.stringify(visits):null, b.estimatedMiles??null, ages?JSON.stringify(ages):null);
-    db.prepare('UPDATE booking_requests SET link_token=? WHERE id=?').run(link, key);
+      .run(key, customer, contact, area, JSON.stringify(pupils), kind, language, startWeek, span, JSON.stringify(explicit?[]:slots), verify ? 'unverified' : 'requested', clock().toISOString(), minutes, pricing.version, learnerType, explicit?visits.length:visitCount, explicit?JSON.stringify(visits):null, b.estimatedMiles??null, ages?JSON.stringify(ages):null);
+    db.prepare('UPDATE booking_requests SET link_token=?, terms_accepted=? WHERE id=?').run(link, clock().toISOString(), key);
     hold(key, visits, duration);
     });
-    return { id: key, link, visits: visits.length, lessonTotal: quoteLessons({kind, minutes, pupilCount:pupils.length, visits:visits.length}).total / 100 };
+    const done = { id: key, visits: visits.length, lessonTotal: quoteLessons({kind, minutes, pupilCount:pupils.length, visits:visits.length}).total / 100 };
+    if (!verify) return { ...done, link };
+    return { ...done, mail: mailFor({ email: contact, language }, 'verify', pageLink({ language }, link)) };
   };
+  // A request whose email could not be sent must not keep its time.
+  const abandon = key => { release(key); db.prepare("DELETE FROM booking_requests WHERE id=? AND status='unverified'").run(text(key, 64)); };
   const ownerAction = (action, b) => {
+    expire();
     if (action === 'booking-list') {
-      const bookings = db.prepare('SELECT b.*, a.signed_at FROM booking_requests b LEFT JOIN agreements a ON a.id=b.agreement_id ORDER BY b.created_at DESC').all().map(r => {
+      const bookings = db.prepare("SELECT b.*, a.signed_at FROM booking_requests b LEFT JOIN agreements a ON a.id=b.agreement_id WHERE b.status NOT IN ('unverified','expired') ORDER BY b.created_at DESC").all().map(r => {
         const item = decode(r); return { ...item, visits: datesFor(r,item) };
       });
       const visits = db.prepare('SELECT * FROM teaching_visits ORDER BY visit_date DESC').all().map(v => ({
@@ -244,7 +287,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
         if (!['requested', 'proposed'].includes(r.status)) fail('Request is no longer pending', 409);
         release(r.id);
         db.prepare("UPDATE booking_requests SET status='declined' WHERE id=?").run(r.id);
-        return { ok: true };
+        return { ok: true, ...(verify ? { mail: mailFor(r, 'declined') } : {}) };
       }
       if (action === 'propose-booking') {
         if (!['requested', 'proposed'].includes(r.status)) fail('Request is no longer pending', 409);
@@ -255,14 +298,14 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
         hold(r.id, proposed, duration);
         db.prepare("UPDATE booking_requests SET status='proposed', customer_answer=NULL, proposed_visits=?, proposal_note=?, link_token=? WHERE id=?")
           .run(JSON.stringify(proposed), text(b.note, 500), link, r.id);
-        return { link };
+        return { link, ...(verify ? { mail: mailFor(r, 'proposed', pageLink(r, link)) } : {}) };
       }
       if (action === 'cancel-booking') {
         if (r.status !== 'confirmed') fail('Booking is not confirmed', 409);
         db.prepare("UPDATE booking_requests SET status='cancelled' WHERE id=?").run(r.id);
         release(r.id);
         db.prepare('UPDATE agreements SET revoked_at=? WHERE id=? AND signed_at IS NULL').run(new Date().toISOString(), r.agreement_id);
-        return { ok: true };
+        return { ok: true, ...(verify ? { mail: mailFor(r, 'cancelled') } : {}) };
       }
       if (action === 'confirm-booking') {
         if (r.status !== 'requested' || dates.some(s => !future(s) || occupied(s, duration, r.id))) fail('Booking conflicts with a reserved or past time', 409);
@@ -287,7 +330,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
         hold(r.id, dates, duration);
         db.prepare("UPDATE booking_requests SET status='confirmed', agreement_id=?, agreement_input=? WHERE id=?")
           .run(agreement.id, JSON.stringify(input), r.id);
-        return { ...agreement, total: input.total };
+        return { ...agreement, total: input.total, ...(verify ? { mail: mailFor(r, 'confirmed', origin + '/portal/sign#token=' + agreement.invite) } : {}) };
       }
       if (action === 'replace-invite') {
         if (r.status !== 'confirmed') fail('Booking is not confirmed', 409);
@@ -296,7 +339,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
         db.prepare('UPDATE agreements SET revoked_at=? WHERE id=?').run(new Date().toISOString(), r.agreement_id);
         const agreement = makeAgreement(JSON.parse(r.agreement_input));
         db.prepare('UPDATE booking_requests SET agreement_id=? WHERE id=?').run(agreement.id, r.id);
-        return agreement;
+        return { ...agreement, ...(verify ? { mail: mailFor(r, 'confirmed', origin + '/portal/sign#token=' + agreement.invite) } : {}) };
       }
       if (r.status !== 'confirmed' || !db.prepare('SELECT signed_at FROM agreements WHERE id=?').get(r.agreement_id)?.signed_at)
         fail('A confirmed, signed booking is required');
@@ -316,5 +359,5 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
       return { ok: true };
     });
   };
-  return { publicAction, ownerAction };
+  return { publicAction, ownerAction, abandon };
 }

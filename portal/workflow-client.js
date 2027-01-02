@@ -313,8 +313,13 @@ async function booking() {
     const box=document.getElementById('consent'), key=e.learnerType.value+'|'+e.plan.value;
     if(box.dataset.key===key) return;
     box.dataset.key=key;
-    const label=isAdult()?ui.requestConsent:ui.guardianConsent;
-    box.innerHTML=checked('consent',label);
+    const legal=(slug,label)=>'<a href="/'+(lang==='pl'?'pl/':'')+'legal/'+slug+'/" target="_blank" rel="noopener">'+label+'</a>';
+    const agree=lang==='pl'
+      ? 'Akceptuję '+legal('booking','warunki rezerwacji')+' i zapoznałem(-am) się z '+legal('privacy','informacją o prywatności')+'.'
+      : 'I agree to the '+legal('booking','booking terms')+' and have read the '+legal('privacy','privacy notice')+'.';
+    const who=isAdult()?'':(lang==='pl'?' Jestem rodzicem lub opiekunem i akceptuję '+legal('safeguarding','zasady bezpieczeństwa')+'.'
+      : ' I am the parent or guardian and accept the '+legal('safeguarding','safeguarding arrangements')+'.');
+    box.innerHTML='<label class="check"><input type="checkbox" required name="consent"><span>'+agree+who+'</span></label>';
   };
   if(sample==='individual' || sample==='siblings') {
     contactNames.guardian='Demo Parent';childCount=sample==='siblings'?2:1;
@@ -416,33 +421,38 @@ async function booking() {
       pupils:isAdult()?[e.customer.value]:childNames.slice(0,childCount),
       pupilAges:isAdult()?null:childAges.slice(0,childCount).map(Number)};
     const result=await api('request',{...data,visits:calendar.getVisits()});
-    const link=location.origin+'/portal/request?lang='+lang+'#token='+result.link;
-    start(w.sent); app.innerHTML+='<section><p>'+w.pending+'</p><input readonly id="private-link" aria-label="'+held.link+'" value="'+esc(link)+'">'+
-      '<p><a class="button" href="'+esc(link)+'">'+held.view+'</a> <button type="button" id="copy-link">'+w.copy+'</button></p><a href="'+url('')+'">'+w.back+'</a></section>';
-    bind('#copy-link',async()=>{await navigator.clipboard.writeText(link);document.getElementById('copy-link').textContent=w.copied;});
+    start(held.check); app.innerHTML+='<section><p>'+held.sentTo+' <strong>'+esc(data.email)+'</strong>.</p><p>'+held.tap+'</p>'+
+      previewNote(result)+'<a href="'+url('')+'">'+w.back+'</a></section>';
   }
 }
+const previewNote = r => r.previewMail ? '<div class="notice"><p>'+(lang==='pl'?'Tylko wersja testowa: e-mail nie jest wysyłany. Oto jego treść.':'Preview only: no email is sent. This is what it would say.')+
+  '</p><p><strong>'+esc(r.previewMail.subject)+'</strong></p>'+(r.previewMail.link?'<a class="button" href="'+esc(r.previewMail.link)+'" target="_blank" rel="noopener">'+(lang==='pl'?'Otwórz link z e-maila':'Open the email link')+'</a>':'')+'</div>' : '';
 const held = lang==='pl' ? {
-  title:'Twoja rezerwacja', link:'Prywatny link do rezerwacji', view:'Zobacz rezerwację', times:'Zarezerwowane terminy', was:'Wybrane wcześniej', proposed:'Elwira proponuje',
+  check:'Sprawdź e-mail', sentTo:'Wysłaliśmy link na', tap:'Kliknij go w ciągu 24 godzin, aby wysłać prośbę. Potem Elwira potwierdzi termin lub zaproponuje inny, również e-mailem.',
+  verified:'E-mail potwierdzony. Prośba została wysłana do Elwiry.', expired:'Link wygasł i termin został zwolniony. Zarezerwuj ponownie.', emailed:'Wysłano e-mail do klienta.',
+  title:'Twoja rezerwacja', times:'Zarezerwowane terminy', was:'Wybrane wcześniej', proposed:'Elwira proponuje',
   waiting:'Termin jest zarezerwowany. Czeka na odpowiedź Elwiry.', accepted:'Nowy termin przyjęty. Elwira go teraz potwierdzi.', offered:'Elwira proponuje inny termin.',
-  confirmed:'Potwierdzone. Elwira prześle umowę.', declined:'Rezerwacja odrzucona. Termin został zwolniony.', cancelled:'Rezerwacja anulowana.',
+  confirmed:'Potwierdzone. Umowę wysłaliśmy e-mailem.', declined:'Rezerwacja odrzucona. Termin został zwolniony.', cancelled:'Rezerwacja anulowana.',
   accept:'Przyjmuję nowy termin', refuse:'Nie pasuje mi', suggest:'Zaproponuj inny termin', note:'Wiadomość (opcjonalnie)', lesson:'Lekcja', date:'Data', time:'Godzina',
-  send:'Wyślij propozycję', tell:'Wyślij ten link klientowi. Strona nie wysyła jeszcze e-maili.', email:'Napisz e-mail', subject:'Twoja lekcja fortepianu', status:'Czeka na odpowiedź klienta', said:'Klient przyjął nowy termin', copy:'Link dla klienta'
+  send:'Wyślij propozycję', tell:'E-mail się nie wysłał. Wyślij ten link klientowi samodzielnie.', email:'Napisz e-mail', subject:'Twoja lekcja fortepianu', status:'Czeka na odpowiedź klienta', said:'Klient przyjął nowy termin', copy:'Link dla klienta'
 } : {
-  title:'Your booking', link:'Private booking link', view:'View your booking', times:'Times held for you', was:'You first chose', proposed:'Elwira suggests',
+  check:'Check your email', sentTo:'We sent a link to', tap:'Tap it within 24 hours to send your request. Elwira then confirms the time or suggests another, also by email.',
+  verified:'Email confirmed. Your request has gone to Elwira.', expired:'This link has expired and the time was released. Please book again.', emailed:'Emailed to the customer.',
+  title:'Your booking', times:'Times held for you', was:'You first chose', proposed:'Elwira suggests',
   waiting:'Your time is held while Elwira checks it.', accepted:'You accepted the new time. Elwira will now confirm it.', offered:'Elwira has suggested another time.',
-  confirmed:'Confirmed. Elwira will send your agreement.', declined:'This booking was declined. The time has been released.', cancelled:'This booking was cancelled.',
+  confirmed:'Confirmed. Your agreement has been emailed to you.', declined:'This booking was declined. The time has been released.', cancelled:'This booking was cancelled.',
   accept:'Accept the new time', refuse:'That does not work', suggest:'Suggest another time', note:'Message (optional)', lesson:'Lesson', date:'Date', time:'Time',
-  send:'Send suggestion', tell:'Send this link to the customer. The site does not send emails yet.', email:'Write the email', subject:'Your piano lesson', status:'Waiting for the customer', said:'The customer accepted the new time', copy:'Customer link'
+  send:'Send suggestion', tell:'The email did not send. Send this link to the customer yourself.', email:'Write the email', subject:'Your piano lesson', status:'Waiting for the customer', said:'The customer accepted the new time', copy:'Customer link'
 };
 const dateList = visits => '<ul>'+visits.map(v=>'<li>'+esc(new Date(v.date+'T12:00:00Z').toLocaleDateString(lang==='pl'?'pl-PL':'en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/London'}))+', '+esc(formatHour(v.hour))+'</li>').join('')+'</ul>';
 async function requestStatus() {
   const token=new URLSearchParams(location.hash.slice(1)).get('token');
   if(!token) return needLink(held.title);
   const show=async()=>{
-    const r=await api('request-status',{token});
+    let r=await api('request-status',{token}), justVerified=false;
+    if(r.status==='unverified') {await api('verify',{token});justVerified=true;r=await api('request-status',{token});}
     start(held.title);
-    const text=r.status==='proposed'?held.offered:r.status==='requested'?(r.answer==='accepted'?held.accepted:held.waiting):held[r.status];
+    const text=justVerified?held.verified:r.status==='proposed'?held.offered:r.status==='requested'?(r.answer==='accepted'?held.accepted:held.waiting):held[r.status];
     app.innerHTML+='<section><p role="status">'+esc(text)+'</p>'+(r.status==='proposed'
       ? '<h2>'+held.proposed+'</h2>'+dateList(r.proposed)+(r.note?'<p>'+esc(r.note)+'</p>':'')+'<h3>'+held.was+'</h3>'+dateList(r.visits)+
         '<button type="button" id="accept-time">'+held.accept+'</button> <button type="button" id="refuse-time">'+held.refuse+'</button>'
@@ -621,7 +631,7 @@ async function owner() {
   const result=(r)=>{
     const box=document.getElementById('result'); box.hidden=false;
     const link=location.origin+'/portal/sign#token='+r.invite;
-    box.innerHTML='<h2>'+w.invite+'</h2><input readonly id="private-link" aria-label="Invitation link"><button id="copy-link">'+w.copy+'</button>';
+    box.innerHTML='<h2>'+w.invite+'</h2>'+(r.mailed?'<p>'+held.emailed+'</p>'+previewNote(r):'')+'<input readonly id="private-link" aria-label="Invitation link"><button id="copy-link">'+w.copy+'</button>';
     box.querySelector('input').value=link;
     bind('#copy-link',async()=>{await navigator.clipboard.writeText(link); document.getElementById('copy-link').textContent=w.copied;});
     box.scrollIntoView({block:'start'});
@@ -652,7 +662,9 @@ async function owner() {
       try {
         const r=await api('propose-booking',{id:b.id,note:d.note,visits:b.visits.map((_,i)=>({date:d['date'+i],hour:Number(d['hour'+i])}))});
         await owner();
-        const box=document.getElementById('result');box.hidden=false;box.innerHTML='';shareLink(box,b,customerLink({...b,link_token:r.link}));box.scrollIntoView({block:'start'});
+        const box=document.getElementById('result');box.hidden=false;box.innerHTML='';
+        if(r.mailed) box.innerHTML='<p>'+held.emailed+'</p>'+previewNote(r); else shareLink(box,b,customerLink({...b,link_token:r.link}));
+        box.scrollIntoView({block:'start'});
       } catch(err){error(err);button.disabled=false;}};
   };
   for (const b of data.bookings) {
@@ -665,7 +677,7 @@ async function owner() {
     requests.append(card);
     if(b.status==='proposed') {
       card.insertAdjacentHTML('beforeend','<p><strong>'+held.status+'</strong></p>'+dateList(JSON.parse(b.proposed_visits)));
-      shareLink(card,b,customerLink(b));suggestForm(card,b);
+      suggestForm(card,b);
       actionButton(card,w.decline,'decline-booking',b.id,()=>refresh());
     }
     if (b.status==='requested') {
