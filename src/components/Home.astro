@@ -1,5 +1,5 @@
 ---
-import MusicHero from './MusicHero.astro';
+import PianoHero from './PianoHero.astro';
 import Base from '../layouts/Base.astro';
 import ServiceCards from './sections/ServiceCards.astro';
 import Steps from './sections/Steps.astro';
@@ -13,7 +13,7 @@ const c = t[lang];
 const hourly = money(pricing.individualHourly).replace(/\.00$/, '');
 ---
 <Base lang={lang} footer={false}>
-  <MusicHero lang={lang} />
+  <PianoHero lang={lang} />
   <ServiceCards c={c} lang={lang} />
 
   <section id="prices" class="wrap home-price-section" aria-labelledby="home-price-title">
