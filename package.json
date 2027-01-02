@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "build:preview": "PUBLIC_PORTAL_PREVIEW=1 astro build",
+    "atlas": "node scripts/ui-atlas/capture.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",
@@ -21,5 +23,8 @@
     "react-dom": "^19.3.1",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "playwright": "^1.60.0"
   }
 }

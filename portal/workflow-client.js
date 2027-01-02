@@ -368,7 +368,7 @@ async function booking() {
     const group=(title,step,body)=>'<section class="review-group"><div class="review-group-heading"><h3>'+esc(title)+'</h3>'+
       '<button type="button" class="review-edit" data-review-edit="'+step+'" aria-label="'+esc(reviewUi.edit+' '+title)+'">'+reviewUi.edit+'</button></div>'+body+'</section>';
     const line=value=>'<p>'+esc(value)+'</p>';
-    const learners=isAdult()?ui.myself:childNames.map((name,i)=>name+(childAges[i]!=='' && childAges[i]!=null?' · '+childAges[i]+' '+ui.childAge:'')).join(', ');
+    const learners=isAdult()?ui.myself:childNames.map((name,i)=>name+(childAges[i]!=='' && childAges[i]!=null?' · '+(lang==='pl'?'wiek ':'age ')+childAges[i]:'')).join(', ');
     const duration=Number(e.minutes.value)*pupilCount();
     const dates=(calendar?.getVisits() || []).map(v=>{
       const date=new Intl.DateTimeFormat(lang==='pl'?'pl-PL':'en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
@@ -440,7 +440,7 @@ async function booking() {
 async function memberPage() {
   const token=new URLSearchParams(location.hash.slice(1)).get('token');
   history.replaceState(null,'',location.pathname+'?lang='+lang);
-  if(!token) throw new Error(w.invalid);
+  if(!token) return needLink(lang==='pl'?'Członkostwo':'Membership');
   const m=await api('membership-read',{token});
   const labels=lang==='pl'?['Członkostwo','Pozostałe kredyty','Wygasa','Zarezerwuj wizytę']:['Membership','Remaining credits','Expires','Book a prepaid visit'];
   start(labels[0]);
@@ -448,6 +448,11 @@ async function memberPage() {
     m.periods.map(p=>'<p>'+labels[1]+' · '+p.remaining+'/4 · '+labels[2]+' '+esc(p.ends)+'</p>').join('')+
     '<a class="button" href="/portal/book?lang='+lang+'#member='+token+'">'+labels[3]+'</a></section>';
 }
+const needLink = title => {
+  start(title);
+  app.innerHTML += '<section><p>' + (lang === 'pl' ? 'Otwórz tę stronę z prywatnego linku od Elwiry. Po odświeżeniu otwórz link ponownie.'
+    : 'Open this page from the private link Elwira sent you. If you refreshed it, open the link again.') + '</p><a class="button" href="' + url('') + '">' + w.back + '</a></section>';
+};
 const agreementRows = s => [[w.tutor,s.tutor],[w.businessAddress,s.businessAddress],[w.businessEmail,s.businessEmail],
   [w.customer,s.customer],...(s.pupils?.length ? [[w.pupil,s.pupils.join(', ')]] : []),[w.location,s.location],[w.first,s.firstDate],[w.schedule,s.schedule],
   [w.kind,s.kind==='siblings'?w.siblings:w.individual],...(s.minutesPerPupil?[[w.length,s.minutesPerPupil]]:[]),
@@ -462,8 +467,8 @@ const download = record => {
 async function sign() {
   const invite=new URLSearchParams(location.hash.slice(1)).get('token');
   history.replaceState(null,'','/portal/sign');
+  if (!invite) return needLink(w.review);
   start(w.review);
-  if (!invite) throw new Error(w.invalid);
   let record=await api('read',{token:invite});
   const s=record.snapshot;
   w=words[s.language] || words.en; document.documentElement.lang=s.language || 'en';
@@ -527,7 +532,7 @@ async function reviewPage() {
     app.innerHTML+='<p>'+esc(invite?reviewWords.signin:reviewWords.invite)+'</p>';
     const labels={google:'Google',microsoft:'Microsoft / Outlook',facebook:'Facebook',x:'X'};
     for (const provider of info.providers)
-      app.innerHTML+='<p><a class="button" href="/auth/reviewer/'+provider+'">'+esc(labels[provider])+'</a></p>';
+      app.innerHTML+='<p><a class="button" href="/auth/reviewer/'+provider+'">'+esc((lang==='pl'?'Zaloguj przez ':'Sign in with ')+labels[provider])+'</a></p>';
     if (!info.providers.length) app.innerHTML+='<p>'+esc(w.error)+'</p>';
     return;
   }

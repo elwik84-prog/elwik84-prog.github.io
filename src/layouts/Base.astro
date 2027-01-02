@@ -142,7 +142,7 @@ const title = `Elwira Kitala – ${c.title}`;
     <nav class="wrap mt-12 border-t border-ink/10 py-6 pb-28 text-sm text-ink/70 md:pb-6" aria-label={legal[lang].label}>
       <p class="mb-3 font-semibold">{legal[lang].label}</p>
       <div class="flex flex-wrap gap-x-5 gap-y-3">
-        {legalSlugs.map((slug) => <a class="underline underline-offset-4" href={link(lang, 'legal/' + slug)}>{legal[lang].pages[slug].title}</a>)}
+        {legalSlugs.map((slug) => <a class="inline-flex min-h-8 items-center underline underline-offset-4" href={link(lang, 'legal/' + slug)}>{legal[lang].pages[slug].title}</a>)}
       </div>
     </nav>
     <script>

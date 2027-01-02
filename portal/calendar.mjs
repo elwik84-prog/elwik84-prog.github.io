@@ -10,14 +10,14 @@ const order=(a,b)=>a.date.localeCompare(b.date)||a.hour-b.hour;
 
 export function mountCalendar(container,{lang='en',today,kind,pupilCount,minutes,mode,api,onChange,initialRepeatCount=null}) {
   const t=lang==='pl'?{
-    legend:'Zielony dzień ma wolne terminy. Kropka oznacza dodaną lekcję.',dayStep:'1. Wybierz dzień',timeStep:'2. Wybierz godzinę',morning:'Rano',afternoon:'Po południu',addLesson:'Dodaj lekcję',saveLesson:'Zapisz zmianę',added:'Lekcja dodana.',pickTime:'Wybierz godzinę, a następnie dodaj lekcję.',repeatHint:'Dodaj tę samą godzinę w kolejnych tygodniach.',duration:'min',localTime:'czas UK',month:'Miesiąc',prev:'Poprzedni miesiąc',next:'Następny miesiąc',date:'Wybierz dzień',times:'Dostępne godziny',
+    legend:'Dni z ciemną cyfrą można zarezerwować. Kropka oznacza dodaną lekcję.',dayStep:'1. Wybierz dzień',timeStep:'2. Wybierz godzinę',morning:'Rano',afternoon:'Po południu',addLesson:'Dodaj lekcję',saveLesson:'Zapisz zmianę',added:'Lekcja dodana.',pickTime:'Wybierz godzinę, a następnie dodaj lekcję.',repeatHint:'Dodaj tę samą godzinę w kolejnych tygodniach.',duration:'min',localTime:'czas UK',month:'Miesiąc',prev:'Poprzedni miesiąc',next:'Następny miesiąc',date:'Wybierz dzień',times:'Dostępne godziny',
     repeat:'Powtarzaj co tydzień',repeatCount:'Liczba tygodni',selected:'Wybrane lekcje',empty:'Wybierz dzień i godzinę.',
     add:'Dodaj',edit:'Zmień',remove:'Usuń',cancel:'Anuluj zmianę',loading:'Ładowanie dostępności…',
     noTimes:'Brak dostępnych godzin.',unavailable:'Termin niedostępny lub nakłada się na inną lekcję.',
     failed:'Nie udało się pobrać terminów.',retry:'Spróbuj ponownie',limit:'Można wybrać do 48 lekcji w ciągu roku.',
     need:'Wybierz co najmniej jedną dostępną lekcję.',multiple:'Wybierz co najmniej dwie lekcje.',uk:'Godziny według czasu UK',days:['Pn','Wt','Śr','Cz','Pt','So','Nd']
   }:{
-    legend:'Green days have availability. A dot marks an added lesson.',dayStep:'1. Choose a day',timeStep:'2. Choose a time',morning:'Morning',afternoon:'Afternoon',addLesson:'Add lesson',saveLesson:'Save changes',added:'Lesson added.',pickTime:'Choose a time, then add the lesson.',repeatHint:'Add the same time in following weeks.',duration:'min',localTime:'UK time',month:'Month',prev:'Previous month',next:'Next month',date:'Choose a date',times:'Available times',
+    legend:'You can book the days with dark numbers. A dot marks an added lesson.',dayStep:'1. Choose a day',timeStep:'2. Choose a time',morning:'Morning',afternoon:'Afternoon',addLesson:'Add lesson',saveLesson:'Save changes',added:'Lesson added.',pickTime:'Choose a time, then add the lesson.',repeatHint:'Add the same time in following weeks.',duration:'min',localTime:'UK time',month:'Month',prev:'Previous month',next:'Next month',date:'Choose a date',times:'Available times',
     repeat:'Repeat weekly',repeatCount:'Number of weeks',selected:'Selected lessons',empty:'Choose a date and time.',
     add:'Add',edit:'Edit',remove:'Remove',cancel:'Cancel editing',loading:'Loading availability…',
     noTimes:'No available times.',unavailable:'This time is unavailable or overlaps another lesson.',

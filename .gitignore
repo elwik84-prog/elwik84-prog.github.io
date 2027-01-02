@@ -1,4 +1,5 @@
 node_modules/
+output/ui-atlas/
 dist/
 .astro/
 .env
