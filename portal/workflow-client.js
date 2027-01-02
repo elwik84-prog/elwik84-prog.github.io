@@ -124,305 +124,147 @@ const home = () => {
     (lang==='pl'?'Strona główna':'Main website')+'</a></p>';
 };
 async function booking() {
-  start(w.title);
+  start(lang==='pl'?'Zarezerwuj lekcję':'Book a lesson');
   const params=new URLSearchParams(location.hash.slice(1));
-  const extra=lang==='pl' ? {
-    plan:'Sposób rezerwacji', single:'Jedna lekcja', bundle:'Wiele lekcji',
-    learner:'Uczeń', adult:'Uczę się samodzielnie jako osoba dorosła', guardian:'Rodzic lub opiekun',
-    adultName:'Imię i nazwisko',
-    adultConsent:'Potwierdzam dane i proszę o rezerwację.'
-  } : {
-    plan:'Booking option', single:'Single lesson', bundle:'Multiple lessons',
-    learner:'Learner', adult:'I am an adult learning for myself', guardian:'Parent or guardian',
-    adultName:'Your full name',
-    adultConsent:'I confirm these details and request a booking.'
-  };
   const ui=lang==='pl' ? {
-    steps:['Dla kogo','Lekcje','Terminy','Dane kontaktowe','Podsumowanie'], who:'Dla kogo są lekcje?',
-    myself:'Dla mnie', children:'Dla mojego dziecka lub dzieci', child:'Dziecko',
-    addChild:'Dodaj kolejne dziecko', remove:'Usuń', childName:'Imię dziecka', childAge:'Wiek w latach',
-    length:'Długość lekcji', each:'min na dziecko', totalTime:'Czas całej wizyty', next:'Dalej',
-    review:'Sprawdź zgłoszenie', step:'Krok', of:'z', schedule:'Terminy wizyt', plan:'Sposób rezerwacji',
-    adultLabel:'Twoje imię i nazwisko', guardianLabel:'Imię i nazwisko rodzica lub opiekuna',
-    guardianConsent:'Potwierdzam, że jestem rodzicem lub opiekunem uprawnionym do rezerwacji i akceptuję ustalenia dotyczące bezpieczeństwa.',
-    requestConsent:'Potwierdzam dane i proszę o rezerwację.', changed:'Zmiana sposobu rezerwacji wyczyściła wybrane terminy.'
+    who:'Dla kogo?', children:'Dla dziecka', myself:'Dla mnie', child:'Dziecko', addChild:'Dodaj dziecko', remove:'Usuń',
+    childName:'Imię dziecka', childAge:'Wiek', length:'Długość lekcji', each:'na dziecko', plan:'Ile lekcji?', single:'Jedna', bundle:'Kilka',
+    yours:'Twoje dane', other:'Inna', adultLabel:'Imię i nazwisko', guardianLabel:'Imię i nazwisko rodzica', address:'Adres lekcji lub kod pocztowy',
+    book:'Rezerwuj', choose:'Wybierz godzinę', lessons:'lekcji', travel:'z dojazdem', later:'dojazd osobno', details:'Szczegóły ceny', then:'Po wybraniu godziny wpiszesz swoje dane.'
   } : {
-    steps:['Who for','Lessons','Schedule','Contact details','Review'], who:'Who are the lessons for?',
-    myself:'Myself', children:'My child or children', child:'Child',
-    addChild:'Add another child', remove:'Remove', childName:'Child’s first name', childAge:'Age in years',
-    length:'Lesson length', each:'min per child', totalTime:'Total visit length', next:'Next',
-    review:'Review your request', step:'Step', of:'of', schedule:'Visit schedule', plan:'Booking option',
-    adultLabel:'Your full name', guardianLabel:'Parent or guardian’s full name',
-    guardianConsent:'I confirm I am the parent or guardian authorised to book for these children and acknowledge the safeguarding arrangements.',
-    requestConsent:'I confirm these details and request a booking.', changed:'Changing the booking option cleared the selected dates.'
+    who:'Who is it for?', children:'My child', myself:'Myself', child:'Child', addChild:'Add another child', remove:'Remove',
+    childName:'Child’s first name', childAge:'Age', length:'Lesson length', each:'per child', plan:'How many lessons?', single:'One', bundle:'Several',
+    yours:'Your details', other:'Other', adultLabel:'Your name', guardianLabel:'Your name (parent or guardian)', address:'Lesson address or postcode',
+    book:'Book', choose:'Choose a time', lessons:'lessons', travel:'incl. travel', later:'travel added after', details:'Price details', then:'Your details come next, once you pick a time.'
   };
-  const reviewUi=lang==='pl' ? {
-    intro:'Sprawdź dane przed wysłaniem.', booking:'Rezerwacja', dates:'Daty i godziny', contact:'Kontakt',
-    edit:'Zmień', price:'Szacowana cena lekcji', visits:'wizyty', perVisit:'za wizytę',
-    info:'Informacje o cenach', infoTitle:'Ceny i rabaty', close:'Zamknij', tiers:'Rabaty za cykl lekcji',
-    travel:'Dojazd zostanie potwierdzony osobno.', travelEstimate:'Szacowana suma z dojazdem',
-    more:'Pokaż wszystkie terminy', sibling:'Stawka dla rodzeństwa obowiązuje przy wspólnej wizycie.'
-  } : {
-    intro:'Check your details before sending.', booking:'Booking', dates:'Dates and times', contact:'Contact',
-    edit:'Edit', price:'Estimated lesson total', visits:'visits', perVisit:'per visit',
-    info:'About pricing', infoTitle:'Pricing and discounts', close:'Close', tiers:'Recurring lesson discounts',
-    travel:'Travel is confirmed separately.', travelEstimate:'Estimated total with travel',
-    more:'Show all dates', sibling:'The sibling rate applies when children share a visit.'
-  };
-  const step=(n,content)=>'<div class="booking-step" data-step="'+n+'"'+(n?' hidden':'')+'><h2 tabindex="-1">'+(n===0?ui.who:ui.steps[n])+'</h2>'+content+'</div>';
-  const recipientChoice=(value,label)=>'<label class="recipient-choice"><input type="radio" name="recipient" value="'+value+'" required> <span>'+label+'</span></label>';
-  app.innerHTML += '<p>'+w.intro+'</p><form id="booking" novalidate>'+
-    '<div class="wizard-progress"><p id="step-status" aria-live="polite"></p><progress id="step-progress" max="5" value="1" aria-labelledby="step-status"></progress></div>'+
-    step(0,'<div class="recipient-choices">'+recipientChoice('adult',ui.myself)+recipientChoice('guardian',ui.children)+'</div>'+
-      '<input type="hidden" name="learnerType" value=""><input type="hidden" name="pupilCount" value="1"><input type="hidden" name="kind" value="individual">'+
-      '<div id="child-controls" hidden></div>')+
-    step(1,select(extra.plan,'plan',[['single',extra.single],['bundle',extra.bundle]])+
-      '<div id="length-choice"></div><p id="duration-summary" class="muted"></p><p id="live-price" aria-live="polite"></p>')+
-    step(2,'<p id="schedule-note" class="notice" hidden>'+ui.changed+'</p><div id="schedule"></div>')+
-    step(3,'<label><span id="contact-name-label"></span><input name="customer" required></label>'+
-      field(w.email,'email','','email')+field(w.area,'area'))+
-    step(4,'<p class="review-intro">'+reviewUi.intro+'</p>'+
-      '<section class="review-price" aria-live="polite"><div class="review-price-heading"><span id="price-heading">'+reviewUi.price+'</span>'+
-      '<button type="button" class="info-button" id="price-info-button" aria-label="'+reviewUi.info+'" aria-haspopup="dialog">i</button></div>'+
-      '<strong id="estimate"></strong><p id="price-meta" class="muted"></p><dl id="breakdown" hidden></dl>'+
-      '<p id="travel-estimate" hidden></p><p class="muted">'+reviewUi.travel+'</p></section>'+
-      '<div id="review-details"></div><div id="consent"></div>'+
-      '<dialog id="price-info" aria-labelledby="price-info-title"><h3 id="price-info-title">'+reviewUi.infoTitle+'</h3>'+
-      '<p>'+reviewUi.sibling+'</p><div id="price-tiers"><h4>'+reviewUi.tiers+'</h4><ul id="tier-list"></ul></div>'+
-      '<p>'+w.travel+'</p><button type="button" id="price-info-close">'+reviewUi.close+'</button></dialog>')+
-    '<div class="wizard-actions"><button type="button" id="wizard-back" hidden>'+w.back+'</button>'+
-    '<button type="button" id="wizard-next">'+ui.next+'</button><button type="submit" id="wizard-submit" hidden>'+w.submit+'</button></div></form>';
-  const f=document.getElementById('booking'), e=f.elements;
+  const choice=(name,value,label,on)=>'<label><input type="radio" name="'+name+'" value="'+value+'"'+(on?' checked':'')+'><span>'+label+'</span></label>';
   const preset=calculatorSelection(new URLSearchParams(location.search));
   const sample=params.get('sample');
-  let calendar=null, currentStep=0, editingReview=false, childCount=sample==='siblings'?2:preset.pupils;
-  let childNames=[], childAges=[], contactNames={adult:'',guardian:''};
-  const pupilCount=()=>Number(e.pupilCount.value);
-  if(!sample) {
-    try {if(!e.area.value) e.area.value=sessionStorage.getItem('lesson-place') || '';} catch {}
-    travelReady().then(ready=>{if(ready) {e.area.id ||= 'area';placePicker(e.area,{lang,onMiles:miles=>{preset.miles=miles;updateEstimate();}});}});
-  }
+  const plan=sample?'bundle':preset.plan;
+  app.innerHTML+='<form id="booking" novalidate>'+
+    '<h3>'+ui.who+'</h3><div class="seg">'+choice('recipient','guardian',ui.children,true)+choice('recipient','adult',ui.myself)+'</div>'+
+    '<div id="child-controls"></div>'+
+    '<h3>'+ui.length+'</h3><div class="seg wrap" id="length-choice"></div>'+
+    '<h3>'+ui.plan+'</h3><div class="seg">'+choice('plan','single',ui.single,plan!=='bundle')+choice('plan','bundle',ui.bundle,plan==='bundle')+'</div>'+
+    '<div id="booking-calendar"></div><p class="muted" id="then">'+ui.then+'</p>'+
+    '<div id="details" hidden><h3>'+ui.yours+'</h3><label><span id="contact-name-label"></span><input name="customer" autocomplete="name" required></label>'+
+    field(w.email,'email','','email','autocomplete="email"')+field(ui.address,'area')+
+    '<details class="price"><summary>'+ui.details+'</summary><dl id="breakdown"></dl><ul id="tier-list"></ul><p class="muted">'+w.travel+'</p></details>'+
+    '<div id="consent"></div></div>'+
+    '<div class="bar"><div><strong id="estimate"></strong><small id="price-meta" aria-live="polite"></small></div>'+
+    '<button type="submit" id="book">'+ui.book+'</button></div></form>';
+  const f=document.getElementById('booking'), e=f.elements;
+  let calendar=null, childCount=sample==='siblings'?2:preset.pupils, childNames=[], childAges=[];
+  const isAdult=()=>e.recipient.value==='adult';
+  const pupilCount=()=>isAdult()?1:childCount;
+  const kind=()=>pupilCount()===1?'individual':'siblings';
+  const options=()=>({kind:kind(),pupilCount:pupilCount(),minutes:Number(e.minutes.value),mode:e.plan.value});
+  let allLengths=false;
   const setLength=(value=60)=>{
     const lengths=Array.from({length:32},(_,i)=>(i+1)*15)
       .map(total=>total/pupilCount()).filter(n=>Number.isInteger(n) && n>=15 && n<=120 && n%5===0);
-    document.getElementById('length-choice').innerHTML=select(ui.length,'minutes',lengths.map(n=>[n,n+' min']));
     const closest=lengths.reduce((best,n)=>Math.abs(n-value)<Math.abs(best-value)?n:best,lengths[0]);
-    e.minutes.value=String(closest);
+    const usual=allLengths?lengths:lengths.filter(n=>[30,45,60].includes(n) || n===closest);
+    document.getElementById('length-choice').innerHTML=usual.map(n=>choice('minutes',n,n+' min',n===closest)).join('')+
+      (usual.length<lengths.length?'<button type="button" class="plain" id="more-lengths">'+ui.other+'</button>':'');
   };
-  const syncKind=()=>{
-    e.pupilCount.value=String(e.learnerType.value==='guardian'?childCount:1);
-    e.kind.value=pupilCount()===1?'individual':'siblings';
-  };
-  const isAdult=()=>e.learnerType.value==='adult';
   const renderChildren=()=>{
     const box=document.getElementById('child-controls');
-    box.hidden=e.learnerType.value!=='guardian';
-    if(box.hidden) {box.innerHTML='';return;}
-    box.innerHTML=Array.from({length:childCount},(_,i)=>
-      '<fieldset class="child-fields"><legend>'+ui.child+' '+(i+1)+'</legend>'+
-      field(ui.childName,'pupil'+i,childNames[i] || '', 'text','')+
-      '<label>'+ui.childAge+'<input type="number" name="pupilAge'+i+'" min="0" max="17" step="1" inputmode="numeric" value="'+esc(childAges[i] || '')+'" '+
-      'required></label>'+
-      (i>0?'<button type="button" data-remove-child="'+i+'" aria-label="'+ui.remove+' '+ui.child+' '+(i+1)+'">'+ui.remove+'</button>':'')+
-      '</fieldset>').join('')+(childCount<4?'<button type="button" id="add-child">+ '+ui.addChild+'</button>':'');
+    box.hidden=isAdult();
+    box.innerHTML=isAdult()?'':Array.from({length:childCount},(_,i)=>
+      '<div class="child">'+field(ui.childName,'pupil'+i,childNames[i] || '')+
+      '<label>'+ui.childAge+'<input type="number" name="pupilAge'+i+'" min="0" max="17" step="1" inputmode="numeric" value="'+esc(childAges[i] || '')+'" required></label>'+
+      (i?'<button type="button" class="plain" data-remove-child="'+i+'" aria-label="'+ui.remove+' '+ui.child+' '+(i+1)+'">×</button>':'')+
+      '</div>').join('')+(childCount<4?'<button type="button" class="plain" id="add-child">+ '+ui.addChild+'</button>':'');
   };
-  const updateWho=()=>{
-    const old=Number(e.minutes?.value || 60);
-    syncKind();renderChildren();setLength(old);bindLength();people();updateEstimate();
-    calendar?.setOptions(calendarOptions());
-  };
-  const recipients=Array.from(f.querySelectorAll('[name="recipient"]'));
-  e.plan.value=sample? 'bundle':preset.plan;
-  if(['individual','siblings'].includes(sample)) {
-    e.learnerType.value='guardian';
-    recipients.forEach(el=>{el.checked=el.value===e.learnerType.value;});
-  }
-  recipients.forEach(el=>el.onchange=()=>{
-    contactNames[e.learnerType.value]=e.customer.value;
-    e.learnerType.value=el.value;updateWho();
-  });
-  document.getElementById('child-controls').onclick=event=>{
-    const button=event.target.closest('button');if(!button) return;
-    if(button.id==='add-child' && childCount<4) {childCount++;}
-    else if(button.dataset.removeChild!=null && childCount>1) {
-      childNames.splice(Number(button.dataset.removeChild),1);childAges.splice(Number(button.dataset.removeChild),1);childCount--;
-    } else return;
-    updateWho();
-    (document.getElementById('add-child') || document.querySelector('#child-controls button:last-of-type'))?.focus();
-  };
-  const count=()=>Math.max(1,calendar?.getVisits().length || 0);
-  const visitLabel=()=>count()===1?(lang==='pl'?'wizyta':'visit'):w.visits;
-  const updateEstimate=()=>{
-    const n=Number(e.minutes.value);
-    document.getElementById('duration-summary').textContent=e.learnerType.value==='guardian'?
-      n+' '+ui.each+' · '+ui.totalTime+': '+(n*pupilCount())+' min':'';
-    const q=quoteLessons({kind:e.kind.value,pupilCount:pupilCount(),minutes:Number(e.minutes.value),visits:count(),version:pricing.version});
-    document.getElementById('price-heading').textContent=reviewUi.price;
-    document.getElementById('estimate').textContent=money(q.total);
-    document.getElementById('price-meta').textContent=count()+' '+visitLabel()+' · '+(n*pupilCount())+' min'+
-      (count()>1?' · '+money(q.perVisit)+' '+reviewUi.perVisit:'');
-    document.getElementById('live-price').textContent=w.estimate+' · '+money(q.total)+' · '+count()+' '+visitLabel();
-    const rows=reviewPriceRows(q);
-    const breakdown=document.getElementById('breakdown');
-    breakdown.hidden=!rows.length;
-    breakdown.innerHTML=rows.map(([key,amount])=>'<dt>'+esc(w[key]+(key==='recurring'?' ('+q.percent+'%)':''))+
-      '</dt><dd>'+esc((amount<0?'−':'')+money(Math.abs(amount)))+'</dd>').join('');
-    const travelEstimate=document.getElementById('travel-estimate');
-    travelEstimate.hidden=true;
-    if(preset.miles>0) {
-      const travel=Math.round(preset.miles*50);
-      travelEstimate.hidden=false;
-      travelEstimate.textContent=reviewUi.travelEstimate+' · '+money(q.total+travel*count());
-    }
-    const tiers=[3,4,8,12,16].map(visits=>({visits,percent:quoteLessons({kind:e.kind.value,
-      pupilCount:pupilCount(),minutes:n,visits,version:pricing.version})?.percent || 0}))
-      .filter((t,i,a)=>t.percent>0 && (i===0 || t.percent!==a[i-1].percent));
-    document.getElementById('price-tiers').hidden=!tiers.length;
-    document.getElementById('tier-list').innerHTML=tiers.map((t,i)=>
-      '<li>'+t.visits+(i===tiers.length-1?'+':tiers[i+1].visits===t.visits+1?'':'–'+(tiers[i+1].visits-1))+
-      ' '+w.visitUnit+' · '+t.percent+'%</li>').join('');
-    if(!calendar?.getVisits().length) {
-      document.getElementById('estimate').textContent=lang==='pl'?'Wybierz termin, aby zobaczyć cenę.':'Choose a lesson to see the price.';
-      breakdown.hidden=true;travelEstimate.hidden=true;
-    }
-  };
-  const people=()=>{
-    document.getElementById('contact-name-label').textContent=isAdult()?ui.adultLabel:ui.guardianLabel;
-    e.customer.value=contactNames[e.learnerType.value] || '';
-  };
-  e.customer.oninput=()=>{contactNames[e.learnerType.value]=e.customer.value;};
-  document.getElementById('child-controls').oninput=event=>{
-    const match=/^pupil(Age)?(\d+)$/.exec(event.target.name);
-    if(match) (match[1]?childAges:childNames)[Number(match[2])]=event.target.value;
-  };
-  const calendarOptions=()=>({kind:e.kind.value,pupilCount:pupilCount(),minutes:Number(e.minutes.value)});
-  let scheduledMode=null;
-  const schedule=()=>{
-    const box=document.getElementById('schedule'), mode=e.plan.value;
-    if(scheduledMode===mode) return;
-    if(calendar?.getVisits().length) document.getElementById('schedule-note').hidden=false;
-    calendar?.destroy();calendar=null;scheduledMode=mode;
-    box.innerHTML='<div id="booking-calendar"></div>';
-    calendar=mountCalendar(document.getElementById('booking-calendar'),{
-      lang,today:ukDate(),...calendarOptions(),mode,api,initialRepeatCount:!sample && new URLSearchParams(location.search).has('visits') && mode==='bundle'?preset.visits:null,onChange:()=>updateEstimate()
-    });
-  };
-  e.plan.onchange=()=>{if(scheduledMode!==null) schedule();updateEstimate();};
-  const bindLength=()=>{e.minutes.onchange=()=>{updateEstimate();calendar?.setOptions(calendarOptions());};};
   const consent=()=>{
-    const box=document.getElementById('consent'), key=e.learnerType.value+'|'+e.plan.value;
-    if(box.dataset.key===key) return;
-    box.dataset.key=key;
     const legal=(slug,label)=>'<a href="/'+(lang==='pl'?'pl/':'')+'legal/'+slug+'/" target="_blank" rel="noopener">'+label+'</a>';
     const agree=lang==='pl'
       ? 'Akceptuję '+legal('booking','warunki rezerwacji')+' i zapoznałem(-am) się z '+legal('privacy','informacją o prywatności')+'.'
       : 'I agree to the '+legal('booking','booking terms')+' and have read the '+legal('privacy','privacy notice')+'.';
     const who=isAdult()?'':(lang==='pl'?' Jestem rodzicem lub opiekunem i akceptuję '+legal('safeguarding','zasady bezpieczeństwa')+'.'
       : ' I am the parent or guardian and accept the '+legal('safeguarding','safeguarding arrangements')+'.');
-    box.innerHTML='<label class="check"><input type="checkbox" required name="consent"><span>'+agree+who+'</span></label>';
+    document.getElementById('consent').innerHTML='<label class="check"><input type="checkbox" required name="consent"><span>'+agree+who+'</span></label>';
+    document.getElementById('contact-name-label').textContent=isAdult()?ui.adultLabel:ui.guardianLabel;
+  };
+  const update=()=>{
+    const visits=calendar?.getVisits() || [], count=Math.max(1,visits.length), minutes=Number(e.minutes.value);
+    const q=quoteLessons({kind:kind(),pupilCount:pupilCount(),minutes,visits:count,version:pricing.version});
+    const travel=preset.miles>0?Math.round(preset.miles*50)*count:0;
+    if(visits.length) {document.getElementById('details').hidden=false;document.getElementById('then').hidden=true;}
+    document.getElementById('estimate').textContent=money(q.total+travel);
+    const when=!visits.length?ui.choose:visits.length>1?visits.length+' '+ui.lessons:
+      new Intl.DateTimeFormat(lang==='pl'?'pl-PL':'en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})
+        .format(new Date(visits[0].date+'T00:00:00Z'))+', '+formatHour(visits[0].hour);
+    document.getElementById('price-meta').textContent=when+' · '+minutes*pupilCount()+' min · '+(travel?ui.travel:ui.later);
+    const rows=reviewPriceRows(q);
+    document.getElementById('breakdown').innerHTML=(rows.length?rows:[['perVisit',q.perVisit]]).map(([key,amount])=>
+      '<dt>'+esc(w[key]+(key==='recurring'?' ('+q.percent+'%)':''))+'</dt><dd>'+esc((amount<0?'−':'')+money(Math.abs(amount)))+'</dd>').join('');
+    const tiers=[3,4,8,12,16].map(n=>({n,percent:quoteLessons({kind:kind(),pupilCount:pupilCount(),minutes,visits:n,version:pricing.version})?.percent || 0}))
+      .filter((x,i,a)=>x.percent>0 && (i===0 || x.percent!==a[i-1].percent));
+    document.getElementById('tier-list').innerHTML=tiers.map(x=>'<li>'+x.n+'+ '+w.visitUnit+' · −'+x.percent+'%</li>').join('');
   };
   if(sample==='individual' || sample==='siblings') {
-    contactNames.guardian='Demo Parent';childCount=sample==='siblings'?2:1;
+    childCount=sample==='siblings'?2:1;
     childNames=Array.from({length:childCount},(_,i)=>'Demo Child '+(i+1));
-    childAges=Array.from({length:childCount},()=> '10');
-    e.email.value='parent@example.invalid';e.area.value='Demo town';
+    childAges=Array.from({length:childCount},()=>'10');
+    e.customer.value='Demo Parent';e.email.value='parent@example.invalid';e.area.value='Demo town';
   }
-  syncKind();renderChildren();setLength(preset.minutes);bindLength();people();
-  const renderStep=(focus=true)=>{
-    document.querySelectorAll('.booking-step').forEach((el,i)=>{el.hidden=i!==currentStep;});
-    document.getElementById('step-status').textContent=ui.step+' '+(currentStep+1)+' '+ui.of+' 5 · '+ui.steps[currentStep];
-    document.getElementById('step-progress').value=currentStep+1;
-    document.getElementById('wizard-back').hidden=currentStep===0;
-    document.getElementById('wizard-next').hidden=currentStep===4;
-    document.getElementById('wizard-submit').hidden=currentStep!==4;
-    if(focus) f.querySelector('[data-step="'+currentStep+'"] h2').focus();
+  renderChildren();setLength(preset.minutes);consent();
+  if(!sample) {
+    try {if(!e.area.value) e.area.value=sessionStorage.getItem('lesson-place') || '';} catch {}
+    travelReady().then(ready=>{if(ready) {e.area.id ||= 'area';placePicker(e.area,{lang,onMiles:miles=>{preset.miles=miles;update();}});}});
+  }
+  calendar=mountCalendar(document.getElementById('booking-calendar'),{
+    lang,today:ukDate(),...options(),api,initialRepeatCount:!sample && new URLSearchParams(location.search).has('visits') && plan==='bundle'?preset.visits:null,onChange:()=>update()
+  });
+  const rebuild=()=>{
+    const old=Number(e.minutes.value || 60);
+    renderChildren();setLength(old);consent();calendar.setOptions(options());update();
   };
-  const validStep=i=>{
-    const section=f.querySelector('[data-step="'+i+'"]');
-    for(const el of section.querySelectorAll('input,select,textarea')) {
-      if(!el.disabled && !el.checkValidity()) {currentStep=i;renderStep(false);el.reportValidity();return false;}
-    }
-    if(i===2) {
-      if(!calendar?.isValid() || (e.plan.value==='bundle' && calendar.getVisits().length<2)) {
-        calendar?.explain();return false;
-      }
-    }
-    return true;
+  f.onchange=event=>{
+    const name=event.target.name;
+    if(name==='recipient') rebuild();
+    else if(name==='minutes' || name==='plan') {calendar.setOptions(options());update();}
   };
-  const review=()=>{
-    if(!isAdult()) {
-      childNames=Array.from({length:childCount},(_,i)=>e['pupil'+i].value);
-      childAges=Array.from({length:childCount},(_,i)=>e['pupilAge'+i].value);
-    }
-    const group=(title,step,body)=>'<section class="review-group"><div class="review-group-heading"><h3>'+esc(title)+'</h3>'+
-      '<button type="button" class="review-edit" data-review-edit="'+step+'" aria-label="'+esc(reviewUi.edit+' '+title)+'">'+reviewUi.edit+'</button></div>'+body+'</section>';
-    const line=value=>'<p>'+esc(value)+'</p>';
-    const learners=isAdult()?ui.myself:childNames.map((name,i)=>name+(childAges[i]!=='' && childAges[i]!=null?' · '+(lang==='pl'?'wiek ':'age ')+childAges[i]:'')).join(', ');
-    const duration=Number(e.minutes.value)*pupilCount();
-    const dates=(calendar?.getVisits() || []).map(v=>{
-      const date=new Intl.DateTimeFormat(lang==='pl'?'pl-PL':'en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
-        .format(new Date(v.date+'T00:00:00Z'));
-      return esc(date+' · '+formatHour(v.hour)+'–'+formatHour(v.hour+duration/60));
-    });
-    const dateList=items=>'<ul class="review-dates">'+items.map(d=>'<li>'+d+'</li>').join('')+'</ul>';
-    const scheduleBody=
-      dateList(dates.slice(0,3))+(dates.length>3?'<details><summary>'+reviewUi.more+' ('+dates.length+')</summary>'+dateList(dates.slice(3))+'</details>':'');
-    document.getElementById('review-details').innerHTML=
-      group(reviewUi.booking,1,line(learners)+line(e.plan.selectedOptions[0].textContent+' · '+duration+' min'))+
-      group(reviewUi.dates,2,scheduleBody)+
-      group(reviewUi.contact,3,line(e.customer.value)+line(e.email.value)+line(e.area.value));
-    consent();e.consent.checked=false;updateEstimate();
+  document.getElementById('length-choice').onclick=event=>{
+    if(event.target.id!=='more-lengths') return;
+    allLengths=true;setLength(Number(e.minutes.value));
   };
-  const next=()=>{
-    if(!validStep(currentStep)) return;
-    if(currentStep===1) schedule();
-    if(editingReview) {
-      const from=currentStep;editingReview=false;
-      for(let i=from+1;i<=3;i++) {
-        if(i===2) schedule();
-        currentStep=i;renderStep(false);
-        if(!validStep(i)) {renderStep();return;}
-      }
-      review();currentStep=4;renderStep();return;
-    }
-    if(currentStep===3) review();
-    currentStep=Math.min(4,currentStep+1);renderStep();updateEstimate();
+  const childBox=document.getElementById('child-controls');
+  childBox.oninput=event=>{
+    const match=/^pupil(Age)?(\d+)$/.exec(event.target.name);
+    if(match) (match[1]?childAges:childNames)[Number(match[2])]=event.target.value;
   };
-  document.getElementById('review-details').onclick=event=>{
-    const button=event.target.closest('[data-review-edit]');if(!button) return;
-    editingReview=true;currentStep=Number(button.dataset.reviewEdit);renderStep();
+  childBox.onclick=event=>{
+    const button=event.target.closest('button');if(!button) return;
+    if(button.id==='add-child') childCount++;
+    else {const i=Number(button.dataset.removeChild);childNames.splice(i,1);childAges.splice(i,1);childCount--;}
+    rebuild();
   };
-  const info=document.getElementById('price-info');
-  document.getElementById('price-info-button').onclick=()=>{if(info.showModal) info.showModal();else info.setAttribute('open','');};
-  document.getElementById('price-info-close').onclick=()=>{if(info.close) info.close();else info.removeAttribute('open');};
-  info.onclick=event=>{
-    if(event.target!==info) return;
-    const r=info.getBoundingClientRect();
-    if(event.clientX<r.left || event.clientX>r.right || event.clientY<r.top || event.clientY>r.bottom) {
-      if(info.close) info.close();else info.removeAttribute('open');
-    }
-  };
-  document.getElementById('wizard-next').onclick=next;
-  document.getElementById('wizard-back').onclick=()=>{editingReview=false;currentStep=Math.max(0,currentStep-1);renderStep();};
-  renderStep(false);updateEstimate();
+  update();
   f.onsubmit=async event=>{
     event.preventDefault();
-    if(currentStep<4) {next();return;}
-    for(let i=0;i<5;i++) if(!validStep(i)) return;
-    const button=document.getElementById('wizard-submit');button.disabled=true;
+    if(!calendar.isValid() || (e.plan.value==='bundle' && calendar.getVisits().length<2)) {
+      calendar.explain();document.getElementById('booking-calendar').scrollIntoView({block:'center'});return;
+    }
+    for(const el of f.querySelectorAll('input')) if(!el.checkValidity()) {el.scrollIntoView({block:'center'});el.reportValidity();return;}
+    const button=document.getElementById('book');button.disabled=true;
     try {await sendRequest();} catch(err){
-      if(err.status===409 && calendar) {currentStep=2;renderStep();calendar.refreshAvailability();}
+      if(err.status===409) calendar.refreshAvailability();
       error(err);
     } finally {button.disabled=false;}
   };
   async function sendRequest(){
-    const data={customer:e.customer.value,email:e.email.value,area:e.area.value,kind:e.kind.value,estimatedMiles:preset.miles,
-      minutes:Number(e.minutes.value),learnerType:e.learnerType.value,language:lang,consent:e.consent.checked,
-      pupils:isAdult()?[e.customer.value]:childNames.slice(0,childCount),
-      pupilAges:isAdult()?null:childAges.slice(0,childCount).map(Number)};
+    const adult=isAdult(), names=Array.from({length:childCount},(_,i)=>e['pupil'+i]?.value);
+    const data={customer:e.customer.value,email:e.email.value,area:e.area.value,kind:kind(),estimatedMiles:preset.miles,
+      minutes:Number(e.minutes.value),learnerType:e.recipient.value,language:lang,consent:e.consent.checked,
+      pupils:adult?[e.customer.value]:names,
+      pupilAges:adult?null:Array.from({length:childCount},(_,i)=>Number(e['pupilAge'+i].value))};
     const result=await api('request',{...data,visits:calendar.getVisits()});
     start(held.check); app.innerHTML+='<section><p>'+held.sentTo+' <strong>'+esc(data.email)+'</strong>.</p><p>'+held.tap+'</p>'+
       previewNote(result)+'<a href="'+url('')+'">'+w.back+'</a></section>';
+    window.scrollTo(0,0);
   }
 }
 const previewNote = r => r.previewMail ? '<div class="notice"><p>'+(lang==='pl'?'Tylko wersja testowa: e-mail nie jest wysyłany. Oto jego treść.':'Preview only: no email is sent. This is what it would say.')+
@@ -604,7 +446,7 @@ async function owner() {
   let data, identity;
   try { identity=await api('whoami'); data=await api('booking-list'); } catch(e) { if(e.status===401) return login(); throw e; }
   start(w.owner);
-  app.innerHTML+='<p>'+esc(identity.name)+' · '+esc(identity.email)+'</p>';
+  app.innerHTML+='<p class="muted">'+esc(identity.name)+' · '+esc(identity.email)+'</p>';
   const minutes=data.visits.reduce((n,v)=>n+v.minutes,0), today=ukDate();
   const weekMinutes=data.visits.filter(v=>v.visit_date>=weekStart() && v.visit_date<=today).reduce((n,v)=>n+v.minutes,0);
   const monthMinutes=data.visits.filter(v=>v.visit_date.startsWith(today.slice(0,7))).reduce((n,v)=>n+v.minutes,0);
@@ -631,7 +473,7 @@ async function owner() {
   const result=(r)=>{
     const box=document.getElementById('result'); box.hidden=false;
     const link=location.origin+'/portal/sign#token='+r.invite;
-    box.innerHTML='<h2>'+w.invite+'</h2>'+(r.mailed?'<p>'+held.emailed+'</p>'+previewNote(r):'')+'<input readonly id="private-link" aria-label="Invitation link"><button id="copy-link">'+w.copy+'</button>';
+    box.innerHTML='<h2>'+(r.mailed?w.agreement:w.invite)+'</h2>'+(r.mailed?'<p>'+held.emailed+'</p>'+previewNote(r):'')+'<input readonly id="private-link" aria-label="Invitation link"><button id="copy-link">'+w.copy+'</button>';
     box.querySelector('input').value=link;
     bind('#copy-link',async()=>{await navigator.clipboard.writeText(link); document.getElementById('copy-link').textContent=w.copied;});
     box.scrollIntoView({block:'start'});
@@ -689,7 +531,7 @@ async function owner() {
         field(w.cancellation,'cancellation',lang==='pl'?'Powiadom nauczyciela jak najszybciej':'Contact tutor as soon as possible')+
         field(w.supervision,'supervision',lang==='pl'?'Opiekun pozostaje na miejscu':'Parent remains on premises')+
         '</div>'+checked('checked',w.confirmCheck)+'<button type="submit">'+w.confirm+'</button>';
-      card.append(f);
+      const fold=document.createElement('details');fold.innerHTML='<summary>'+w.confirm+'</summary>';fold.append(f);card.append(fold);
       f.onsubmit=async e=>{e.preventDefault(); const btn=f.querySelector('button');btn.disabled=true;
         try {await refresh(await api('confirm-booking',{...formData(f),id:b.id,guardian:b.learner_type!=='adult'}));} catch(err){error(err);btn.disabled=false;}};
       suggestForm(card,b);
@@ -741,7 +583,7 @@ async function owner() {
   bind('#logout',async()=>{await api('logout');login();});
 }
 function actionButton(card,label,action,id,done) {
-  const button=document.createElement('button');button.textContent=label;card.append(button);
+  const button=document.createElement('button');button.className='plain';button.textContent=label;card.append(button);
   button.onclick=async()=>{if(!confirm(w.confirmAction)) return; button.disabled=true;
     try {await done(await api(action,{id}));} catch(e){error(e);button.disabled=false;}};
 }
