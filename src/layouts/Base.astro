@@ -67,7 +67,6 @@ const title = `Elwira Kitala – ${c.title}`;
       <div class="wrap flex items-center justify-between gap-3 py-3">
         <a href={link(lang)} class="whitespace-nowrap font-display text-xl font-semibold">{page ? c.nav.home : 'Elwira Kitala'}</a>
         <div class="flex items-center gap-2 md:gap-6">
-          {book && <a href={book} class="btn !min-h-[42px] !rounded-full !px-4 !py-2">{booking[lang].short}</a>}
           <a href={link(other, page)} hreflang={other} lang={other} class="language-pill" aria-label={c.switchTo} title={c.switchTo}>
             <img src={`${import.meta.env.BASE_URL.replace(/\/?$/, '/')}images/flags/${flag}.svg`} width="24" height="24" alt="" aria-hidden="true" />
             <span aria-hidden="true">{language}</span>
