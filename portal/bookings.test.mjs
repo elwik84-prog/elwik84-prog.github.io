@@ -29,7 +29,8 @@ test('booking series, sibling signing, conflicts and per-pupil teaching records 
       language:'en',start:'2030-01-07',weeks:4,slots:[{day:0,hour:10}],consent:true};
     assert.equal((await post('request',{...req,start:'2030-01-08'})).status,400);
     assert.equal((await post('request',{...req,slots:[{day:0,hour:10},{day:0,hour:10}]})).status,400);
-    const a=await post('request',req), overlap=await post('request',req);
+    const a=await post('request',req);
+    assert.equal((await post('request',req)).status,409); // the first booking holds its times
     const b=await post('request',{...req,customer:'Demo Guardian',pupils:['B','C'],pupilAges:[8,11],kind:'siblings',
       language:'pl',slots:[{day:1,hour:11}]});
     assert.equal((await post('request',{...req,pupilAges:[18]})).status,400);
@@ -73,7 +74,6 @@ test('booking series, sibling signing, conflicts and per-pupil teaching records 
     assert.equal((await post('confirm-booking',{...details,id:a.body.id})).status,401);
     const confirmed=await post('confirm-booking',{...details,id:a.body.id},cookie);
     assert.equal(confirmed.body.total,130);
-    assert.equal((await post('confirm-booking',{...details,id:overlap.body.id},cookie)).status,409);
     const available=await post('availability',{start:'2030-01-07',weeks:4});
     assert.ok(!available.body.available.some(s=>s.day===0&&s.hour===10));
     const replacement=await post('replace-invite',{id:a.body.id},cookie);
@@ -96,6 +96,30 @@ test('booking series, sibling signing, conflicts and per-pupil teaching records 
     assert.equal(list.body.visits[0].minutes,60);
     assert.equal(list.body.visits[0].pupils.length,2);
     assert.equal((await post('cancel-booking',{id:a.body.id},cookie)).status,200);
+
+    // Suggesting another time moves the hold, and the customer answers from their private link.
+    const at=d=>({...req,visits:[{date:d,hour:12}]}), free=async d=>(await post('availability',{from:d,to:d,kind:'individual',minutes:60})).body.days[d].includes(12);
+    const h=await post('request',at('2030-03-04'));
+    assert.equal(h.status,201); assert.equal(await free('2030-03-04'),false);
+    assert.equal((await post('propose-booking',{id:h.body.id,visits:[{date:'2030-03-05',hour:12}]})).status,401);
+    assert.equal((await post('propose-booking',{id:h.body.id,visits:[{date:'2030-03-05',hour:12},{date:'2030-03-12',hour:12}]},cookie)).status,400);
+    const p=await post('propose-booking',{id:h.body.id,note:'Tuesday?',visits:[{date:'2030-03-05',hour:12}]},cookie);
+    assert.equal(p.body.link,h.body.link);
+    assert.equal(await free('2030-03-04'),true); assert.equal(await free('2030-03-05'),false);
+    assert.equal((await post('confirm-booking',{...details,id:h.body.id},cookie)).status,409);
+    const seen=await post('request-status',{token:h.body.link});
+    assert.deepEqual([seen.body.status,seen.body.note,seen.body.proposed[0].date,seen.body.customer,seen.body.email],['proposed','Tuesday?','2030-03-05',undefined,undefined]);
+    assert.equal((await post('request-status',{token:'0'.repeat(48)})).status,404);
+    assert.equal((await post('answer-proposal',{token:h.body.link,accept:true})).body.status,'requested');
+    assert.equal((await post('answer-proposal',{token:h.body.link,accept:false})).status,409);
+    assert.equal((await post('confirm-booking',{...details,id:h.body.id},cookie)).status,200);
+    const no=await post('request',at('2030-03-11'));
+    await post('propose-booking',{id:no.body.id,visits:[{date:'2030-03-12',hour:12}]},cookie);
+    assert.equal((await post('answer-proposal',{token:no.body.link,accept:false})).body.status,'declined');
+    assert.equal(await free('2030-03-12'),true);
+    const out=await post('request',at('2030-03-18'));
+    assert.equal((await post('decline-booking',{id:out.body.id},cookie)).status,200);
+    assert.equal(await free('2030-03-18'),true);
     await stop(); portal=await createPortal(options); await listen();
     const again=await testLogin(base(),google);
     const persisted=await post('booking-list',{},again.session);

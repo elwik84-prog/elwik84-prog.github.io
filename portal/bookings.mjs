@@ -50,6 +50,8 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
     if (!columns.includes('pupil_ages')) db.exec('ALTER TABLE booking_requests ADD COLUMN pupil_ages TEXT');
     if (!columns.includes('pricing_version'))
       db.exec("ALTER TABLE booking_requests ADD COLUMN pricing_version TEXT NOT NULL DEFAULT 'legacy'");
+    for (const column of ['link_token', 'proposed_visits', 'proposal_note', 'customer_answer'])
+      if (!columns.includes(column)) db.exec('ALTER TABLE booking_requests ADD COLUMN ' + column + ' TEXT');
     db.exec('CREATE TABLE IF NOT EXISTS portal_migrations (name TEXT PRIMARY KEY)');
     if (!db.prepare("SELECT 1 FROM portal_migrations WHERE name='quarter-hour-reservations'").get()) {
       for (const offset of [0.25, 0.5, 0.75])
@@ -109,8 +111,15 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
     : slotsFor(r.start_week,r.weeks,item.slots,Number(r.duration_per_pupil)*item.pupils.length,r.visit_count);
   const future = s => { const n = now(); return s.date > n.date || (s.date === n.date && s.hour > n.hour); };
   const quarters = (s, duration) => Array.from({length:duration / 15}, (_, q) => ({ date:s.date, hour:s.hour + q / 4 }));
-  const occupied = (s, duration) => quarters(s, duration).some(q =>
-    Boolean(db.prepare('SELECT 1 FROM reserved_slots WHERE visit_date=? AND hour=?').get(q.date, q.hour)));
+  const occupied = (s, duration, own = '') => quarters(s, duration).some(q =>
+    Boolean(db.prepare('SELECT 1 FROM reserved_slots WHERE visit_date=? AND hour=? AND booking_id<>?').get(q.date, q.hour, own)));
+  const release = key => db.prepare('DELETE FROM reserved_slots WHERE booking_id=?').run(key);
+  // A booking holds its times from the moment it is made until it is declined or cancelled.
+  const hold = (key, dates, duration) => {
+    release(key);
+    for (const s of dates) for (const q of quarters(s, duration)) db.prepare('INSERT INTO reserved_slots VALUES (?,?,?)').run(q.date, q.hour, key);
+  };
+  const byLink = token => /^[a-f0-9]{48}$/.test(token || '') && db.prepare('SELECT * FROM booking_requests WHERE link_token=?').get(token) || fail('Booking not found', 404);
   const visitDuration = (kind, minutes, pupilCount) => {
     const quote = quoteLessons({kind, minutes, pupilCount, visits:1});
     if (!quote) fail('Choose a lesson length and type');
@@ -162,6 +171,29 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
       }
       return { available };
     }
+    if (action === 'request-status') {
+      const r = byLink(b.token);
+      return { status: r.status, language: r.language, visits: datesFor(r), answer: r.customer_answer,
+        proposed: r.status === 'proposed' ? JSON.parse(r.proposed_visits) : null, note: r.status === 'proposed' ? r.proposal_note : null };
+    }
+    if (action === 'answer-proposal') {
+      return transaction(() => {
+        const r = byLink(b.token);
+        if (r.status !== 'proposed') fail('There is no new time to answer', 409);
+        if (b.accept !== true) {
+          release(r.id);
+          db.prepare("UPDATE booking_requests SET status='declined', customer_answer='declined' WHERE id=?").run(r.id);
+          return { status: 'declined' };
+        }
+        const dates = JSON.parse(r.proposed_visits), duration = durationFor(r);
+        if (dates.some(s => !future(s) || occupied(s, duration, r.id))) fail('A suggested time has passed', 409);
+        const first = dates[0].date, startWeek = plusDays(first, -((new Date(first + 'T00:00:00Z').getUTCDay() + 6) % 7));
+        const span = Math.floor((Date.parse(dates.at(-1).date) - Date.parse(startWeek)) / 86400000 / 7) + 1;
+        db.prepare("UPDATE booking_requests SET status='requested', customer_answer='accepted', selected_visits=?, visit_count=?, start_week=?, weeks=?, slots='[]' WHERE id=?")
+          .run(r.proposed_visits, dates.length, startWeek, span, r.id);
+        return { status: 'requested' };
+      });
+    }
     if (action !== 'request') return null;
     const customer = text(b.customer), contact = text(b.email), area = text(b.area, 100);
     if (!isEstimatedMiles(b.estimatedMiles)) fail('Invalid estimated travel');
@@ -180,13 +212,18 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
     const visits = explicit ? selectedDates(b.visits,duration,true) : slotsFor(b.start, weeks, slots, duration, visitCount, 10);
     if (visits.some(s => !future(s) || occupied(s, duration))) fail('A selected time is no longer available', 409);
     if (!explicit && b.start > plusDays(now().date, 365)) fail('Choose a start within one year');
-    const key = id();
+    const key = id(), link = id();
     const first=visits[0].date, firstDay=new Date(first+'T00:00:00Z').getUTCDay();
     const startWeek=explicit ? plusDays(first,-((firstDay+6)%7)) : b.start;
     const span=explicit ? Math.floor((Date.parse(visits.at(-1).date)-Date.parse(startWeek))/86400000/7)+1 : weeks;
+    transaction(() => {
+    if (visits.some(s => occupied(s, duration))) fail('A selected time is no longer available', 409);
     db.prepare('INSERT INTO booking_requests (id,customer,email,area,pupils,kind,language,start_week,weeks,slots,status,created_at,duration_per_pupil,pricing_version,learner_type,visit_count,selected_visits,estimated_miles,pupil_ages) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .run(key, customer, contact, area, JSON.stringify(pupils), kind, language, startWeek, span, JSON.stringify(explicit?[]:slots), 'requested', new Date().toISOString(), minutes, pricing.version, learnerType, explicit?visits.length:visitCount, explicit?JSON.stringify(visits):null, b.estimatedMiles??null, ages?JSON.stringify(ages):null);
-    return { id: key, visits: visits.length, lessonTotal: quoteLessons({kind, minutes, pupilCount:pupils.length, visits:visits.length}).total / 100 };
+    db.prepare('UPDATE booking_requests SET link_token=? WHERE id=?').run(link, key);
+    hold(key, visits, duration);
+    });
+    return { id: key, link, visits: visits.length, lessonTotal: quoteLessons({kind, minutes, pupilCount:pupils.length, visits:visits.length}).total / 100 };
   };
   const ownerAction = (action, b) => {
     if (action === 'booking-list') {
@@ -198,25 +235,37 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
       }));
       return { bookings, visits };
     }
-    if (!['confirm-booking', 'decline-booking', 'cancel-booking', 'replace-invite', 'record-visit'].includes(action)) return null;
+    if (!['confirm-booking', 'propose-booking', 'decline-booking', 'cancel-booking', 'replace-invite', 'record-visit'].includes(action)) return null;
     return transaction(() => {
       const r = request(b.id);
       if (!r) fail('Booking not found', 404);
       const item = decode(r), duration = durationFor(r), dates = datesFor(r,item);
       if (action === 'decline-booking') {
-        if (r.status !== 'requested') fail('Request is no longer pending', 409);
+        if (!['requested', 'proposed'].includes(r.status)) fail('Request is no longer pending', 409);
+        release(r.id);
         db.prepare("UPDATE booking_requests SET status='declined' WHERE id=?").run(r.id);
         return { ok: true };
+      }
+      if (action === 'propose-booking') {
+        if (!['requested', 'proposed'].includes(r.status)) fail('Request is no longer pending', 409);
+        const proposed = selectedDates(b.visits, duration, true);
+        if (proposed.length !== dates.length) fail('Suggest the same number of lessons');
+        if (proposed.some(s => !future(s) || occupied(s, duration, r.id))) fail('A suggested time is already taken or has passed', 409);
+        const link = r.link_token || id();
+        hold(r.id, proposed, duration);
+        db.prepare("UPDATE booking_requests SET status='proposed', customer_answer=NULL, proposed_visits=?, proposal_note=?, link_token=? WHERE id=?")
+          .run(JSON.stringify(proposed), text(b.note, 500), link, r.id);
+        return { link };
       }
       if (action === 'cancel-booking') {
         if (r.status !== 'confirmed') fail('Booking is not confirmed', 409);
         db.prepare("UPDATE booking_requests SET status='cancelled' WHERE id=?").run(r.id);
-        db.prepare('DELETE FROM reserved_slots WHERE booking_id=?').run(r.id);
+        release(r.id);
         db.prepare('UPDATE agreements SET revoked_at=? WHERE id=? AND signed_at IS NULL').run(new Date().toISOString(), r.agreement_id);
         return { ok: true };
       }
       if (action === 'confirm-booking') {
-        if (r.status !== 'requested' || dates.some(s => !future(s) || occupied(s, duration))) fail('Booking conflicts with a reserved or past time', 409);
+        if (r.status !== 'requested' || dates.some(s => !future(s) || occupied(s, duration, r.id))) fail('Booking conflicts with a reserved or past time', 409);
         const miles = Number(b.miles);
         if (b.miles == null || b.miles === '' || !Number.isFinite(miles) || miles < 0 || miles > 30 || Math.abs(miles * 100 - Math.round(miles * 100)) > 0.00001)
           fail('Enter billable miles from 0 to 30');
@@ -235,7 +284,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date()) {
         };
         if (input.guardian && b.guardian !== true) fail('Confirm the parent or guardian arrangement');
         const agreement = makeAgreement(input);
-        for (const s of dates) for (const q of quarters(s, duration)) db.prepare('INSERT INTO reserved_slots VALUES (?,?,?)').run(q.date, q.hour, r.id);
+        hold(r.id, dates, duration);
         db.prepare("UPDATE booking_requests SET status='confirmed', agreement_id=?, agreement_input=? WHERE id=?")
           .run(agreement.id, JSON.stringify(input), r.id);
         return { ...agreement, total: input.total };

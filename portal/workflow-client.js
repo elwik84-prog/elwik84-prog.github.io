@@ -9,14 +9,14 @@ const words = {
   en: {
     title:'Request piano lessons',
     home:'Lesson portal', book:'Request lessons', owner:'Owner workspace', sample:'Try a sample signature',
-    intro:'Choose your lesson dates and times. Elwira will confirm the schedule and travel before sending an agreement.',
+    intro:'Choose your lesson dates and times. They are held for you, and Elwira will confirm them or suggest another time.',
     contact:'Parent or guardian name', email:'Contact email', area:'Town or postcode', kind:'Visit type',
     individual:'Individual', siblings:'Siblings', length:'Minutes per pupil', count:'Number of visits', tierLabel:'Recurring lesson discounts', visitUnit:'visits', base:'Base lesson price per visit', siblingSaving:'Sibling saving per visit', recurring:'Recurring saving per visit', perVisit:'Lesson price per visit',
     pupil:'Pupil first name', start:'First week beginning (Monday)', weeks:'Number of weeks', frequency:'Visits per week',
     slot:'Weekly time', choose:'Choose a time', estimate:'Estimated lesson total', visits:'visits',
     travel:'Travel is extra at 50p per mile per visit, up to 30 miles. Elwira confirms the billable distance.',
     consent:'I am the parent or guardian and agree to submit this request.', submit:'Send request',
-    sent:'Request saved. Keep this reference for your records.', pending:'This is a request, not a confirmed booking.',
+    sent:'Your time is held', pending:'Elwira will confirm it, decline it or suggest another time. Keep this private link to check and reply.',
     login:'Owner sign-in', key:'Private owner access key', signin:'Sign in', signout:'Sign out',
     requests:'Booking requests', none:'No records yet.', status:'Status', confirm:'Confirm booking and create invitation',
     decline:'Decline request', cancel:'Cancel booking', replace:'Replace unsigned invitation',
@@ -42,14 +42,14 @@ const words = {
   pl: {
     title:'Zapytaj o lekcje fortepianu',
     home:'Portal lekcji', book:'Zapytaj o lekcje', owner:'Panel nauczyciela', sample:'Wypróbuj podpis',
-    intro:'Wybierz daty i godziny lekcji. Elwira potwierdzi terminy i dojazd przed wysłaniem umowy.',
+    intro:'Wybierz daty i godziny lekcji. Zarezerwujemy je dla Ciebie, a Elwira je potwierdzi lub zaproponuje inny termin.',
     contact:'Imię i nazwisko rodzica lub opiekuna', email:'Adres e-mail', area:'Miejscowość lub kod pocztowy',
     kind:'Rodzaj wizyty', individual:'Indywidualna', siblings:'Rodzeństwo', length:'Minuty na ucznia', count:'Liczba wizyt', tierLabel:'Rabaty za cykl lekcji', visitUnit:'wizyt', base:'Cena podstawowa za wizytę', siblingSaving:'Rabat dla rodzeństwa za wizytę', recurring:'Rabat za cykl za wizytę', perVisit:'Cena lekcji za wizytę',
     pupil:'Imię ucznia', start:'Pierwszy tydzień od poniedziałku', weeks:'Liczba tygodni', frequency:'Wizyty w tygodniu',
     slot:'Termin tygodniowy', choose:'Wybierz termin', estimate:'Szacowana cena lekcji', visits:'wizyt',
     travel:'Dojazd dodatkowo 50 pensów za milę na wizytę, do 30 mil. Elwira potwierdzi odległość.',
     consent:'Jestem rodzicem lub opiekunem i zgadzam się wysłać zapytanie.', submit:'Wyślij zapytanie',
-    sent:'Zapytanie zapisane. Zachowaj numer zgłoszenia.', pending:'To zapytanie. Rezerwacja wymaga potwierdzenia.',
+    sent:'Termin jest dla Ciebie zarezerwowany', pending:'Elwira go potwierdzi, odrzuci lub zaproponuje inny. Zachowaj ten prywatny link, aby sprawdzić odpowiedź.',
     login:'Logowanie nauczyciela', key:'Prywatny klucz dostępu', signin:'Zaloguj się', signout:'Wyloguj się',
     requests:'Zapytania o lekcje', none:'Brak zapisów.', status:'Status', confirm:'Potwierdź i utwórz zaproszenie',
     decline:'Odrzuć zapytanie', cancel:'Anuluj rezerwację', replace:'Zastąp niepodpisane zaproszenie',
@@ -416,8 +416,41 @@ async function booking() {
       pupils:isAdult()?[e.customer.value]:childNames.slice(0,childCount),
       pupilAges:isAdult()?null:childAges.slice(0,childCount).map(Number)};
     const result=await api('request',{...data,visits:calendar.getVisits()});
-    start(w.sent); app.innerHTML+='<section><p>'+w.pending+'</p><p class="muted">'+esc(result.id)+'</p><a href="'+url('')+'">'+w.back+'</a></section>';
+    const link=location.origin+'/portal/request?lang='+lang+'#token='+result.link;
+    start(w.sent); app.innerHTML+='<section><p>'+w.pending+'</p><input readonly id="private-link" aria-label="'+held.link+'" value="'+esc(link)+'">'+
+      '<p><a class="button" href="'+esc(link)+'">'+held.view+'</a> <button type="button" id="copy-link">'+w.copy+'</button></p><a href="'+url('')+'">'+w.back+'</a></section>';
+    bind('#copy-link',async()=>{await navigator.clipboard.writeText(link);document.getElementById('copy-link').textContent=w.copied;});
   }
+}
+const held = lang==='pl' ? {
+  title:'Twoja rezerwacja', link:'Prywatny link do rezerwacji', view:'Zobacz rezerwację', times:'Zarezerwowane terminy', was:'Wybrane wcześniej', proposed:'Elwira proponuje',
+  waiting:'Termin jest zarezerwowany. Czeka na odpowiedź Elwiry.', accepted:'Nowy termin przyjęty. Elwira go teraz potwierdzi.', offered:'Elwira proponuje inny termin.',
+  confirmed:'Potwierdzone. Elwira prześle umowę.', declined:'Rezerwacja odrzucona. Termin został zwolniony.', cancelled:'Rezerwacja anulowana.',
+  accept:'Przyjmuję nowy termin', refuse:'Nie pasuje mi', suggest:'Zaproponuj inny termin', note:'Wiadomość (opcjonalnie)', lesson:'Lekcja', date:'Data', time:'Godzina',
+  send:'Wyślij propozycję', tell:'Wyślij ten link klientowi. Strona nie wysyła jeszcze e-maili.', email:'Napisz e-mail', subject:'Twoja lekcja fortepianu', status:'Czeka na odpowiedź klienta', said:'Klient przyjął nowy termin', copy:'Link dla klienta'
+} : {
+  title:'Your booking', link:'Private booking link', view:'View your booking', times:'Times held for you', was:'You first chose', proposed:'Elwira suggests',
+  waiting:'Your time is held while Elwira checks it.', accepted:'You accepted the new time. Elwira will now confirm it.', offered:'Elwira has suggested another time.',
+  confirmed:'Confirmed. Elwira will send your agreement.', declined:'This booking was declined. The time has been released.', cancelled:'This booking was cancelled.',
+  accept:'Accept the new time', refuse:'That does not work', suggest:'Suggest another time', note:'Message (optional)', lesson:'Lesson', date:'Date', time:'Time',
+  send:'Send suggestion', tell:'Send this link to the customer. The site does not send emails yet.', email:'Write the email', subject:'Your piano lesson', status:'Waiting for the customer', said:'The customer accepted the new time', copy:'Customer link'
+};
+const dateList = visits => '<ul>'+visits.map(v=>'<li>'+esc(new Date(v.date+'T12:00:00Z').toLocaleDateString(lang==='pl'?'pl-PL':'en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/London'}))+', '+esc(formatHour(v.hour))+'</li>').join('')+'</ul>';
+async function requestStatus() {
+  const token=new URLSearchParams(location.hash.slice(1)).get('token');
+  if(!token) return needLink(held.title);
+  const show=async()=>{
+    const r=await api('request-status',{token});
+    start(held.title);
+    const text=r.status==='proposed'?held.offered:r.status==='requested'?(r.answer==='accepted'?held.accepted:held.waiting):held[r.status];
+    app.innerHTML+='<section><p role="status">'+esc(text)+'</p>'+(r.status==='proposed'
+      ? '<h2>'+held.proposed+'</h2>'+dateList(r.proposed)+(r.note?'<p>'+esc(r.note)+'</p>':'')+'<h3>'+held.was+'</h3>'+dateList(r.visits)+
+        '<button type="button" id="accept-time">'+held.accept+'</button> <button type="button" id="refuse-time">'+held.refuse+'</button>'
+      : ['requested','confirmed'].includes(r.status)?'<h2>'+held.times+'</h2>'+dateList(r.visits):'')+'</section>';
+    for(const [selector,accept] of [['#accept-time',true],['#refuse-time',false]]) if(document.querySelector(selector))
+      bind(selector,async()=>{if(!accept && !confirm(w.confirmAction)) return;await api('answer-proposal',{token,accept});await show();});
+  };
+  await show();
 }
 const needLink = title => {
   start(title);
@@ -597,13 +630,44 @@ async function owner() {
   const requests=document.getElementById('requests');
   const {business}=await api('business');
   if(!data.bookings.length) requests.textContent=w.none;
+  const customerLink=b=>location.origin+'/portal/request?lang='+b.language+'#token='+b.link_token;
+  const shareLink=(box,b,link)=>{
+    box.insertAdjacentHTML('beforeend','<p>'+held.tell+'</p><input readonly aria-label="'+held.copy+'"><p><button type="button">'+w.copy+'</button> <a class="button">'+held.email+'</a></p>');
+    const input=box.querySelector('input[readonly]:last-of-type'), row=input.nextElementSibling;
+    input.value=link;
+    row.querySelector('button').onclick=async e=>{await navigator.clipboard.writeText(link);e.target.textContent=w.copied;};
+    row.querySelector('a').href='mailto:'+encodeURIComponent(b.email)+'?subject='+encodeURIComponent(held.subject)+'&body='+encodeURIComponent(link);
+  };
+  const suggestForm=(card,b)=>{
+    const times=Array.from({length:33},(_,i)=>10+i/4);
+    const details=document.createElement('details');
+    details.innerHTML='<summary>'+held.suggest+'</summary>';
+    const f=document.createElement('form');
+    f.innerHTML=(b.proposed_visits&&b.status==='proposed'?JSON.parse(b.proposed_visits):b.visits).map((v,i)=>'<fieldset><legend>'+held.lesson+' '+(i+1)+'</legend>'+
+      '<label>'+held.date+'<input type="date" name="date'+i+'" value="'+esc(v.date)+'" min="'+ukDate()+'" required></label>'+
+      '<label>'+held.time+'<select name="hour'+i+'">'+times.map(h=>'<option value="'+h+'"'+(h===v.hour?' selected':'')+'>'+esc(formatHour(h))+'</option>').join('')+'</select></label></fieldset>').join('')+
+      '<label>'+held.note+'<textarea name="note" maxlength="500"></textarea></label><button type="submit">'+held.send+'</button>';
+    details.append(f);card.append(details);
+    f.onsubmit=async event=>{event.preventDefault();const d=formData(f), button=f.querySelector('button');button.disabled=true;
+      try {
+        const r=await api('propose-booking',{id:b.id,note:d.note,visits:b.visits.map((_,i)=>({date:d['date'+i],hour:Number(d['hour'+i])}))});
+        await owner();
+        const box=document.getElementById('result');box.hidden=false;box.innerHTML='';shareLink(box,b,customerLink({...b,link_token:r.link}));box.scrollIntoView({block:'start'});
+      } catch(err){error(err);button.disabled=false;}};
+  };
   for (const b of data.bookings) {
     const card=document.createElement('article');
     card.innerHTML='<h3>'+esc(b.customer)+'</h3><p>'+esc(b.email)+' · '+esc(b.area)+'</p><p>'+esc(pupilSummary(b.pupils,b.pupilAges))+
       ' · '+esc(b.pupils.length)+' · '+esc(b.kind==='siblings'?w.siblings:w.individual)+' · '+b.duration_per_pupil+' min</p><p class="muted">'+esc(scheduleText(b))+
       '</p>'+(b.estimated_miles==null?'':'<p>'+esc(lang==='pl'?'Szacowany dojazd':'Estimated travel')+' · '+esc(b.estimated_miles)+' mi</p>')+
-      '<p>'+w.status+' · '+esc(({requested:lang==='pl'?'Oczekuje':'Requested',confirmed:lang==='pl'?'Potwierdzona':'Confirmed',declined:lang==='pl'?'Odrzucona':'Declined',cancelled:lang==='pl'?'Anulowana':'Cancelled'})[b.status]||b.status)+(b.signed_at?' · '+w.signed:'')+'</p>';
+      '<p>'+w.status+' · '+esc(({requested:lang==='pl'?'Oczekuje':'Requested',confirmed:lang==='pl'?'Potwierdzona':'Confirmed',declined:lang==='pl'?'Odrzucona':'Declined',cancelled:lang==='pl'?'Anulowana':'Cancelled',proposed:lang==='pl'?'Zaproponowano inny termin':'New time suggested'})[b.status]||b.status)+(b.signed_at?' · '+w.signed:'')+'</p>';
+    if(b.status==='requested' && b.customer_answer==='accepted') card.insertAdjacentHTML('beforeend','<p><strong>'+held.said+'</strong></p>');
     requests.append(card);
+    if(b.status==='proposed') {
+      card.insertAdjacentHTML('beforeend','<p><strong>'+held.status+'</strong></p>'+dateList(JSON.parse(b.proposed_visits)));
+      shareLink(card,b,customerLink(b));suggestForm(card,b);
+      actionButton(card,w.decline,'decline-booking',b.id,()=>refresh());
+    }
     if (b.status==='requested') {
       const f=document.createElement('form');
       f.innerHTML='<div class="grid">'+field(w.tutor,'tutor',business.tutor)+
@@ -616,6 +680,7 @@ async function owner() {
       card.append(f);
       f.onsubmit=async e=>{e.preventDefault(); const btn=f.querySelector('button');btn.disabled=true;
         try {await refresh(await api('confirm-booking',{...formData(f),id:b.id,guardian:b.learner_type!=='adult'}));} catch(err){error(err);btn.disabled=false;}};
+      suggestForm(card,b);
       actionButton(card,w.decline,'decline-booking',b.id,()=>refresh());
     } else if (b.status==='confirmed') {
       if (!b.signed_at) actionButton(card,w.replace,'replace-invite',b.id,refresh);
@@ -671,6 +736,7 @@ function actionButton(card,label,action,id,done) {
 if(page==='legacy') { import('/portal/client.js').catch(error); }
 else if(page==='book') booking().catch(error);
 else if(page==='review') reviewPage().catch(error);
+else if(page==='request') requestStatus().catch(error);
 else if(page==='owner') owner().catch(error);
 else if(page==='sign') sign().catch(error);
 else home();

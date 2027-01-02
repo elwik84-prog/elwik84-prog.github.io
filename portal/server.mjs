@@ -166,7 +166,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
             .run(id,name,email,topic,message,now());
           return send(res, 201, {ok:true});
         }
-        if (['availability','request'].includes(action)) {
+        if (['availability','request','request-status','answer-proposal'].includes(action)) {
           if (limited('booking:' + action + ':' + remote, action === 'request' ? 30 : 300, 3600000)) return send(res, 429, { error: 'Try again later' });
           const result = bookings.publicAction(action, body);
           return send(res, action === 'request' ? 201 : 200, result);
@@ -256,8 +256,8 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
         return send(res, 404, { error: 'Not found' });
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'Method not allowed' });
-      if (route === '/portal' || route === '/portal/' || route === '/portal/sign' || route === '/portal/owner' || route === '/portal/book' || route === '/portal/legacy' || route === '/portal/review') {
-        const name = route.endsWith('/sign') ? 'sign' : route.endsWith('/owner') ? 'owner' : route.endsWith('/book') ? 'book' : route.endsWith('/legacy') ? 'legacy' : route.endsWith('/review') ? 'review' : 'home';
+      if (route === '/portal' || route === '/portal/' || route === '/portal/sign' || route === '/portal/owner' || route === '/portal/book' || route === '/portal/legacy' || route === '/portal/review' || route === '/portal/request') {
+        const name = route.endsWith('/sign') ? 'sign' : route.endsWith('/owner') ? 'owner' : route.endsWith('/book') ? 'book' : route.endsWith('/legacy') ? 'legacy' : route.endsWith('/review') ? 'review' : route.endsWith('/request') ? 'request' : 'home';
         return send(res, 200, page(name), 'text/html; charset=utf-8');
       }
       if (['/portal/client.js', '/portal/workflow-client.js', '/portal/calendar.mjs', '/portal/pricing.mjs', '/portal/place-picker.mjs', '/portal/styles.css'].includes(route)) {
