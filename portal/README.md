@@ -30,6 +30,6 @@ Google review sign-in uses the configured Google web client and its existing `/a
 ## Booking email
 
 A booking is held as unverified until the emailed link is opened; it is released after 24 hours. Set `PIANO_SMTP_URL`
-(SMTP address with its login, kept outside the repository) and `PIANO_MAIL_FROM` to send real email, and
+(SMTP address with its login, kept outside the repository) and `PIANO_MAIL_FROM` to send real email, `PIANO_MAIL_REPLY_TO` for where replies go, and
 `PIANO_OWNER_EMAIL` to tell the teacher about new requests. `PIANO_MAIL_PREVIEW=1` shows each email on screen instead and
 is for the preview only. With none of these, booking returns an error.
