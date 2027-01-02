@@ -548,3 +548,22 @@ body > header .wrap > a { color: var(--color-gold-ink); }
   .service-arrows [data-slide-prev], .service-arrows [data-slide-next] { border: 0; background: rgb(255 255 255 / .14); }
   .service-controls button:disabled { opacity: .3; }
 }
+
+/* Closing band and footer: one navy block. */
+.site-end { margin-top: 5rem; background: #14263a; color: #fff; text-align: center; }
+.home .site-end { margin-top: 2rem; }
+.site-end a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.site-end .home-contact { flex-direction: column; justify-content: center; padding-block: 4rem 3.5rem; border-bottom: 1px solid rgb(255 255 255 / .15); }
+.site-end .home-contact p { color: rgb(255 255 255 / .75); }
+.site-end .home-contact .price-rule { margin-inline: auto; }
+.site-end .home-contact .btn { background: #fff; color: #14263a; gap: .4rem; }
+.site-foot { padding-block: 2.5rem max(2rem, env(safe-area-inset-bottom)); font-size: .875rem; }
+.site-foot p { margin: .25rem 0; color: rgb(255 255 255 / .75); }
+.site-foot .site-foot-name { font-family: var(--font-display); font-size: 1.5rem; font-weight: 600; color: #fff; }
+.site-foot nav { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 1.4rem; }
+.site-foot nav a { display: inline-flex; align-items: center; min-height: 44px; }
+.site-foot nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.site-foot-nav { margin-top: .75rem; }
+.site-foot-legal { font-size: .75rem; color: rgb(255 255 255 / .7); }
+.site-foot .site-foot-small { font-size: .75rem; }
+.site-end .home-contact { gap: 1.5rem; }

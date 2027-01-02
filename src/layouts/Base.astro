@@ -4,6 +4,7 @@ import '@fontsource-variable/inter';
 import '../styles/global.css';
 import { t, link } from '../content.js';
 import { legal, legalSlugs } from '../legal.js';
+import EnquiryBand from '../components/sections/EnquiryBand.astro';
 const { lang = 'en', page = '', footer = true, pageTitle = '' } = Astro.props;
 const c = t[lang];
 // Only the publish build sets PUBLIC_LIVE; local previews stay unindexed.
@@ -134,17 +135,24 @@ const title = `Elwira Kitala – ${c.title}`;
       }
     </script>
     <main id="main" class="flex-1"><slot /></main>
-    {footer && (
-      <footer class="mt-20 border-t border-ink/10 py-8 pb-28 md:pb-8">
-        <div class="wrap flex flex-wrap justify-between gap-2 text-sm text-ink/60"><span>© Elwira Kitala</span><span>{c.area}</span>{notifyUrl && <span class="w-full">{visitNote}</span>}</div>
-      </footer>
-    )}
-    <nav class="wrap mt-12 border-t border-ink/10 py-6 pb-28 text-sm text-ink/70 md:pb-6" aria-label={legal[lang].label}>
-      <p class="mb-3 font-semibold">{legal[lang].label}</p>
-      <div class="flex flex-wrap gap-x-5 gap-y-3">
-        {legalSlugs.map((slug) => <a class="inline-flex min-h-8 items-center underline underline-offset-4" href={link(lang, 'legal/' + slug)}>{legal[lang].pages[slug].title}</a>)}
+    <footer class="site-end">
+      {!footer && <EnquiryBand c={c} lang={lang} />}
+      <div class="wrap site-foot">
+        <p class="site-foot-name">Elwira Kitala</p>
+        <p>{c.title}</p>
+        <nav class="site-foot-nav" aria-label={lang === 'pl' ? 'Stopka' : 'Footer'}>
+          <a href={home + '#lessons'}>{c.nav.lessons}</a>
+          <a href={link(lang, 'pricing')}>{lang === 'pl' ? 'Ceny' : 'Prices'}</a>
+          <a href={page === '' ? home + '#about' : link(lang, 'about')}>{c.nav.about}</a>
+          <a href={link(lang, 'contact')}>{c.nav.contact}</a>
+        </nav>
+        <nav class="site-foot-legal" aria-label={legal[lang].label}>
+          {legalSlugs.map((slug) => <a href={link(lang, 'legal/' + slug)}>{legal[lang].pages[slug].title}</a>)}
+        </nav>
+        <p class="site-foot-small">© Elwira Kitala · {c.area}</p>
+        {notifyUrl && <p class="site-foot-small">{visitNote}</p>}
       </div>
-    </nav>
+    </footer>
     <script>
       // Anonymous visit alert, once per browser session. Opening the site with ?me=1 switches it off on that device.
       const visitUrl = document.body.dataset.visitUrl;
