@@ -81,13 +81,23 @@ const api = async (action, data={}) => {
   return result;
 };
 const url = p => '/portal/' + p + '?lang=' + lang;
-const nav = () => '<nav class="portal-nav"><a href="/portal/?lang=' + lang + '">' + w.home + '</a><a href="' +
+// Back and breadcrumbs lead out to the website, so nobody is stuck inside the portal.
+const siteHome = () => lang === 'pl' ? '/pl/' : '/';
+const nav = title => '<nav class="portal-nav"><button type="button" class="plain" id="portal-back">← ' + (lang === 'pl' ? 'Wstecz' : 'Back') + '</button><a class="brand" href="' + siteHome() + '">Elwira Kitala</a><a href="' +
   location.pathname + '?lang=' + (lang === 'en' ? 'pl' : 'en') +
   (page==='book' && location.search.includes('plan=') ? '&amp;' + calculatorParams(calculatorSelection(new URLSearchParams(location.search))) : '') +
-  '">' + w.language + '</a></nav>';
+  '">' + w.language + '</a></nav><nav class="crumbs" aria-label="' + (lang === 'pl' ? 'Okruszki' : 'Breadcrumb') + '"><ol><li><a href="' + siteHome() + '">' +
+  (lang === 'pl' ? 'Strona główna' : 'Home') + '</a></li>' +
+  (['book', 'request', 'home'].includes(page) ? '' : '<li><a href="/portal/?lang=' + lang + '">' + w.home + '</a></li>') +
+  '<li aria-current="page">' + title + '</li></ol></nav>';
 const start = title => {
   document.documentElement.lang = lang;
-  document.getElementById('portal-header').innerHTML = nav();
+  document.getElementById('portal-header').innerHTML = nav(title);
+  // Goes back within the site; from an email link there is nothing to go back to, so it goes home.
+  document.getElementById('portal-back').onclick = () => {
+    if (history.length > 1 && document.referrer.startsWith(location.origin + '/')) history.back();
+    else location.assign(siteHome());
+  };
   app.innerHTML = '<h1>' + title + '</h1>';
 };
 const error = e => {

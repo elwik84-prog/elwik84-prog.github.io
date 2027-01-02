@@ -10,7 +10,11 @@ h2 { font-size: 1.1rem; margin: 0 0 .5rem; }
 h3 { font-size: .85rem; margin: 1.1rem 0 .4rem; }
 p { margin: .5rem 0; }
 header { border-bottom: 1px solid var(--line); padding: .55rem max(1rem, calc((100% - 32rem)/2)); }
-.portal-nav { display: flex; justify-content: space-between; gap: 1rem; margin: 0; font-size: .9rem; }
+.portal-nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0; font-size: .9rem; }
+.portal-nav .plain { min-height: 2.25rem; margin: 0; }
+.portal-nav .brand { color: var(--navy); font: 600 1.05rem Georgia, serif; }
+.crumbs ol { display: flex; flex-wrap: wrap; gap: .4rem; margin: .45rem 0 0; padding: 0; list-style: none; font-size: .8rem; color: var(--muted); }
+.crumbs li + li::before { content: "›"; margin-right: .4rem; }
 a { color: var(--gold-ink); }
 header a { text-decoration: none; font-weight: 600; }
 main { max-width: 34rem; margin: 0 auto; padding: .8rem 1rem 2rem; }
