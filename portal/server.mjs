@@ -4,6 +4,7 @@ import { initMemberships } from './memberships.mjs';
 import { createGoogleAuth } from './google-auth.mjs';
 import { createReviewerAuth } from './reviewer-auth.mjs';
 import { initReviews } from './reviews.mjs';
+import { createTravel } from './travel.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, createHash } from 'node:crypto';
 import { readFile, stat, mkdir, chmod } from 'node:fs/promises';
@@ -27,7 +28,7 @@ const page = name => `<!doctype html><html lang="en"><head><meta charset="utf-8"
 <header id="portal-header"></header>
 <main id="app" aria-live="polite"></main></body></html>`;
 
-export async function createPortal({ databasePath, googleConfig, googleClient, reviewerConfig, origin, staticRoot, bookingClock }) {
+export async function createPortal({ databasePath, googleConfig, googleClient, reviewerConfig, origin, staticRoot, bookingClock, travel = createTravel() }) {
   if (!databasePath || !origin) throw new Error('Database path and exact origin are required');
   const allowedOrigin = new URL(origin).origin;
   await mkdir(path.dirname(databasePath), { recursive: true, mode: 0o700 });
@@ -151,6 +152,12 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
           if (limited('review:' + action + ':' + remote, 120, 3600000)) return send(res, 429, { error: 'Try again later' });
           return send(res, 200, reviews.publicAction(action, body, reviewerAuth.session(req)));
         }
+        if (action === 'travel-ready') return send(res, 200, { ready: travel.ready });
+        if (['travel-places', 'travel-distance'].includes(action)) {
+          // Each lookup can cost money, so cap one visitor and the whole site.
+          if (limited('travel:' + remote, 200, 3600000) || limited('travel-day', 1000, 86400000)) return send(res, 429, { error: 'Try again later' });
+          return send(res, 200, action === 'travel-places' ? await travel.suggest(body.input, body.lang) : await travel.distance(body.id));
+        }
         if (action === 'enquiry-request') {
           if (limited('enquiry:' + remote, 30, 3600000)) return send(res, 429, {error:'Try again later'});
           const name=clean(body.name), email=clean(body.email), topic=clean(body.topic,30), message=clean(body.message,2000);
@@ -257,7 +264,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
         const name = route.endsWith('/sign') ? 'sign' : route.endsWith('/owner') ? 'owner' : route.endsWith('/book') ? 'book' : route.endsWith('/member') ? 'member' : route.endsWith('/legacy') ? 'legacy' : route.endsWith('/review') ? 'review' : 'home';
         return send(res, 200, page(name), 'text/html; charset=utf-8');
       }
-      if (['/portal/client.js', '/portal/workflow-client.js', '/portal/calendar.mjs', '/portal/pricing.mjs', '/portal/styles.css'].includes(route)) {
+      if (['/portal/client.js', '/portal/workflow-client.js', '/portal/calendar.mjs', '/portal/pricing.mjs', '/portal/place-picker.mjs', '/portal/styles.css'].includes(route)) {
         return send(res, 200, await readFile(path.join(here, path.basename(route))), types[path.extname(route)]);
       }
       if (route === '/book/' || route === '/book' || route === '/pl/book/' || route === '/pl/book') {
@@ -302,6 +309,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const reviewerConfig = process.env.PIANO_REVIEWER_CONFIG_FILE
     ? JSON.parse(await readFile(process.env.PIANO_REVIEWER_CONFIG_FILE, 'utf8')) : undefined;
   const portal = await createPortal({ databasePath: process.env.PIANO_PORTAL_DB, googleConfig, reviewerConfig,
-    origin: process.env.PIANO_PORTAL_ORIGIN, staticRoot: process.env.PIANO_PORTAL_STATIC });
+    origin: process.env.PIANO_PORTAL_ORIGIN, staticRoot: process.env.PIANO_PORTAL_STATIC,
+    travel: createTravel({ key: process.env.PIANO_MAPS_KEY, from: process.env.PIANO_TRAVEL_FROM || undefined }) });
   portal.server.listen(Number(process.env.PIANO_PORTAL_PORT || 8132), '127.0.0.1');
 }

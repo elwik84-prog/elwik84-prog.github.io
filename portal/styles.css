@@ -168,3 +168,12 @@ button.calendar-day:focus-visible { outline: 3px solid var(--focus); outline-off
   .calendar-selection li { align-items: flex-start; }
   .calendar-actions { flex-wrap: wrap; }
 }
+
+/* Location search. */
+.place-box { position: relative; display: block; }
+.place-list { position: absolute; z-index: 20; inset: 100% 0 auto; margin: 4px 0 0; padding: 4px; list-style: none; text-align: left; background: #fff; color: #171717; border: 1px solid #d4d4d4; border-radius: 10px; box-shadow: 0 14px 34px rgb(0 0 0 / .16); }
+.place-list[hidden] { display: none; }
+.place-list [role="option"] { display: flex; align-items: center; min-height: 44px; padding: 6px 12px; border-radius: 7px; font-weight: 400; cursor: pointer; }
+.place-list [role="option"]:hover, .place-list [aria-selected="true"] { background: #f3eee2; }
+.place-credit { padding: 6px 12px; color: #5e5e5e; font-size: 12px; font-weight: 400; }
+.place-note { display: block; margin-top: 4px; font-weight: 600; }

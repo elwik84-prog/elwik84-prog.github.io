@@ -1,3 +1,4 @@
+import {placePicker,travelReady} from './place-picker.mjs';
 import { mountCalendar } from './calendar.mjs';
 import { pricing, quoteLessons, reviewPriceRows, money, formatHour, calculatorSelection, calculatorParams } from './pricing.mjs';
 const app = document.getElementById('app');
@@ -206,6 +207,10 @@ async function booking() {
   let calendar=null, currentStep=0, editingReview=false, childCount=member?.pupils.length || (sample==='siblings'?2:preset.pupils);
   let childNames=member?.pupils.slice() || [], childAges=member?.pupilAges?.map(String) || [], contactNames={adult:'',guardian:''};
   const pupilCount=()=>Number(e.pupilCount.value);
+  if(!member && !sample) {
+    try {if(!e.area.value) e.area.value=sessionStorage.getItem('lesson-place') || '';} catch {}
+    travelReady().then(ready=>{if(ready) {e.area.id ||= 'area';placePicker(e.area,{lang,onMiles:miles=>{preset.miles=miles;updateEstimate();}});}});
+  }
   const setLength=(value=60)=>{
     const lengths=Array.from({length:32},(_,i)=>(i+1)*15)
       .map(total=>total/pupilCount()).filter(n=>Number.isInteger(n) && n>=15 && n<=120 && n%5===0 &&

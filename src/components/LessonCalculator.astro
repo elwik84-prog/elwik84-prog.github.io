@@ -42,7 +42,11 @@ const base = link(lang, 'book');
     <label class="block text-sm font-semibold">{c.visits}
       <input class="field" data-calc-field="visits" type="number" min="1" max="48" step="1" value="1" readonly required />
     </label>
-    <label class="block text-sm font-semibold sm:col-span-2">{c.miles}
+    {portal && <label class="block text-sm font-semibold sm:col-span-2" data-calc-place hidden>{pl ? 'Gdzie odbędą się lekcje?' : 'Where will the lessons be?'}
+      <input class="field" id="lesson-place" type="text" maxlength="120" placeholder={pl ? 'Adres lub kod pocztowy' : 'Address or postcode'} />
+      <span class="mt-1 block font-normal text-ink/70">{pl ? 'Dojazd 50 pensów za milę, do 30 mil. Trasę oblicza Google.' : 'Travel is 50p per mile, up to 30 miles. Google works out the driving distance.'}</span>
+    </label>}
+    <label class="block text-sm font-semibold sm:col-span-2" data-calc-miles>{c.miles}
       <input class="field" data-calc-field="miles" type="number" min="0" max="30" step="0.01" />
       <span class="mt-1 block font-normal text-ink/70">{c.hint}</span>
     </label>
@@ -55,6 +59,7 @@ const base = link(lang, 'book');
 </section>
 <script>
   import { calculatorSelection, calculatorQuote, calculatorParams, money } from '../../portal/pricing.mjs';
+  import { placePicker, travelReady } from '../../portal/place-picker.mjs';
   document.querySelectorAll<HTMLElement>('[data-lesson-calculator]').forEach(root => {
     const field = (key: string) => root.querySelector<HTMLInputElement | HTMLSelectElement>('[data-calc-field="' + key + '"]')!;
     const plan = field('plan') as HTMLSelectElement;
@@ -119,5 +124,18 @@ const base = link(lang, 'book');
       }
     });
     update();
+    // With the lookup available, a location replaces typing the miles.
+    const place = root.querySelector<HTMLElement>('[data-calc-place]');
+    if (place) void travelReady().then(ready => {
+      if (!ready) return;
+      place.hidden = false;
+      root.querySelector<HTMLElement>('[data-calc-miles]')!.hidden = true;
+      placePicker(place.querySelector('input')!, { lang: root.dataset.lang, onMiles: (value: number | null, text: string) => {
+        miles.value = value == null ? '' : String(value);
+        // Kept in this tab only, so the address never appears in a link.
+        try { sessionStorage.setItem('lesson-place', text); } catch { /* storage blocked */ }
+        update();
+      } });
+    });
   });
 </script>
