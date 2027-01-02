@@ -139,7 +139,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), { veri
   const byLink = token => /^[a-f0-9]{48}$/.test(token || '') && db.prepare('SELECT * FROM booking_requests WHERE link_token=?').get(token) || fail('Booking not found', 404);
   const visitDuration = (kind, minutes, pupilCount) => {
     const quote = quoteLessons({kind, minutes, pupilCount, visits:1});
-    if (!quote) fail('Choose a lesson length and type');
+    if (!quote || minutes < pricing.minMinutes) fail('Choose a lesson of at least 30 minutes');
     return quote.duration;
   };
   const pageLink = (r, token = r.link_token) => origin + '/portal/request?lang=' + r.language + '#token=' + token;

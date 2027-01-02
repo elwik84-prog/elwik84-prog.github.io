@@ -162,7 +162,7 @@ async function booking() {
   let allLengths=false;
   const setLength=(value=60)=>{
     const lengths=Array.from({length:32},(_,i)=>(i+1)*15)
-      .map(total=>total/pupilCount()).filter(n=>Number.isInteger(n) && n>=15 && n<=120 && n%5===0);
+      .map(total=>total/pupilCount()).filter(n=>Number.isInteger(n) && n>=pricing.minMinutes && n<=120 && n%5===0);
     const closest=lengths.reduce((best,n)=>Math.abs(n-value)<Math.abs(best-value)?n:best,lengths[0]);
     const usual=allLengths?lengths:lengths.filter(n=>[30,45,60].includes(n) || n===closest);
     document.getElementById('length-choice').innerHTML=usual.map(n=>choice('minutes',n,n+' min',n===closest)).join('')+

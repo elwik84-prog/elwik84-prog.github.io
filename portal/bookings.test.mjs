@@ -29,6 +29,7 @@ test('booking series, sibling signing, conflicts and per-pupil teaching records 
       language:'en',start:'2030-01-07',weeks:4,slots:[{day:0,hour:10}],consent:true};
     assert.equal((await post('request',{...req,start:'2030-01-08'})).status,400);
     assert.equal((await post('request',{...req,slots:[{day:0,hour:10},{day:0,hour:10}]})).status,400);
+    assert.equal((await post('request',{...req,minutes:15})).status,400);
     const a=await post('request',req);
     assert.equal((await post('request',req)).status,409); // the first booking holds its times
     const b=await post('request',{...req,customer:'Demo Guardian',pupils:['B','C'],pupilAges:[8,11],kind:'siblings',

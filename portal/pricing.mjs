@@ -4,6 +4,8 @@ export const pricing = Object.freeze({
   individualHourly: 3500,
   siblingHourlyPerPupil: 3000,
   durations: [30, 45, 60, 90, 120],
+  // Elwira teaches nothing shorter. Older saved quotes may still be shorter, so quoteLessons accepts them.
+  minMinutes: 30,
   tiers: [{ visits: 16, percent: 25 }, { visits: 12, percent: 20 }, { visits: 8, percent: 15 }, { visits: 4, percent: 10 }, { visits: 3, percent: 5 }],
 });
 
@@ -68,7 +70,7 @@ export function calculatorSelection(params) {
   const miles = number('miles', null);
   const validPupils = Number.isInteger(pupils) && pupils >= 1 && pupils <= 4 ? pupils : 1;
   const kind = validPupils === 1 ? 'individual' : 'siblings';
-  const validMinutes = quoteLessons({kind, pupilCount:validPupils, minutes, visits:1}) ? minutes : 60;
+  const validMinutes = minutes >= pricing.minMinutes && quoteLessons({kind, pupilCount:validPupils, minutes, visits:1}) ? minutes : 60;
   const visits = plan === 'single' ? 1 :
     Number.isInteger(count) && count >= 3 && count <= 48 ? count : 3;
   return {plan, pupils:validPupils, minutes:validMinutes, visits,

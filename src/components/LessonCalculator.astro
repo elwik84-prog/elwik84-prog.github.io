@@ -74,7 +74,7 @@ const base = link(lang, 'book');
     visits.value = String(initial.visits); miles.value = initial.miles == null ? '' : String(initial.miles);
     const lengths = (preferred: number) => {
       const n = Number(pupils.value);
-      const valid = Array.from({length:22}, (_, i) => 15 + i * 5).filter(m => m * n % 15 === 0);
+      const valid = Array.from({length:19}, (_, i) => 30 + i * 5).filter(m => m * n % 15 === 0);
       minutes.replaceChildren(...valid.map(m => new Option(String(m), String(m))));
       minutes.value = String(valid.includes(preferred) ? preferred : 60);
     };
