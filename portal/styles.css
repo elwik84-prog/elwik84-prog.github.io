@@ -71,6 +71,7 @@ button.link { display: block; min-height: 2rem; margin: .2rem 0 0; padding: 0; b
 .child button { width: 2.6rem; padding: 0; margin: 0; }
 .price dl dt { font-weight: 400; }
 .price ul { padding-left: 1.1rem; margin: .4rem 0; font-size: .85rem; }
+.lessons { padding-left: 1.1rem; } .lessons button { margin: .2rem 0 .2rem .5rem; }
 .bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: .8rem; margin: 1rem -1rem -2rem; padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); }
 .bar div { flex: 1; line-height: 1.3; }
 .bar strong { display: block; font-size: 1.15rem; }

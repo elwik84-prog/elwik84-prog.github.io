@@ -143,3 +143,37 @@ test('cancelling is free with 24 hours’ notice, and the card fee stays with St
     await new Promise(r => portal.server.close(r)); portal.close(); await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('a customer moves a lesson once, and not at short notice', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'piano-move-'));
+  const google = fakeGoogle(), origin = 'https://preview.example', sent = [];
+  let clock = new Date('2030-01-01T08:00:00Z');
+  const portal = await createPortal({ databasePath: path.join(dir, 'test.sqlite'), googleConfig: testConfig, googleClient: google, origin,
+    bookingClock: () => clock, mailer: { send: async m => sent.push(m) } });
+  await new Promise(r => portal.server.listen(0, '127.0.0.1', r));
+  const base = 'http://127.0.0.1:' + portal.server.address().port;
+  const post = async (action, body = {}, cookie = '') => {
+    const r = await fetch(base + '/portal/api/' + action, { method: 'POST',
+      headers: { Origin: origin, 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) }, body: JSON.stringify(body) });
+    return { status: r.status, body: await r.json() };
+  };
+  const first = { date: '2030-01-10', hour: 13 }, second = { date: '2030-01-17', hour: 13 }, later = { date: '2030-01-11', hour: 15 };
+  const req = { customer: 'Demo Parent', email: 'parent@example.invalid', area: 'Demo town', pupils: ['A'], kind: 'individual',
+    language: 'en', visits: [first, second], consent: true };
+  try {
+    await post('request', req);
+    const token = sent.at(-1).link.split('#token=')[1];
+    await post('verify', { token });
+    assert.equal((await post('move-visit', { token, from: first, to: second })).status, 400); // its own other lesson
+    assert.equal((await post('move-visit', { token, from: first, to: later })).status, 200);
+    assert.match(sent.at(-1).text, /moved from 2030-01-10 13:00 to 2030-01-11 15:00/);
+    const now = (await post('request-status', { token })).body;
+    assert.deepEqual(now.visits, [later, second]);
+    assert.deepEqual(now.movable, [false, true]); // once each
+    assert.equal((await post('request', { ...req, visits: [first] })).status, 201); // the old time is free again
+    clock = new Date('2030-01-16T14:00:00Z');
+    assert.equal((await post('move-visit', { token, from: second, to: { date: '2030-01-22', hour: 13 } })).status, 409);
+  } finally {
+    await new Promise(r => portal.server.close(r)); portal.close(); await rm(dir, { recursive: true, force: true });
+  }
+});

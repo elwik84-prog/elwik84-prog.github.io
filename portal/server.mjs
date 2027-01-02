@@ -200,7 +200,7 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
             .run(id,name,email,topic,message,now());
           return send(res, 201, {ok:true});
         }
-        if (['availability','request','request-status','answer-proposal','verify','cancel-request'].includes(action)) {
+        if (['availability','request','request-status','answer-proposal','verify','cancel-request','move-visit'].includes(action)) {
           if (limited('booking:' + action + ':' + remote, action === 'request' ? 30 : 300, 3600000)) return send(res, 429, { error: 'Try again later' });
           if (['request-status','cancel-request'].includes(action) && /^[a-f0-9]{48}$/.test(body.token || '')) await settle(body.token);
           const result = await deliver(bookings.publicAction(action, body));
@@ -212,6 +212,8 @@ export async function createPortal({ databasePath, googleConfig, googleClient, r
             await deliver({ mail: { to: ownerEmail, subject: 'New piano lesson request', text: allowedOrigin + '/portal/owner' } });
           if (action === 'cancel-request' && ownerEmail)
             await deliver({ mail: { to: ownerEmail, subject: 'A piano booking was cancelled', text: allowedOrigin + '/portal/owner' } });
+          if (action === 'move-visit' && ownerEmail)
+            await deliver({ mail: { to: ownerEmail, subject: 'A piano lesson was moved', text: allowedOrigin + '/portal/owner' } });
           return send(res, action === 'request' ? 201 : 200, result);
         }
         if (action === 'demo-invite') {

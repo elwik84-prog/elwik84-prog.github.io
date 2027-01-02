@@ -72,7 +72,7 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), { veri
     if (!columns.includes('pupil_ages')) db.exec('ALTER TABLE booking_requests ADD COLUMN pupil_ages TEXT');
     if (!columns.includes('pricing_version'))
       db.exec("ALTER TABLE booking_requests ADD COLUMN pricing_version TEXT NOT NULL DEFAULT 'legacy'");
-    for (const column of ['link_token', 'proposed_visits', 'proposal_note', 'customer_answer', 'terms_accepted', 'payment', 'paid_at', 'pay_session'])
+    for (const column of ['link_token', 'proposed_visits', 'proposal_note', 'customer_answer', 'terms_accepted', 'payment', 'paid_at', 'pay_session', 'moved_visits'])
       if (!columns.includes(column)) db.exec('ALTER TABLE booking_requests ADD COLUMN ' + column + ' TEXT');
     if (!columns.includes('cancelled_by')) db.exec('ALTER TABLE booking_requests ADD COLUMN cancelled_by TEXT');
     for (const column of ['card_fee', 'refund_due', 'late_charge'])
@@ -197,6 +197,44 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), { veri
     try { const result = fn(); db.exec('COMMIT'); return result; }
     catch (e) { db.exec('ROLLBACK'); throw e; }
   };
+  // Each lesson can be moved once by the customer, and only with the same notice as a free cancellation.
+  const slotKey = s => s.date + '|' + s.hour;
+  const notice = s => startsAt(s) - clock().getTime() >= noticeHours * 3600000;
+  const movable = (r, s) => ['requested', 'confirmed'].includes(r.status) && notice(s) && !JSON.parse(r.moved_visits || '[]').includes(slotKey(s));
+  const moveVisit = b => transaction(() => {
+    const r = byLink(b.token), dates = datesFor(r), duration = durationFor(r);
+    const at = dates.findIndex(s => s.date === b.from?.date && s.hour === b.from?.hour);
+    if (at < 0 || !movable(r, dates[at])) fail('This lesson can no longer be moved here. Please contact Elwira.', 409);
+    const to = selectedDates([b.to], duration, true)[0];
+    if (slotKey(to) === slotKey(dates[at])) fail('Choose a different time');
+    if (!notice(to) || occupied(to, duration, r.id)) fail('A selected time is no longer available', 409);
+    // Checked as a set so the new time cannot overlap the customer's other lessons.
+    const next = selectedDates(dates.map((s, i) => i === at ? to : s), duration);
+    const startWeek = plusDays(next[0].date, -((new Date(next[0].date + 'T00:00:00Z').getUTCDay() + 6) % 7));
+    const span = Math.floor((Date.parse(next.at(-1).date) - Date.parse(startWeek)) / 86400000 / 7) + 1;
+    db.prepare("UPDATE booking_requests SET selected_visits=?, visit_count=?, start_week=?, weeks=?, slots='[]', moved_visits=? WHERE id=?")
+      .run(JSON.stringify(next), next.length, startWeek, span, JSON.stringify([...JSON.parse(r.moved_visits || '[]'), slotKey(to)]), r.id);
+    hold(r.id, next, duration);
+    let invite = null;
+    if (r.agreement_input) {
+      const input = { ...JSON.parse(r.agreement_input), dates: next, firstDate: next[0].date,
+        schedule: next.map(s => s.date + ' ' + formatHour(s.hour) + ' UK').join('\n') };
+      db.prepare('UPDATE booking_requests SET agreement_input=? WHERE id=?').run(JSON.stringify(input), r.id);
+      // An unsigned agreement still shows the old time, so it is replaced.
+      if (!db.prepare('SELECT signed_at FROM agreements WHERE id=?').get(r.agreement_id)?.signed_at) {
+        db.prepare('UPDATE agreements SET revoked_at=? WHERE id=?').run(clock().toISOString(), r.agreement_id);
+        const agreement = makeAgreement(input);
+        db.prepare('UPDATE booking_requests SET agreement_id=? WHERE id=?').run(agreement.id, r.id);
+        invite = agreement.invite;
+      }
+    }
+    const pl = r.language === 'pl';
+    const text = (pl ? 'Lekcja przeniesiona z ' : 'Your lesson has moved from ') + b.from.date + ' ' + formatHour(b.from.hour) +
+      (pl ? ' na ' : ' to ') + to.date + ' ' + formatHour(to.hour) + '.' +
+      (invite ? '\n\n' + (pl ? 'Podpisz zaktualizowaną umowę:' : 'Please sign the updated agreement:') + '\n' + origin + '/portal/sign#token=' + invite : '');
+    return { moved: true, ...(verify ? { mail: { to: r.email, subject: pl ? 'Nowy termin lekcji' : 'Your lesson time has changed',
+      text: text + '\n\n' + pageLink(r) + '\n\nElwira Kitala · piano', link: pageLink(r) } } : {}) };
+  });
   const publicAction = (action, b) => {
     expire();
     if (action === 'verify') {
@@ -247,8 +285,13 @@ export function initBookings(db, makeAgreement, clock = () => new Date(), { veri
       const r = byLink(b.token);
       return { status: r.status, language: r.language, visits: datesFor(r), answer: r.customer_answer, ...money(r),
         cancel: cancellable(r) ? cancellation(r) : null, refund: r.refund_due, charge: r.late_charge,
+        movable: datesFor(r).map(s => movable(r, s)), kind: r.kind, minutes: r.duration_per_pupil,
+        // For "Book again": the holder of this private link gets their own details back.
+        again: { recipient: r.learner_type === 'adult' ? 'adult' : 'guardian', pupils: JSON.parse(r.pupils),
+          ages: r.pupil_ages ? JSON.parse(r.pupil_ages) : [], customer: r.customer, email: r.email, area: r.area, miles: r.estimated_miles },
         proposed: r.status === 'proposed' ? JSON.parse(r.proposed_visits) : null, note: r.status === 'proposed' ? r.proposal_note : null };
     }
+    if (action === 'move-visit') return moveVisit(b);
     if (action === 'cancel-request') {
       return transaction(() => {
         const r = byLink(b.token);

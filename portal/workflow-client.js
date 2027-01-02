@@ -158,6 +158,13 @@ async function booking() {
   const f=document.getElementById('booking'), e=f.elements;
   let calendar=null, childCount=sample==='siblings'?2:preset.pupils, childNames=[], childAges=[];
   const isAdult=()=>e.recipient.value==='adult';
+  let again=null;
+  try {again=JSON.parse(sessionStorage.getItem('piano-rebook'));sessionStorage.removeItem('piano-rebook');} catch {}
+  if(again) {
+    e.recipient.value=again.recipient;
+    if(again.recipient!=='adult') {childCount=again.pupils.length;childNames=again.pupils;childAges=again.ages;}
+    e.customer.value=again.customer;e.email.value=again.email;e.area.value=again.area;
+  }
   const pupilCount=()=>isAdult()?1:childCount;
   const kind=()=>pupilCount()===1?'individual':'siblings';
   const options=()=>({kind:kind(),pupilCount:pupilCount(),minutes:Number(e.minutes.value),mode:e.plan.value});
@@ -274,6 +281,7 @@ async function booking() {
 const previewNote = r => r.previewMail ? '<div class="notice"><p>'+(lang==='pl'?'Tylko wersja testowa: e-mail nie jest wysyłany. Oto jego treść.':'Preview only: no email is sent. This is what it would say.')+
   '</p><p><strong>'+esc(r.previewMail.subject)+'</strong></p>'+(r.previewMail.link?'<a class="button" href="'+esc(r.previewMail.link)+'" target="_blank" rel="noopener">'+(lang==='pl'?'Otwórz link z e-maila':'Open the email link')+'</a>':'')+'</div>' : '';
 const held = lang==='pl' ? {
+  change:'Zmień termin', moveTo:'Przenieś na ten termin', moveHint:'Każdą lekcję można przenieść raz, co najmniej 24 godziny przed nią.', moved:'Termin zmieniony.', again:'Zarezerwuj ponownie',
   cancelTitle:'Odwołaj rezerwację', policy:'Bezpłatnie do 24 godzin przed lekcją. Późniejsze odwołanie lekcji jest płatne w całości. Przy płatności kartą opłata za obsługę karty nie jest zwracana.', cancelAsk:'Odwołać rezerwację?', getBack:'Otrzymasz zwrot', cardFee:'bez opłaty za kartę', lessFee:'minus opłata Stripe za kartę', lateLesson:'lekcja za mniej niż 24 godziny, płatna w całości', stillDue:'Do zapłaty:', noCharge:'Bez opłat', willRefund:'Elwira zwróci', noRefund:'Zwrot nie przysługuje.', byCustomer:'Odwołane przez klienta', lateDue:'Późne odwołanie, należność:', giveBackSum:'Zwróć w Stripe:',
   paid:'Zapłacono online', refund:'Zwrot wykona Elwira.', payNow:'Zapłać teraz', inPerson:'Płatność na lekcji', payPreview:'Wersja testowa: płatność kartą nie jest jeszcze podłączona, nic nie zostało pobrane.', unpaid:'Online, jeszcze nie zapłacono', payment:'Płatność', giveBack:'Zwróć te pieniądze w Stripe.', paidTerms:'Zapłacono online',
   check:'Sprawdź e-mail', sentTo:'Wysłaliśmy link na', tap:'Kliknij go w ciągu 24 godzin, aby wysłać prośbę. Potem Elwira potwierdzi termin lub zaproponuje inny, również e-mailem.',
@@ -284,6 +292,7 @@ const held = lang==='pl' ? {
   accept:'Przyjmuję nowy termin', refuse:'Nie pasuje mi', suggest:'Zaproponuj inny termin', note:'Wiadomość (opcjonalnie)', lesson:'Lekcja', date:'Data', time:'Godzina',
   send:'Wyślij propozycję', tell:'E-mail się nie wysłał. Wyślij ten link klientowi samodzielnie.', email:'Napisz e-mail', subject:'Twoja lekcja fortepianu', status:'Czeka na odpowiedź klienta', said:'Klient przyjął nowy termin', copy:'Link dla klienta'
 } : {
+  change:'Change time', moveTo:'Move to this time', moveHint:'Each lesson can be moved once, at least 24 hours before it.', moved:'Time changed.', again:'Book again',
   cancelTitle:'Cancel booking', policy:'Free up to 24 hours before a lesson. A lesson cancelled later is charged in full. If you paid by card, the card processing fee is not refunded.', cancelAsk:'Cancel this booking?', getBack:'You get back', cardFee:'after the card fee of', lessFee:'less Stripe’s card fee', lateLesson:'lesson starts within 24 hours and is charged in full', stillDue:'Still to pay:', noCharge:'Nothing to pay', willRefund:'Elwira will refund', noRefund:'No refund is due.', byCustomer:'Cancelled by the customer', lateDue:'Late cancellation, owed to you:', giveBackSum:'Refund in Stripe:',
   paid:'Paid online', refund:'Elwira will refund you.', payNow:'Pay now', inPerson:'Pay in person', payPreview:'Preview only: card payment is not connected yet, so nothing was taken.', unpaid:'Online, not paid yet', payment:'Payment', giveBack:'Refund this in Stripe.', paidTerms:'Paid online',
   check:'Check your email', sentTo:'We sent a link to', tap:'Tap it within 24 hours to send your request. Elwira then confirms the time or suggests another, also by email.',
@@ -295,18 +304,45 @@ const held = lang==='pl' ? {
   send:'Send suggestion', tell:'The email did not send. Send this link to the customer yourself.', email:'Write the email', subject:'Your piano lesson', status:'Waiting for the customer', said:'The customer accepted the new time', copy:'Customer link'
 };
 const dateList = visits => '<ul>'+visits.map(v=>'<li>'+esc(new Date(v.date+'T12:00:00Z').toLocaleDateString(lang==='pl'?'pl-PL':'en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/London'}))+', '+esc(formatHour(v.hour))+'</li>').join('')+'</ul>';
+// Each lesson with its own "Change time" button while it can still be moved.
+const heldList = r => '<ul class="lessons">'+r.visits.map((v,i)=>dateList([v]).replace(/^<ul>|<\/ul>$/g,'')
+  .replace('</li>',(r.movable[i]?' <button type="button" class="plain" data-move="'+i+'">'+held.change+'</button>':'')+'</li>')).join('')+'</ul>'+
+  (r.movable.some(Boolean)?'<p class="muted">'+held.moveHint+'</p><div id="mover" hidden></div>':'');
+const bookAgain = r => '<p><button type="button" id="book-again">'+held.again+'</button></p>';
+function startMove(r,index,token,done) {
+  const box=document.getElementById('mover');
+  box.hidden=false;box.innerHTML='<div></div><button type="button" id="move-save" disabled>'+held.moveTo+'</button>';
+  const save=box.querySelector('#move-save');
+  const calendar=mountCalendar(box.firstChild,{lang,today:ukDate(),kind:r.kind,pupilCount:r.again.pupils.length,minutes:r.minutes,mode:'single',api,
+    onChange:visits=>{save.disabled=!visits.length;}});
+  save.onclick=async()=>{
+    const to=calendar.getVisits()[0];
+    if(!to) return;
+    save.disabled=true;
+    try {const result=await api('move-visit',{token,from:r.visits[index],to});await done(result);}
+    catch(e) {error(e);calendar.refreshAvailability();save.disabled=false;}
+  };
+  box.scrollIntoView({block:'start',behavior:'smooth'});
+  return calendar;
+}
 async function requestStatus() {
   const token=new URLSearchParams(location.hash.slice(1)).get('token');
   if(!token) return needLink(held.title);
-  const show=async()=>{
+  const show=async(moved=null)=>{
     let r=await api('request-status',{token}), justVerified=false;
     if(r.status==='unverified') {await api('verify',{token});justVerified=true;r=await api('request-status',{token});}
     start(held.title);
-    const text=justVerified?held.verified:r.status==='proposed'?held.offered:r.status==='requested'?(r.answer==='accepted'?held.accepted:held.waiting):held[r.status];
+    const text=moved?held.moved:justVerified?held.verified:r.status==='proposed'?held.offered:r.status==='requested'?(r.answer==='accepted'?held.accepted:held.waiting):held[r.status];
     app.innerHTML+='<section><p role="status">'+esc(text)+'</p>'+(r.status==='proposed'
       ? '<h2>'+held.proposed+'</h2>'+dateList(r.proposed)+(r.note?'<p>'+esc(r.note)+'</p>':'')+'<h3>'+held.was+'</h3>'+dateList(r.visits)+
         '<button type="button" id="accept-time">'+held.accept+'</button> <button type="button" id="refuse-time">'+held.refuse+'</button>'
-      : ['requested','confirmed'].includes(r.status)?'<h2>'+held.times+'</h2>'+dateList(r.visits):'')+'</section>'+payPanel(r)+cancelPanel(r);
+      : ['requested','confirmed'].includes(r.status)?'<h2>'+held.times+'</h2>'+heldList(r):'')+'</section>'+(moved?previewNote(moved):'')+payPanel(r)+cancelPanel(r)+bookAgain(r);
+    bind('#book-again',()=>{
+      sessionStorage.setItem('piano-rebook',JSON.stringify(r.again));
+      location.assign('/portal/book?'+new URLSearchParams({lang,pupils:r.again.pupils.length,minutes:r.minutes,...(r.again.miles==null?{}:{miles:r.again.miles})}));
+    });
+    let mover=null;
+    for(const button of app.querySelectorAll('[data-move]')) button.onclick=()=>{mover?.destroy();mover=startMove(r,Number(button.dataset.move),token,show);};
     if(document.getElementById('pay-now')) bind('#pay-now',async()=>{
       const p=await api('pay',{token});
       if(p.url) location.assign(p.url);
