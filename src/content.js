@@ -24,7 +24,7 @@ export const t = {
     switchTo: 'Polski',
     title: 'Piano lessons & accompaniment',
     area: 'Chelmsford and surrounding areas',
-    intro: 'Professional pianist with a background in classical piano. In-person lessons for all levels.',
+    intro: 'Pianist with a background in classical piano. In-person lessons for all levels.',
     cta: 'Get in touch', more: 'About me',
     services: [
       ['Piano lessons', 'In-person, one-to-one, for all levels. Including preparation for ABRSM exams.'],
@@ -78,7 +78,7 @@ export const t = {
     switchTo: 'English',
     title: 'Lekcje fortepianu i akompaniament',
     area: 'Chelmsford i okolice',
-    intro: 'Zawodowa gra na fortepianie i klasyczne wykształcenie. Lekcje na żywo dla każdego poziomu.',
+    intro: 'Pianistka z klasycznym wykształceniem. Lekcje na żywo dla każdego poziomu.',
     cta: 'Napisz do mnie', more: 'O mnie',
     services: [
       ['Lekcje fortepianu', 'Indywidualne, na żywo, dla każdego poziomu. Także przygotowanie do egzaminów ABRSM.'],
